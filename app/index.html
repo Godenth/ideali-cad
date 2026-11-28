@@ -2208,7 +2208,7 @@ function animaMapa(){clearInterval(lgTimer);var k=0;lgTimer=setInterval(function
   var i=(k*7)%caps.length;k++;var g=caps[i];g.classList.add('on');var c=MAPA_BR.c[i];el.textContent=c[0]+' · '+c[1];el.classList.remove('vis');void el.offsetWidth;el.classList.add('vis');},2400);}
 /* Login: lembra o e-mail neste aparelho e oferece salvar a senha no gerenciador do navegador (a senha nunca é guardada pelo sistema) */
 function lgLembrar(){try{return localStorage.getItem('idealicad_lembrar')!=='0';}catch(e){return true;}}
-function lgLembrado(){try{return lgLembrar()?(localStorage.getItem('idealicad_email')||''):'';}catch(e){return '';}}
+function lgLembrado(){try{return lgLembrar()?emailLimpo(localStorage.getItem('idealicad_email')):'';}catch(e){return '';}}
 function lgFoco(){setTimeout(function(){var e=document.getElementById('lg-email'),s=document.getElementById('lg-senha');if(e&&s&&e.value&&document.activeElement!==e&&!s.value)s.focus();},60);}
 function rLogin(){lgFoco();
   setTimeout(animaMapa,50);
@@ -6687,6 +6687,7 @@ var FORMAS_PG=['Pix','Cartão de crédito','Cartão de débito','Link de pagamen
 var TRATAMENTOS=['Dr.','Dra.','Protético','Protética'];
 function nomeia(c){c.nome=(c.empresa||'').trim()||pessoaCli(c)||'(sem nome)';return c;}
 function soDig(v){return String(v||'').replace(/\D/g,'');}
+function emailLimpo(e){return String(e||'').replace(/\s+/g,'').toLowerCase();}
 function cpfOk(d){if(!/^\d{11}$/.test(d)||/^(\d)\1{10}$/.test(d))return false;for(var t=9;t<11;t++){var s=0;for(var i=0;i<t;i++)s+=+d[i]*(t+1-i);if(((s*10)%11)%10!==+d[t])return false;}return true;}
 function cnpjOk(d){if(!/^\d{14}$/.test(d)||/^(\d)\1{13}$/.test(d))return false;var w=[6,5,4,3,2,9,8,7,6,5,4,3,2];for(var t=12;t<14;t++){var s=0;for(var i=0;i<t;i++)s+=+d[i]*w[i+13-t];var r=s%11;if((r<2?0:11-r)!==+d[t])return false;}return true;}
 function fmtDoc(d){d=soDig(d);if(d.length===11)return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4');if(d.length===14)return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,'$1.$2.$3/$4-$5');return d;}
@@ -7865,7 +7866,7 @@ impGrava:function(){impGrava();},
   filtro:function(d){ui.filtro=d.v;render();},
   mes:function(d){ui.mes=d.d==='1'?nextMonth(ui.mes):prevMonth(ui.mes);render();},
   loginModo:function(){ui.loginCriar=!ui.loginCriar;render();},
-  esqueci:function(){var e=(document.getElementById('lg-email')||{}).value||'';e=e.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('Digite seu e-mail no campo acima e toque de novo em "Esqueci a senha".');return;}
+  esqueci:function(){var e=emailLimpo((document.getElementById('lg-email')||{}).value);if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('Digite seu e-mail no campo acima e toque de novo em "Esqueci a senha".');return;}
     sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split('#')[0].split('?')[0]}).then(function(r){ui.loginEmail=e;ui.loginMsg=r.error?'Não foi possível enviar agora. Tente de novo em alguns minutos.':'Se existir uma conta com <b>'+esc(e)+'</b>, enviamos um link para criar uma nova senha. Veja também o spam.';render();});},
   publicar:function(){if(!guard())return;ui.pubVer=null;openSheet(fPublicar);},
   pubLista:function(){ui.pubVer='lista';renderSheet();},
@@ -8070,8 +8071,8 @@ tselAbre:function(d,el){var l=el.parentNode.querySelector('.tsel-l');l.hidden=!l
     closeSheet();toast('Excluindo sua conta…');
     sb.functions.invoke('excluir-conta',{body:{confirmacao:'EXCLUIR'}}).then(function(r){if(r.error){toast('Não foi possível excluir agora. Tente de novo.');return;}sb.auth.signOut().then(function(){S=estadoVazio();ui.loginMsg='Sua conta e seus dados foram excluídos.';render();});});},'EXCLUIR');},
   reenviaConf:function(){var ce=ui.checaEmail;if(!ce)return;ui.loginBusy=true;ui.loginMsg='';render();
-    sb.auth.resend({type:'signup',email:ce.email,options:{emailRedirectTo:location.href.split('#')[0].split('?')[0]}}).then(function(r){ui.loginBusy=false;ui.loginMsg=r.error?msgAuth(r.error):'Enviamos de novo. Pode levar 1 minuto.';render();});},
-  jaConfirmei:function(){var ce=ui.checaEmail;ui.checaEmail=null;ui.loginCriar=false;ui.loginMsg='';if(ce)ui.loginEmail=ce.email;render();},
+    sb.auth.resend({type:'signup',email:emailLimpo(ce.email),options:{emailRedirectTo:location.href.split('#')[0].split('?')[0]}}).then(function(r){ui.loginBusy=false;ui.loginMsg=r.error?msgAuth(r.error):'Enviamos de novo. Pode levar 1 minuto.';render();});},
+  jaConfirmei:function(){var ce=ui.checaEmail;ui.checaEmail=null;ui.loginCriar=false;ui.loginMsg='';if(ce)ui.loginEmail=emailLimpo(ce.email);render();},
   confirmar:function(d){if(d.dig){var v=(document.getElementById('cf-dig').value||'').trim().toUpperCase();if(v!==d.dig){toast('Digite '+d.dig+' para confirmar.');return;}}var f=ui.confirmAcao;ui.confirmAcao=null;if(f)f();},
   sair:function(){sb.auth.signOut().then(function(){S=estadoVazio();ui.rede=null;ui.tab='dashboard';ui.sub=null;ui._rotaTab=null;try{history.replaceState(null,'',location.pathname);}catch(e){}render();});},
   fechar:function(){closeSheet();},
@@ -8216,7 +8217,7 @@ var F={
     var rf=null;try{rf=respFaturamento(q);}catch(e){}if(rf){iaEu(g,q);iaDiz(g,{t:rf,chips:iaSugs(g)});iaMostra();return;}
     if(it){if(it.c==='reuniao'){ui.secAg='reu';render();return;}iaEu(g,q);iaCmd(g,it.c,it.x);return;}iaPergunta(g,q);},
   login:function(fd){
-    var email=String(fd.get('email')||'').trim(),senha=String(fd.get('senha')||'');ui.loginEmail=email;ui.loginMsg='';ui.loginBusy=true;render();
+    var email=emailLimpo(fd.get('email')),senha=String(fd.get('senha')||'');ui.loginEmail=email;ui.loginMsg='';ui.loginBusy=true;render();
     var fim=function(msg){ui.loginBusy=false;if(msg)ui.loginMsg=msg;render();};
     if(ui.loginCriar){
       var pn=nomeProprio(String(fd.get('nome')||'').trim()),sn=nomeProprio(String(fd.get('sobrenome')||'').trim());

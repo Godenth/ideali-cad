@@ -3429,7 +3429,7 @@ function rCadastro(){var c=S.cad,P=c.passo,tot=5;
       '<h3>Agenda</h3><div class="vaga"><b>🗓 Hoje</b><span class="small muted">Nenhum compromisso. Toque em + para criar um lembrete.</span></div></section></div>';}
   return h;}
 function cadValida(de){var c=S.cad;
-  if(de===2){if(c.nome.trim().split(/\s+/).length<2)return 'Digite nome e sobrenome.';if(c.whats.replace(/\D/g,'').length<10)return 'Digite o WhatsApp com DDD.';if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email))return 'Digite um e-mail válido.';if(!(+c.idade>=14&&+c.idade<=90))return 'Digite a sua idade.';if(!c.sexo)return 'Escolha uma opção em Sexo.';if(!c.uf)return 'Escolha o seu estado.';if(!c.cidade.trim())return 'Digite a sua cidade.';if(!munExiste(c.uf,c.cidade))return 'Escolha a cidade na lista do estado '+c.uf+'.';c.cidade=munNome(c.uf,c.cidade);if(!c.sit)return 'Marque se você está cursando ou já concluiu.';if(precisaInst(c)&&!c.inst)return 'Escolha a instituição de ensino (ou adicione, se não estiver na lista).';}
+  if(de===2){if(c.nome.trim().split(/\s+/).length<2)return 'Digite nome e sobrenome.';if(c.whats.replace(/\D/g,'').length<10)return 'Digite o WhatsApp com DDD.';c.email=emailLimpo(c.email);if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email))return 'Digite um e-mail válido.';if(!(+c.idade>=14&&+c.idade<=90))return 'Digite a sua idade.';if(!c.sexo)return 'Escolha uma opção em Sexo.';if(!c.uf)return 'Escolha o seu estado.';if(!c.cidade.trim())return 'Digite a sua cidade.';if(!munExiste(c.uf,c.cidade))return 'Escolha a cidade na lista do estado '+c.uf+'.';c.cidade=munNome(c.uf,c.cidade);if(!c.sit)return 'Marque se você está cursando ou já concluiu.';if(precisaInst(c)&&!c.inst)return 'Escolha a instituição de ensino (ou adicione, se não estiver na lista).';}
   if(de===1&&!c.prof)return 'Toque na sua profissão principal.';
   if(de===3){if(profList(c).length&&!c.entOk)return 'Termine a entrevista com a Ana.';if(!c.areas.length)return 'Marque pelo menos uma opção.';}
   if(de===4){if(!c.modo)return 'Escolha como você trabalha hoje.';if(!c.local)return 'Escolha onde topa trabalhar.';}
@@ -4485,7 +4485,7 @@ var ACT={
   cSt:function(v){var k=v.split('|'),D=PN(),x=D.L[k[0]].filter(function(i){return i.id===k[1];})[0];if(!x)return;var sts=CL[k[0]].sts,i=0;for(var j=0;j<sts.length;j++)if(sts[j][0]===x.st)i=j;x.st=sts[(i+1)%sts.length][0];PSalva();render();},
   cDel:function(v){var k=v.split('|'),D=PN();D.L[k[0]]=D.L[k[0]].filter(function(i){return i.id!==k[1];});PSalva();render();},
   cAdd:function(v){var D=PN(),i=$('cl-novo'),t=i?i.value.trim():'';if(!t){if(i)i.focus();return;}var pt=t.split(/\s*·\s*/);D.L[v]=D.L[v]||[];D.L[v].unshift({id:'i'+uid(),t:pt[0],s:pt.slice(1).join(' · '),v:'',st:CL[v].sts[0][0]});PSalva();render();var n=$('cl-novo');if(n)n.focus();},
-  cConvida:function(){var D=PN(),i=$('eq-novo'),t=i?i.value.trim():'';if(t.length<2){if(i)i.focus();return;}D.equipe.push({id:'q'+uid(),nome:t.split('@')[0],cargo:'Convidado(a)',st:'pendente',num:''});PSalva();render();toast('Convite enviado (simulação). Você só vê os dados depois que a pessoa aceitar.');},
+  cConvida:function(){var D=PN(),i=$('eq-novo'),t=i?i.value.trim():'';if(t.length<2){if(i)i.focus();return;}if(t.indexOf('@')>=0)t=emailLimpo(t).split('@')[0];D.equipe.push({id:'q'+uid(),nome:t,cargo:'Convidado(a)',st:'pendente',num:''});PSalva();render();toast('Convite enviado (simulação). Você só vê os dados depois que a pessoa aceitar.');},
   iCat:function(v){PN().catF=v;render();},
   cLimpa:function(){var D=PN();Object.keys(D.L).forEach(function(k){D.L[k]=[];});D.ag=[];D.agDent=[];D.est=[];D.tar=[];D.equipe=[];D.exemplo=false;D.conv=[{de:'ana',t:'Painel zerado! Me peça para anotar o que precisar.'}];PSalva();render();toast('Pronto: painel zerado.');},
   sTg:function(v){var e=S.stu.estudos.filter(function(x){return x.id===v;})[0];if(!e)return;e.feito=!e.feito;sSalva();render();if(e.feito)toast('Feito ✓ '+e.t);},
@@ -4598,7 +4598,7 @@ document.addEventListener('input',function(ev){var t=ev.target;
   if(t.dataset.ins){var k=t.dataset.ins.split('|'),it=instGet(k[0]);if(it){it[k[1]]=t.value;instSalva();}return;}
   if(t.dataset.flt){S.filtro[t.dataset.flt]=t.value;var pos=t.selectionStart;render();var n=$(t.id);if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}}}
   if(t.dataset.mot)S.motivo[t.dataset.mot]=t.value;
-  if(t.dataset.c)S.cad[t.dataset.c]=t.value;
+  if(t.dataset.c)S.cad[t.dataset.c]=t.dataset.c==='email'?emailLimpo(t.value):t.value;
   if(t.id==='em-cnpj'){var p=t.value;t.value=cnpjFmt(p);}
   if(cvAtivo()&&(t.dataset.f||t.dataset.exp)&&t.type!=='checkbox'){lerCv();var a=document.querySelector('aside.card');if(a)a.innerHTML='<h2>Como as empresas veem você</h2>'+(S.eu.aberto?cardCV(S.eu,{preview:1}):'<div class="empty">Você está <b>invisível</b>. Ligue "Estou aberto a oportunidades" para aparecer.</div>');}});
 document.addEventListener('change',function(ev){var t=ev.target;
@@ -4606,7 +4606,7 @@ document.addEventListener('change',function(ev){var t=ev.target;
   if(t.id==='cd-foto'&&t.files&&t.files[0]){var fr=new FileReader();fr.onload=function(){S.cad.foto=fr.result;render();};fr.readAsDataURL(t.files[0]);return;}
   if(t.id==='emp-sel'){S.empAtual=t.value;S.erroEmp='';render();return;}
   if(t.dataset.ins){var k=t.dataset.ins.split('|'),it=instGet(k[0]);if(it){it[k[1]]=t.value;instSalva();}return;}
-  if(t.dataset.c){if(t.dataset.c==='uf'&&S.cad.uf!==t.value)S.cad.cidade='';S.cad[t.dataset.c]=t.value;if(t.dataset.re){render();if(t.dataset.c==='uf'){var ci=$('cd-cid');if(ci)ci.focus();}}return;}
+  if(t.dataset.c){if(t.dataset.c==='uf'&&S.cad.uf!==t.value)S.cad.cidade='';S.cad[t.dataset.c]=t.dataset.c==='email'?emailLimpo(t.value):t.value;if(t.dataset.re){render();if(t.dataset.c==='uf'){var ci=$('cd-cid');if(ci)ci.focus();}}return;}
   if(t.dataset.flt&&t.tagName==='SELECT'){S.filtro[t.dataset.flt]=t.value;if(t.dataset.flt==='prof')S.filtro.area='';render();return;}
   if(cvAtivo()&&(t.dataset.f||t.dataset.exp)){lerCv();if(t.tagName==='SELECT'||t.type==='checkbox')render();}});
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&S.rede&&S.rede.pver){ACT.profFecha();return;}if(ev.key==='Enter'&&ev.target.id==='pf-curso'){ev.preventDefault();ACT.pfCursoAdd();return;}if(ev.key==='Enter'&&ev.target.id==='ab-q'){ev.preventDefault();toast('Busca: em breve você encontra pacientes, pedidos e pessoas por aqui.');return;}if(ev.key==='Enter'&&ev.target.id==='cl-novo'){ev.preventDefault();var b=document.querySelector('[data-act=cAdd]');if(b)ACT.cAdd(b.dataset.v);return;}if(ev.key==='Enter'&&ev.target.id==='eq-novo'){ev.preventDefault();ACT.cConvida();return;}if(ev.key==='Enter'&&ev.target.id==='ana-in'){ev.preventDefault();ACT.anaEnvia();return;}if(ev.key==='Escape'&&(['dent','asb','corp','ind'].indexOf(S.role)>=0)&&PN()&&PN().modal){ACT.dFecha();return;}if(ev.key==='Escape'&&S.cad&&S.cad.mais){S.cad.mais=false;render();return;}if(ev.key==='Escape'&&S.cad&&S.role==='novo'&&S.cad.passo===2&&!S.cad.anaOi){ACT.anaOk();return;}if(ev.key==='Escape'&&S.cad&&S.cad.ver){S.cad.ver=null;render();return;}var lb=document.querySelector('.inst-lista:not([hidden])');if(ev.key==='Escape'&&lb){lb.hidden=true;return;}if(ev.key==='Enter'&&ev.target.id==='cv-curso'){ev.preventDefault();ACT.cursoAdd();}});
@@ -4764,7 +4764,7 @@ Object.assign(ACT,{
   cfgVai:function(v){S.cfgMenu=false;if(v==='perfil'){S.cfgOn=false;ACT.dTab('perfil');return;}S.cfgOn=true;S.cfgAba=v;S.redeOn=false;render();window.scrollTo(0,0);},
   cfgSai:function(){S.cfgOn=false;render();window.scrollTo(0,0);},
   cfgOper:function(v){S.cfgOn=false;S.redeOn=false;if(v==='cadistas'){if(typeof PED!=='undefined'){PED.vcad=true;PED.ed=null;}}else if(v==='pfx'){if(typeof PFX!=='undefined'){PFX.on=true;PFX.sel=null;}}else if(v==='prazos'){if(typeof PZM!=='undefined'){PZM.on=true;PZM.envCarregado=false;}}if(typeof ACT.dTab==='function')ACT.dTab(S.role==='prot'?'producao':'pedidos');else render();window.scrollTo(0,0);},
-  cfgSenha:function(){if(typeof RL==='undefined'||!RL.user)return;SB.auth.resetPasswordForEmail(RL.user.email,{redirectTo:location.href.split('#')[0].split('?')[0]}).then(function(r){toast(r.error?'Não consegui enviar agora.':'Enviamos um link para criar a nova senha no seu e-mail.');});}});
+  cfgSenha:function(){if(typeof RL==='undefined'||!RL.user)return;SB.auth.resetPasswordForEmail(emailLimpo(RL.user.email),{redirectTo:location.href.split('#')[0].split('?')[0]}).then(function(r){toast(r.error?'Não consegui enviar agora.':'Enviamos um link para criar a nova senha no seu e-mail.');});}});
 document.addEventListener('click',function(e){if(S.cfgMenu&&!e.target.closest('.cfg-w')){S.cfgMenu=false;render();}});
 /* ---- painel do negócio ---- */
 function rNegocio(){var N=S.neg,T=negT(),a=N.aba||'inicio';if(!T.abas.some(function(x){return x[0]===a;}))a='inicio';
@@ -4837,8 +4837,15 @@ function rlMsg(e){var m=(e&&e.message)||'';
   if(/Email not confirmed/i.test(m))return 'Confirme seu e-mail antes de entrar. Procure a mensagem na caixa de entrada e no spam.';
   if(/already registered|already been registered/i.test(m))return 'Já existe uma conta com esse e-mail. Use "Entrar" (se você usa o Ideali CAD, é a mesma conta).';
   if(/Password should be|weak/i.test(m))return 'Senha fraca. Use pelo menos 8 caracteres, misturando letras e números.';
-  if(/rate limit|too many/i.test(m))return 'Muitas tentativas. Aguarde alguns minutos.';
-  if(/sending.*(confirmation|email)|smtp/i.test(m))return 'O sistema não conseguiu enviar o e-mail de confirmação agora ('+m+'). Tente de novo em alguns minutos.';if(/fetch|network/i.test(m))return 'Sem conexão com a internet.';return 'Não deu certo agora. Tente de novo.'+(m?' ('+m.slice(0,120)+')':'');}
+  if(/sending.*(confirmation|email)|smtp/i.test(m))return 'O sistema não conseguiu enviar o e-mail de confirmação agora ('+m+'). Tente de novo em alguns minutos.';if(/fetch|network/i.test(m))return 'Sem conexão com a internet.';return rlProvErroTexto(e);}
+function rlProvErroTexto(e){var m=(e&&e.message)||'',c=(e&&e.code)||'';
+  if(c==='email_exists'||c==='user_already_exists'||/user with this email address has already been registered|user already registered|email address already in use/i.test(m))return 'Este e-mail já está cadastrado. Saia desta conta provisória e entre com ele para continuar.';
+  if(c==='over_email_send_rate_limit'||c==='over_request_rate_limit'||/only request this after \d+ seconds/i.test(m)||/rate limit|too many requests/i.test(m)){var s=(m.match(/only request this after (\d+) seconds/i)||[])[1];return 'Muitas tentativas. Aguarde '+(s?s+' segundo(s)':'um pouco')+' e tente de novo.';}
+  if(c==='validation_failed'||c==='email_address_invalid'||/unable to validate email address|invalid format|email address is invalid|email address is required|email address is too long/i.test(m))return 'Digite um e-mail válido.';
+  if(c==='email_address_not_authorized')return 'Este e-mail não pode receber mensagens do provedor padrão. Use outro e-mail.';
+  if(c==='otp_expired'||/otp expired|expired|invalid.*(link|code)/i.test(m))return 'O link/código venceu. Peça um novo.';
+  if(c==='insufficient_aal')return 'Entre novamente e tente de novo.';
+  return ((e&&e.message)||'Não deu certo agora.')+(e&&e.code?' (código: '+e.code+')':'');}
 function rlTel(d){d=String(d||'').replace(/\D/g,'').slice(0,11);return d.length>10?'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7):d.length>6?'('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6):d.length>2?'('+d.slice(0,2)+') '+d.slice(2):d;}
 
 /* login por cima do site */
@@ -4852,11 +4859,11 @@ function rlDesenha(){var o=document.getElementById('rl-ov');if(!o){o=document.cr
     (cr?'<p class="rl-n">Você cria a senha no fim, quando confirmar o e-mail. Já usa o Ideali CAD? É a mesma conta: é só entrar.</p>':'')+(RL.erro?'<p class="rl-er">'+esc(RL.erro)+'</p>':'')+(RL.msg?'<p class="rl-ok">'+esc(RL.msg)+'</p>':'')+
     '<button class="rl-b" type="submit"'+(RL.busy?' disabled':'')+'>'+(RL.busy?'Aguarde…':cr?'Continuar':'Entrar')+'</button>'+(!cr?'<button type="button" class="rl-l" data-rl="esqueci">Esqueci a senha</button>':'')+'</form>';}
 document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-rl]');if(!b)return;ev.preventDefault();ev.stopPropagation();var k=b.dataset.rl;
-  if(k==='fecha'){rlFecha();return;}if(k==='entrar'||k==='criar'){RL.email=(document.getElementById('rl-e')||{}).value||RL.email;rlAbre(k);return;}
-  if(k==='esqueci'){var e=((document.getElementById('rl-e')||{}).value||'').trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){RL.erro='Digite o seu e-mail e toque de novo em "Esqueci a senha".';rlDesenha();return;}
+  if(k==='fecha'){rlFecha();return;}if(k==='entrar'||k==='criar'){RL.email=emailLimpo((document.getElementById('rl-e')||{}).value)||RL.email;rlAbre(k);return;}
+  if(k==='esqueci'){var e=emailLimpo((document.getElementById('rl-e')||{}).value);if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){RL.erro='Digite o seu e-mail e toque de novo em "Esqueci a senha".';rlDesenha();return;}
     SB.auth.resetPasswordForEmail(e,{redirectTo:location.href.split('#')[0].split('?')[0]}).then(function(r){RL.email=e;RL.erro=r.error?rlMsg(r.error):'';RL.msg=r.error?'':'Enviamos um link para criar uma nova senha. Veja o seu e-mail.';rlDesenha();});return;}
   if(k==='sair'){if(RL.user&&RL.user.is_anonymous&&!confirm('Você ainda não confirmou o seu e-mail. Se sair agora, o cadastro feito até aqui se perde. Sair mesmo?'))return;SB.auth.signOut().then(function(){location.href=location.pathname;});}},true);
-document.addEventListener('submit',function(ev){if(ev.target.id!=='rl-f')return;ev.preventDefault();var em=document.getElementById('rl-e').value.trim(),cr=RL.modo==='criar',se=cr?'':document.getElementById('rl-s').value;RL.email=em;RL.erro='';RL.msg='';
+document.addEventListener('submit',function(ev){if(ev.target.id!=='rl-f')return;ev.preventDefault();var em=emailLimpo(document.getElementById('rl-e').value),cr=RL.modo==='criar',se=cr?'':document.getElementById('rl-s').value;RL.email=em;RL.erro='';RL.msg='';
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){RL.erro='Digite um e-mail válido.';rlDesenha();return;}
   if(cr){RL.busy=true;rlDesenha();rlProvSet(em,'');SB.auth.signInAnonymously({options:{data:{prov:1}}}).then(function(r){RL.busy=false;if(r.error){RL.erro=/anonymous/i.test(r.error.message||'')?'O cadastro novo ainda não foi liberado no servidor. Avise o suporte.':rlMsg(r.error);rlDesenha();}});return;}
   if(se.length<8){RL.erro='A senha precisa ter pelo menos 8 caracteres.';rlDesenha();return;}
@@ -4867,9 +4874,9 @@ document.addEventListener('submit',function(ev){if(ev.target.id!=='rl-f')return;
 /* site → login; logado → cadastro (se ainda não tem perfil) ou painel */
 ACT.siteCad=function(){if(!RL.user){rlAbre('criar');return;}rlEntra();};
 ACT.siteEntrar=function(){if(!RL.user){rlAbre('entrar');return;}rlEntra();};
-function rlEntra(){rlFecha();if(RL.perfil){rlPainel();return;}ACT.cadReset();var c=S.cad;c.email=RL.user.email||rlProv().em||'';if(RL.cadNome)c.nome=RL.cadNome;if(RL.cadTel)c.whats=rlTel(RL.cadTel);c.passo=1;S.role='novo';render();window.scrollTo(0,0);}
+function rlEntra(){rlFecha();if(RL.perfil){rlPainel();return;}ACT.cadReset();var c=S.cad;c.email=emailLimpo(RL.user.email||rlProv().em||'');if(RL.cadNome)c.nome=RL.cadNome;if(RL.cadTel)c.whats=rlTel(RL.cadTel);c.passo=1;S.role='novo';render();window.scrollTo(0,0);}
 function rlPainel(){var p=RL.perfil,r=ROLE_DE[p.prof]||'dent';rlParaCad(p);S.pf={};S.redeOn=false;S.role=r;S.tab[r]=S.tab[r]||'inicio';var P=pfDe(r);rlParaPf(P,p);render();window.scrollTo(0,0);}
-function rlParaCad(p){ACT.cadReset();var c=S.cad,k=p.cadastro||{};Object.assign(c,{nome:p.nome,email:RL.user.email||'',whats:rlTel(p.whats),prof:p.prof,cargo:p.cargo||'',idade:String(p.idade),sexo:p.sexo,uf:p.uf,cidade:p.cidade,passo:6,anaOi:true,maisVisto:true});CAD_KEYS.forEach(function(x){if(k[x]!==undefined)c[x]=k[x];});c.entOk=true;}
+function rlParaCad(p){ACT.cadReset();var c=S.cad,k=p.cadastro||{};Object.assign(c,{nome:p.nome,email:emailLimpo(RL.user.email)||'',whats:rlTel(p.whats),prof:p.prof,cargo:p.cargo||'',idade:String(p.idade),sexo:p.sexo,uf:p.uf,cidade:p.cidade,passo:6,anaOi:true,maisVisto:true});CAD_KEYS.forEach(function(x){if(k[x]!==undefined)c[x]=k[x];});c.entOk=true;}
 function rlParaPf(P,p){P.nome=p.nome;P.cargo=p.cargo||P.cargo;P.resumo=p.resumo||'';P.softs=(p.softs||[]).slice();P.pos=(p.pos||[]).slice();P.cursos=(p.cursos||[]).slice();
   P.exp=(p.exp||[]).map(function(e){return {id:uid(),cargo:e.cargo||'',empresa:e.empresa||'',tipo:e.tipo||'',anos:e.anos||0};});P.vis=Object.assign({foto:false,nome:false,idade:false,sexo:false,cidade:true,empresas:true,cursos:true},p.vis||{});P.aberto=!!p.aberto;}
 
@@ -4943,7 +4950,7 @@ function rCliForm(c){return '<div class="dtop"><div><h2>'+(c.id?'Editar cliente'
   '<label class="check cli-full"><input type="checkbox" data-cf="ativo" '+(c.ativo!==false?'checked':'')+'> Cliente ativo</label>'+
   (EMP.erroF?'<p class="err cli-full">'+esc(EMP.erroF)+'</p>':'')+
   '<div class="row cli-full"><button class="btn" data-act="cliVolta">← Voltar</button><button class="btn" data-act="atribuiAbre" data-v="'+esc(c.id||'')+'"'+(c.id?'':' disabled title="Salve o cliente antes de atribuir uma conta"')+'>Atribuir esta empresa a uma conta Ideali</button><span class="spacer"></span>'+(c.id?'<button class="btn danger" data-act="cliApaga">Excluir</button>':'')+'<button class="btn pri" data-act="cliSalva"'+(EMP.busy?' disabled':'')+'>'+(EMP.busy?'Salvando…':'Salvar')+'</button></div></section>';}
-function cliLe(){var c=EMP.ed;[].forEach.call(document.querySelectorAll('[data-cf]'),function(el){var k=el.dataset.cf;c[k]=el.type==='checkbox'?el.checked:el.value.trim();});if(c.documento)c.documento=c.documento.replace(/\D/g,'');if(c.uf)c.uf=c.uf.toUpperCase();}
+function cliLe(){var c=EMP.ed;[].forEach.call(document.querySelectorAll('[data-cf]'),function(el){var k=el.dataset.cf;c[k]=el.type==='checkbox'?el.checked:(k==='email'?emailLimpo(el.value):el.value.trim());});if(c.documento)c.documento=c.documento.replace(/\D/g,'');if(c.uf)c.uf=c.uf.toUpperCase();}
 Object.assign(ACT,{
   cliNovo:function(){EMP.ed={ativo:true};EMP.erroF='';render();var i=document.querySelector('[data-cf=nome]');if(i)i.focus();},
   cliAbre:function(v){var c=EMP.cli.filter(function(x){return x.id===v;})[0];if(!c)return;EMP.ed=Object.assign({},c);EMP.erroF='';render();window.scrollTo(0,0);},
@@ -5098,7 +5105,7 @@ Object.assign(ACT,{
   pedCadistas:function(){PED.vcad=true;render();window.scrollTo(0,0);},
   pedCadVolta:function(){PED.vcad=false;render();},
   pedCadNovo:function(){var g=function(i){var e=document.getElementById(i);return e?e.value.trim():'';},nm=g('pc-nome');if(nm.length<2){toast('Digite o nome do cadista.');return;}
-    SB.from('odo_cadistas').insert({user_id:contaId(),nome:nm,email:g('pc-email')||null,tel:g('pc-tel')||null}).select('*').single().then(function(r){if(r.error){toast('Não consegui salvar.');return;}PED.cad.push(r.data);PED.cad.sort(function(a,b){return a.nome.localeCompare(b.nome,'pt');});render();toast('Cadista adicionado.');});},
+    SB.from('odo_cadistas').insert({user_id:contaId(),nome:nm,email:emailLimpo(g('pc-email'))||null,tel:g('pc-tel')||null}).select('*').single().then(function(r){if(r.error){toast('Não consegui salvar.');return;}PED.cad.push(r.data);PED.cad.sort(function(a,b){return a.nome.localeCompare(b.nome,'pt');});render();toast('Cadista adicionado.');});},
   pedCadAtivo:function(v){var c=PED.cad.filter(function(x){return x.id===v;})[0];if(!c)return;SB.from('odo_cadistas').update({ativo:!c.ativo}).eq('id',v).then(function(r){if(r.error){toast('Não consegui salvar.');return;}c.ativo=!c.ativo;render();});}});
 document.addEventListener('input',function(e){if(e.target.id==='ped-q'){PED.busca=e.target.value;var b=document.getElementById('ped-corpo');if(b)b.innerHTML=PED.vista==='lista'?rPedLista():rPedQuadro();}});
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='ped-cli'){PED.cli=e.target.value;render();}});
@@ -5146,7 +5153,7 @@ function fmtR(v){return 'R$ '+(Math.round((+v||0)*100)/100).toLocaleString('pt-B
 function finTodos(t,q){var out=[];function pg(i){return q(SB.from(t).select('*').eq('user_id',donoId())).range(i,i+999).then(function(r){if(r.error)throw r.error;out=out.concat(r.data||[]);if((r.data||[]).length===1000)return pg(i+1000);return out;});}return pg(0);}
 function finCarrega(){if(!RL.user)return Promise.resolve();
   return Promise.all([finTodos('odo_fin_meses',function(q){return q.order('ano').order('mes');}),finTodos('odo_fin_pagamentos',function(q){return q.order('criado_em');}),SB.from('odo_fin_config').select('*').eq('user_id',donoId()).maybeSingle(),SB.from('odo_fin_comissoes').select('*').eq('user_id',donoId()).order('data',{ascending:false})]).then(function(r){
-    if(r[2].error)throw r[2].error;FIN.M=r[0];FIN.P=r[1];FIN.cfg=r[2].data||{chave_pix:'',email_resumo:RL.user.email,comissao_pct:10,msg_cobranca:''};FIN.C=r[3].data||[];FIN.erro='';FIN.carregado=true;
+    if(r[2].error)throw r[2].error;FIN.M=r[0];FIN.P=r[1];FIN.cfg=r[2].data||{chave_pix:'',email_resumo:emailLimpo(RL.user.email),comissao_pct:10,msg_cobranca:''};FIN.C=r[3].data||[];FIN.erro='';FIN.carregado=true;
     if(!FIN.ano){var u=FIN.M.reduce(function(a,m){var k=m.ano*100+m.mes;return k>a?k:a;},0),d=new Date();FIN.ano=u?Math.floor(u/100):d.getFullYear();FIN.mes=u?u%100:d.getMonth()+1;}render();})
   .catch(function(e){FIN.carregado=true;FIN.erro=/odo_fin/.test((e&&e.message)||'')?'falta044':'erro';render();});}
 function finCliK(m){return m.cliente_id||('r'+m.cliente_reg);}
@@ -5213,14 +5220,14 @@ function finMesLe(m){if(!m)return m;var e1=document.querySelector('[data-fm="val
 function finNfMsg(m){var c=finCliObj(m),nome=c?c.nome:finCliNome(m),valor=finNfTotal(m),per=MESES[m.mes-1]+' de '+m.ano,L=['Olá! Solicitamos a emissão da nota fiscal referente a '+per+', no valor de '+fmtR(valor)+'.','','Dados para emissão:','Cliente: '+nome];
   if(c&&c.documento)L.push('CPF/CNPJ: '+c.documento);if(c&&c.email)L.push('E-mail: '+c.email);if(c&&(c.endereco||c.cidade))L.push('Endereço: '+[c.endereco,c.bairro,c.cidade,c.uf].filter(Boolean).join(', '));if(c&&c.obs)L.push('Observações: '+c.obs);
   L.push('','Qualquer dúvida, estamos à disposição.');return L.join('\n');}
-function finNfContatos(para,cli){var L=exmVisiveis(cli),eh=String(para||'').trim(),arr=[];
-  if(eh&&!L.some(function(c){return c.email===eh;}))arr.push({nome:'Cliente',email:eh});
-  arr=arr.concat(L.filter(function(c){return c.email!==eh;}));
+function finNfContatos(para,cli){var L=exmVisiveis(cli),eh=emailLimpo(para),arr=[];
+  if(eh&&!L.some(function(c){return emailLimpo(c.email)===eh;}))arr.push({nome:'Cliente',email:eh});
+  arr=arr.concat(L.filter(function(c){return emailLimpo(c.email)!==eh;}));
   return '<div class="exm-c"><span class="small muted">E-mails do cliente:</span>'+(arr.length?arr.map(function(c){return '<span class="exm-t"><button type="button" class="chip" data-nfm="usa" data-v="'+esc(c.email)+'">'+esc(c.nome||c.email)+'</button>'+(exmProtegido(c)?'':'<button type="button" class="exm-x" data-nfm="tira" data-v="'+esc(c.email)+'" aria-label="Tirar">×</button>')+'</span>';}).join(''):'<span class="small muted">nenhum ainda</span>')+
     '<details class="exm-n"><summary class="chip">+ Cadastrar e-mail</summary><div class="row wrap"><input id="nfm-nn" type="text" placeholder="Nome (ex.: Financeiro do cliente)" maxlength="60"><input id="nfm-ne" type="email" placeholder="email@exemplo.com" maxlength="120"><button type="button" class="btn sm pri" data-nfm="cad">Salvar</button></div></details></div>'+
     '<datalist id="nfm-lista">'+arr.map(function(c){return '<option value="'+esc(c.email)+'">'+esc(c.nome||'')+'</option>';}).join('')+'</datalist>';}
-function finNfModal(m,modo){var c=finCliObj(m),msg=finNfMsg(m),para=modo==='wa'?String((c&&(c.whatsapp||c.telefone))||''):String((c&&c.email)||'');
-  if(modo!=='wa'&&!para){var vv=exmVisiveis(c&&c.id);if(vv[0])para=vv[0].email;}
+function finNfModal(m,modo){var c=finCliObj(m),msg=finNfMsg(m),para=modo==='wa'?String((c&&(c.whatsapp||c.telefone))||''):emailLimpo(c&&c.email);
+  if(modo!=='wa'&&!para){var vv=exmVisiveis(c&&c.id);if(vv[0])para=emailLimpo(vv[0].email);}
   var el=document.getElementById('fin-nf');if(el)el.remove();el=document.createElement('div');el.id='fin-nf';el.setAttribute('data-modo',modo);el._finM=m;
   var ana=modo==='wa'?'':'<div class="pdg-ana"><img src="'+ANA_AV[0]+'" alt=""><div>Montei a solicitação da nota fiscal de <b>'+MESES[m.mes-1]+' de '+m.ano+'</b> no valor de <b>'+fmtR(finNfTotal(m))+'</b> com os dados do cliente. Confira o texto e clique em <b>Enviar por e-mail</b>: eu envio direto pelo sistema.</div></div>';
   el.innerHTML='<div class="pdg-ov"><div class="pdg-box"><div class="pdg-h"><b>'+(modo==='wa'?'💬 WhatsApp · Nota fiscal':'✉️ Nota fiscal com a Ana')+'</b><button class="btn sm" data-nfm="fecha">Fechar</button></div><div class="pdg-b">'+ana+
@@ -5230,7 +5237,7 @@ function finNfModal(m,modo){var c=finCliObj(m),msg=finNfMsg(m),para=modo==='wa'?
     '<label class="fld"><span>Mensagem</span><textarea id="nfm-co" rows="12">'+esc(msg)+'</textarea></label></div>'+
     '<div class="pdg-f"><button class="btn" data-nfm="copia">📋 Copiar</button><span style="flex:1"></span><button class="btn pri" data-nfm="envia">'+(modo==='wa'?'Abrir WhatsApp':'Enviar por e-mail')+'</button></div></div></div>';
   document.body.appendChild(el);}
-function finNfEnvia(btn,para,as,co){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(para)){toast('Coloque o e-mail do destinatário.');return;}
+function finNfEnvia(btn,para,as,co){para=emailLimpo(para);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(para)){toast('Coloque o e-mail do destinatário.');return;}
   if(typeof gmCliente!=='function'||!gmCliente()){toast('Falta configurar o envio pelo Gmail (ID do cliente Google).');return;}
   var t0=btn.textContent;btn.disabled=true;btn.textContent='Enviando...';
   gmToken().then(function(tok){return fetch('https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'message/rfc822'},body:gmMime(para,as,co,[])}).then(function(r){if(r.status===401){GM.tok=null;throw 'A permissão do Google expirou. Tente de novo.';}if(!r.ok)throw 'O Gmail recusou o envio ('+r.status+').';});})
@@ -5389,7 +5396,7 @@ function finMigPend(){return {pag:FIN.P.filter(function(p){return p.arquivo_lega
 function rFinMig(){var P=finMigPend(),n=P.pag.length+P.mes.length,G=FIN.mig;if(!n&&!G)return '';
   if(G)return '<section class="card finmig"><h3>📦 Arquivos do sistema antigo</h3><div class="finbar" style="--w:100%;--p:'+Math.round((G.ok+G.err)/Math.max(1,G.tot)*100)+'%"><i></i></div><p class="small">'+(G.rodando?'Copiando… ':'Pronto: ')+G.ok+' de '+G.tot+' copiados'+(G.err?' · '+G.err+' com erro':'')+'.</p>'+(G.msgs?'<p class="small" style="color:#E66">Motivo: '+Object.keys(G.msgs).slice(0,3).map(function(k){return esc(String(k).slice(0,140))+' ('+G.msgs[k]+')';}).join(' · ')+'</p>':'')+(!G.rodando&&G.err?'<button class="btn sm" data-act="finMigDeNovo">Tentar os que deram erro</button>':'')+'</section>';
   return '<section class="card finmig cli-form"><h3 class="cli-full">📦 Trazer arquivos do sistema antigo</h3><p class="small muted cli-full">Faltam <b>'+P.pag.length+' comprovantes</b> e <b>'+P.mes.length+' extratos</b>. Entre com o login do sistema antigo: o seu navegador copia cada arquivo para a sua pasta privada nova. A senha não fica guardada. Escaneamentos e STL não vêm.</p>'+
-    '<label class="fld"><span>E-mail do sistema antigo</span><input id="mg-email" type="email" autocomplete="off" value="'+esc(RL.user.email)+'"></label><label class="fld"><span>Senha do sistema antigo</span><input id="mg-senha" type="password" autocomplete="off"></label>'+
+    '<label class="fld"><span>E-mail do sistema antigo</span><input id="mg-email" type="email" autocomplete="off" value="'+esc(emailLimpo(RL.user.email))+'"></label><label class="fld"><span>Senha do sistema antigo</span><input id="mg-senha" type="password" autocomplete="off"></label>'+
     '<div class="row cli-full"><span class="spacer"></span><button class="btn pri" data-act="finMigra">Trazer arquivos</button></div></section>';}
 function finMigCopia(ant,it){var ext=(String(it.path).match(/\.([a-z0-9]+)$/i)||[])[1]||'',e=ext.toLowerCase(),tipo={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'}[e];
   if(!tipo)return Promise.reject('tipo');
@@ -5399,10 +5406,10 @@ function finMigCopia(ant,it){var ext=(String(it.path).match(/\.([a-z0-9]+)$/i)||
       var q=it.tipo==='pag'?SB.from('odo_fin_pagamentos').update({comprovante_path:novo}).eq('id',it.id):SB.from('odo_fin_meses').update({extrato_path:novo}).eq('id',it.id);
       return q.then(function(x){if(x.error){x.error.etapa='gravar no financeiro';throw x.error;}var o=(it.tipo==='pag'?FIN.P:FIN.M).filter(function(z){return z.id===it.id;})[0];if(o){if(it.tipo==='pag')o.comprovante_path=novo;else o.extrato_path=novo;}});});});}
 Object.assign(ACT,{
-  finMigra:function(){var em=(document.getElementById('mg-email')||{}).value,se=(document.getElementById('mg-senha')||{}).value;if(!em||!se){toast('Digite o e-mail e a senha do sistema antigo.');return;}
+  finMigra:function(){var em=emailLimpo((document.getElementById('mg-email')||{}).value),se=(document.getElementById('mg-senha')||{}).value;if(!em||!se){toast('Digite o e-mail e a senha do sistema antigo.');return;}
     if(!window.supabase||!window.supabase.createClient){toast('Recarregue a página e tente de novo.');return;}
     var ant=window.supabase.createClient(ANT_URL,ANT_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'io-antigo-temp'}});
-    ant.auth.signInWithPassword({email:em.trim(),password:se}).then(function(r){if(r.error){toast('Login do sistema antigo não confere.');return;}
+    ant.auth.signInWithPassword({email:emailLimpo(em),password:se}).then(function(r){if(r.error){toast('Login do sistema antigo não confere.');return;}
       var P=finMigPend(),L=P.pag.map(function(p){return {tipo:'pag',id:p.id,bucket:'comprovantes',path:p.arquivo_legado};}).concat(P.mes.map(function(m){return {tipo:'mes',id:m.id,bucket:'extratos',path:m.arquivo_legado};}));
       FIN.mig={tot:L.length,ok:0,err:0,rodando:true};render();var i=0;
       function prox(){if(i>=L.length)return Promise.resolve();var it=L[i++];return finMigCopia(ant,it).then(function(){FIN.mig.ok++;},function(e){FIN.mig.err++;var msg=(e&&(e.message||e.error||e.statusCode))||String(e);if(e&&e.etapa)msg=e.etapa+': '+msg;FIN.mig.msgs=FIN.mig.msgs||{};FIN.mig.msgs[msg]=(FIN.mig.msgs[msg]||0)+1;console.warn('migra',it.path,e);}).then(function(){render();return prox();});}
@@ -5780,7 +5787,7 @@ function preCsv(txt){txt=String(txt).replace(/^﻿/,'');var l1=txt.split(/\r?\n/
 function preAnalisa(R){if(!R.length)return null;var h=R[0].map(function(x){return semAc(x).trim();}),ix=function(re){for(var i=0;i<h.length;i++)if(re.test(h[i]))return i;return -1;};
   var cN=ix(/^(nome|name|full ?name|nome completo)/),cE=ix(/mail/),cT=ix(/whats|celular|telefone|fone|phone|tel\b/),cP=ix(/profiss|cargo|ocupa|enquadr|funcao|job|area de atua|^area/),cC=ix(/cidade|city/),cU=ix(/^uf$|estado|state/),cNg=ix(/possui|^tem (laborat|negocio)/),cEn=ix(/nome do (seu )?negocio|nome da empresa|nome do laborat/),cEu=ix(/^eu sou|^voce e\b|tipo de cadastro/),cEs=ix(/especialid|habilidad/),cMo=ix(/tipo de servico|modalidade|regime/),ini=1;
   if(cN<0&&cE<0&&cT<0){ini=0;cN=0;cE=R[0].findIndex(function(x){return /@/.test(x);});cT=R[0].findIndex(function(x){return String(x).replace(/\D/g,'').length>=10;});}
-  var vistoE={},vistoT={},ok=[],dupArq=0,inval=0,exist=0,jaE={},jaT={},upd={};(PRE.L||[]).forEach(function(p){if(p.email)jaE[p.email.toLowerCase()]=p;if(p.whatsapp)jaT[p.whatsapp]=p;});
+  var vistoE={},vistoT={},ok=[],dupArq=0,inval=0,exist=0,jaE={},jaT={},upd={};(PRE.L||[]).forEach(function(p){if(p.email)jaE[emailLimpo(p.email)]=p;if(p.whatsapp)jaT[p.whatsapp]=p;});
   for(var i=ini;i<R.length;i++){var r=R[i],g=function(c){return c>=0?String(r[c]||'').trim():'';},e=preMail(g(cE)),t=preTel(g(cT));
     if(!e&&!t){inval++;continue;}
     var ex=(e&&jaE[e])||(t&&jaT[t]);
@@ -7156,7 +7163,7 @@ function exoEmailTxt(p){var R=p._exo,ds=(String(Array.isArray(p.dentes)?p.dentes
   var _inst=pedCliInstrucao(p);if(_inst)L.push('','Instruções do cliente:',_inst);
   L.push('','Os arquivos do caso seguem em anexo.','Qualquer dúvida, estou à disposição.','','Att.,','Ana · Agente de Inteligência Artificial','Ideali Lab');
   return {assunto:'Pedido #'+(p.numero||'')+' · '+(p.paciente||'')+' · '+pedCli(p),corpo:L.join('\n')};}
-var EXM_P=null;function exoMailAbre(pp){var p=pp||PED.ed;if(!p)return;if(!pp)pedLe();EXM_P=p;EXM_CLI=p.cliente_id||null;try{GM.link='';}catch(e){}var m=exoEmailTxt(p),para=(empDados().inove||{}).email||((exmVisiveis(EXM_CLI)[0]||{}).email)||'';var el=document.getElementById('exo-mail');if(el)el.remove();el=document.createElement('div');el.id='exo-mail';
+var EXM_P=null;function exoMailAbre(pp){var p=pp||PED.ed;if(!p)return;if(!pp)pedLe();EXM_P=p;EXM_CLI=p.cliente_id||null;try{GM.link='';}catch(e){}var m=exoEmailTxt(p),para=emailLimpo((empDados().inove||{}).email||((exmVisiveis(EXM_CLI)[0]||{}).email)||'');var el=document.getElementById('exo-mail');if(el)el.remove();el=document.createElement('div');el.id='exo-mail';
   el.innerHTML='<div class="pdg-ov"><div class="pdg-box"><div class="pdg-h"><b>✉️ E-mail para a Inove</b><button class="btn sm" data-exom="fecha">Fechar</button></div><div class="pdg-b">'+
    '<div class="pdg-ana"><img src="'+ANA_AV[0]+'" alt=""><div>Montei o e-mail com os dados do pedido'+(p._exo?' e do projeto do exocad':'')+'. Confira o texto e os anexos e clique em <b>Enviar pelo Gmail com anexos</b>: eu envio pelo seu Gmail.</div></div>'+
    exmContatos(para,EXM_CLI)+'<label class="fld"><span>Para</span><input id="exm-para" type="email" list="exm-lista" value="'+esc(para)+'" placeholder="e-mail da Inove"></label>'+(p.id?'<label class="pdg-chk"><input type="checkbox" id="exm-marca" checked> Ao enviar, marcar o pedido como <b>Enviado para fresagem</b> (a clínica vê)</label>':'')+'<label class="pdg-chk"><input type="checkbox" id="exm-semcom"'+(p.sem_comissao?' checked':'')+'> Sem comissão · desenho pela i9 3D Lab</label>'+'<label class="fld"><span>Assunto</span><input id="exm-as" type="text" value="'+esc(m.assunto)+'"></label>'+
@@ -7164,9 +7171,9 @@ var EXM_P=null;function exoMailAbre(pp){var p=pp||PED.ed;if(!p)return;if(!pp)ped
    '<div class="pdg-f"><button class="btn" data-exom="copia">📋 Copiar</button><span style="flex:1"></span><button class="btn" data-exom="gmail" title="Abre o Gmail com o texto, sem anexos">Só abrir o Gmail</button><button class="btn pri" data-exom="gmenvia">✉️ Enviar pelo Gmail com anexos</button></div></div></div>';
   document.body.appendChild(el);osPdfAnexa(p);}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-exom]');if(!b)return;var a=b.getAttribute('data-exom'),el=document.getElementById('exo-mail');if(a==='fecha'){if(el)el.remove();return;}
-  var para=document.getElementById('exm-para').value.trim(),as=document.getElementById('exm-as').value,co=document.getElementById('exm-co').value;
+  var para=emailLimpo(document.getElementById('exm-para').value),as=document.getElementById('exm-as').value,co=document.getElementById('exm-co').value;
   if(a==='cad'){exmCadastra();return;}if(a==='usa'){document.getElementById('exm-para').value=b.getAttribute('data-v');return;}if(a==='tira'){exmTira(b.getAttribute('data-v'));return;}
-  if(para&&para!==((empDados().inove||{}).email||''))empDadosGrava('inove','email',para);
+  if(para&&para!==emailLimpo((empDados().inove||{}).email||''))empDadosGrava('inove','email',para);
   if(a==='copia'){(navigator.clipboard?navigator.clipboard.writeText(as+'\n\n'+co):Promise.reject()).then(function(){toast('📋 Copiado!');},function(){pedCopiaVelho(as+'\n\n'+co);toast('📋 Copiado!');});return;}
   var u=a==='gmail'?'https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(para)+'&su='+encodeURIComponent(as)+'&body='+encodeURIComponent(co):'mailto:'+encodeURIComponent(para)+'?subject='+encodeURIComponent(as)+'&body='+encodeURIComponent(co);
   window.open(u,'_blank');var mk=document.getElementById('exm-marca'),p=EXM_P;
@@ -7174,9 +7181,9 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 function exmLista(){var L=(empDados().inove||{}).contatos;return Array.isArray(L)?L:[];}
 var EXM_CLI=null;
 function exmVisiveis(cli){return exmLista().filter(function(c){return !c.cli||(cli&&c.cli===cli);});}
-function exmInoveMail(){return (empDados().inove||{}).email||'';}
-function exmProtegido(c){return !!((c&&c.email&&c.email===exmInoveMail())||/inove/i.test((c&&c.nome)||''));}
-function exmAdd(nome,email,cli){email=String(email||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return '';var L=exmLista().filter(function(c){return c.email!==email;});L.push({nome:String(nome||'').slice(0,60),email:email,cli:cli||null});empDadosGrava('inove','contatos',L.slice(-50));return email;}
+function exmInoveMail(){return emailLimpo((empDados().inove||{}).email||'');}
+function exmProtegido(c){return !!((c&&c.email&&emailLimpo(c.email)===exmInoveMail())||/inove/i.test((c&&c.nome)||''));}
+function exmAdd(nome,email,cli){email=emailLimpo(email);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return '';var L=exmLista().filter(function(c){return c.email!==email;});L.push({nome:String(nome||'').slice(0,60),email:email,cli:cli||null});empDadosGrava('inove','contatos',L.slice(-50));return email;}
 function exmDel(email){var L=exmLista().filter(function(c){return c.email!==email||exmProtegido(c);});empDadosGrava('inove','contatos',L);}
 document.addEventListener('change',function(e){if(!e.target||e.target.id!=='exm-semcom'||!EXM_P)return;EXM_P.sem_comissao=e.target.checked;var ta=document.getElementById('exm-co'),link=typeof gmLinkValor==='function'?gmLinkValor():'';if(ta)ta.value=exoEmailTxt(EXM_P).corpo;
   var lp=PED.L.filter(function(x){return x.id===EXM_P.id;})[0];if(lp){lp.sem_comissao=e.target.checked;lp.custo_desenho=e.target.checked?pedSemComVal(lp):null;SB.from('odo_pedidos').update({sem_comissao:lp.sem_comissao,custo_desenho:lp.custo_desenho}).eq('id',lp.id).then(function(r){if(r.error)toast('Não consegui salvar o sem comissão agora.');});}
@@ -7300,7 +7307,7 @@ function gmParaLink(arqs,co){var LIM=24*1024*1024;
     var out=String(co||'').replace(/^\s*Link dos arquivos[^\n]*$/im,txt);
     if(out.indexOf('Link dos arquivos (válido por 7 dias)')<0)out=(out?out.replace(/\s+$/,'')+'\n\n':'')+txt;
     return {arqs:keep,co:out};});}
-function gmEnvia(btn){if(GM.busy)return;var para=document.getElementById('exm-para').value.trim(),as=document.getElementById('exm-as').value,co=document.getElementById('exm-co').value;
+function gmEnvia(btn){if(GM.busy)return;var para=emailLimpo(document.getElementById('exm-para').value),as=document.getElementById('exm-as').value,co=document.getElementById('exm-co').value;
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(para)){toast('Coloque o e-mail da Inove no campo Para.');return;}
   if(!gmCliente()){var d=document.querySelector('.gm-cfg');if(d)d.open=true;toast('Falta configurar o envio pelo Gmail (ID do cliente Google).');return;}
   GM.busy=true;var t0=btn.textContent;btn.disabled=true;btn.textContent='Preparando anexos…';
@@ -7321,7 +7328,7 @@ var _pedCardINV=pedCard;pedCard=function(p){var h=_pedCardINV(p);if(p.status!=='
 
 function gmMarca(n){var mk=document.getElementById('exm-marca'),p=EXM_P;if(!(mk&&mk.checked&&p&&p.id))return false;var pt={status:'producao',desenho_feito:true,enviado_inove:true};
   Object.assign(p,pt);if(PED.ed&&PED.ed.id===p.id)Object.assign(PED.ed,pt);try{pedMuda(p.id,pt,'✅ E-mail enviado'+(n?' com '+n+' anexo'+(n>1?'s':''):'')+'. Pedido #'+(p.numero||'')+' enviado para fresagem.');}catch(x){try{console.error(x);}catch(y){}}return true;}
-function gmSucesso(n,para){try{if(para&&para!==((empDados().inove||{}).email||''))empDadosGrava('inove','email',para);}catch(x){}
+function gmSucesso(n,para){try{if(para&&para!==emailLimpo((empDados().inove||{}).email||''))empDadosGrava('inove','email',para);}catch(x){}
   var marcou=false;try{marcou=gmMarca(n);}catch(x){}if(!marcou)toast('✅ E-mail enviado pelo Gmail'+(n?' com '+n+' anexo'+(n>1?'s':''):'')+'.');var el=document.getElementById('exo-mail');if(el)el.remove();try{render();}catch(x){}}
 function gmTalvez(para){var c=document.querySelector('#exo-mail .pdg-box');if(!c)return;var bx=document.getElementById('gm-err');if(bx)bx.remove();bx=document.createElement('div');bx.id='gm-err';bx.className='gm-err';
   bx.innerHTML='⚠️ O Gmail não confirmou o envio para o sistema. Confira na sua pasta <b>Enviados</b>: se o e-mail está lá, clique em <button type="button" class="btn sm pri" data-gmfoi="1">Foi enviado ✓</button>';c.insertBefore(bx,c.querySelector('.pdg-f'));}
@@ -7415,7 +7422,7 @@ function ctForm(){var c=empDados().contato||{},T=negT();if(!S.neg||!/lab/i.test(
     '<div class="ct-g">'+CT_CAMPOS.map(function(f){return '<label class="fld"><span>'+f[1]+'</span><input id="ct-'+f[0]+'" type="text" inputmode="'+(f[3]==='tel'?'tel':f[3]==='email'?'email':f[3]==='url'?'url':'text')+'" maxlength="140" placeholder="'+esc(f[2])+'" value="'+esc(c[f[0]]||'')+'"></label>';}).join('')+'</div>'+
     '<button class="btn pri" data-act="ctSalva">Salvar contato</button></section>';}
 function ctGrava(c,msg){if(!EMP.row)return;var d=Object.assign({},EMP.row.dados||{});d.contato=c;SB.from('odo_empresas').update({dados:d}).eq('id',EMP.row.id).select('*').single().then(function(r){if(r.error){toast('Não consegui salvar.');return;}EMP.row=r.data;render();if(msg)toast(msg);});}
-Object.assign(ACT,{ctSalva:function(){var c=Object.assign({},empDados().contato||{});CT_CAMPOS.forEach(function(f){var e=document.getElementById('ct-'+f[0]);if(e){var v=e.value.trim().slice(0,140);if(v)c[f[0]]=v;else delete c[f[0]];}});ctGrava(c,'Contato salvo. As clínicas parceiras já veem.');},
+Object.assign(ACT,{ctSalva:function(){var c=Object.assign({},empDados().contato||{});CT_CAMPOS.forEach(function(f){var e=document.getElementById('ct-'+f[0]);if(e){var v=e.value.trim().slice(0,140);if(v)c[f[0]]=f[0]==='email'?emailLimpo(v):v;else delete c[f[0]];}});ctGrava(c,'Contato salvo. As clínicas parceiras já veem.');},
   ctLogoTira:function(){var c=Object.assign({},empDados().contato||{});delete c.logo;ctGrava(c,'Logo removida.');}});
 document.addEventListener('change',function(e){if(!e.target||e.target.id!=='ct-logo')return;var f=e.target.files&&e.target.files[0];if(!f)return;var u=URL.createObjectURL(f),im=new Image();
   im.onload=function(){var M=200,k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);
@@ -7459,7 +7466,7 @@ rRedeTopo=function(){var D=PN(),ini=esc(((RL.perfil&&RL.perfil.nome)||(D&&D.nome
       '<button role="menuitem" data-act="rAvVai" data-v="perfil">👤 Editar perfil (currículo)</button><button role="menuitem" data-act="rAvVai" data-v="config">⚙️ Configurações</button><button role="menuitem" data-act="rAvVai" data-v="agente">🤖 Agente de vagas</button>'+
       '<button role="menuitem" data-act="redeSai">← Voltar ao meu painel</button>'+(RL.user?'<button role="menuitem" class="danger" data-rl="sair">Sair</button>':'')+'</div>':'')+'</div></header>';};
 Object.assign(ACT,{rAvMenu:function(){S.rede.menu=!S.rede.menu;render();},rAvVai:function(v){S.rede.menu=false;ACT.redeSec(v);},
-  rcEmail:function(){var e=(document.getElementById('rc-email')||{}).value||'';e=e.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){toast('Digite um e-mail válido.');return;}
+  rcEmail:function(){var e=(document.getElementById('rc-email')||{}).value||'';e=emailLimpo(e);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){toast('Digite um e-mail válido.');return;}
     SB.auth.updateUser({email:e},{emailRedirectTo:location.href.split('#')[0].split('?')[0]}).then(function(r){toast(r.error?'Não consegui trocar agora: '+(r.error.message||''):'Pronto! Enviamos um link para '+e+'. Confirme para concluir a troca.');});}});
 document.addEventListener('click',function(e){if(!S.redeOn||!S.rede.menu)return;if(e.target.closest&&e.target.closest('.rav-w'))return;S.rede.menu=false;render();});
 /* no painel, "Editar currículo" e o Perfil abrem a Rede */
@@ -9355,7 +9362,7 @@ function rlVolta(){return location.href.split('#')[0].split('?')[0];}
 function rlProvEnvia(em,forca){var P=rlProv();em=emailLimpo(em||P.em);if(!em||!RL.user||!RL.user.is_anonymous)return;if(!forca&&P.env===em)return;
   RL.provErro='';RL.provBusy=true;rlProvConf();
   SB.auth.updateUser({email:em},{emailRedirectTo:rlVolta()}).then(function(r){RL.provBusy=false;
-    if(r.error){RL.provErro=/already|registered|exists/i.test(r.error.message||'')?'Este e-mail já está cadastrado. Saia desta conta provisória e entre com ele para continuar.':rlMsg(r.error);rlProvSet(em,'');}
+    if(r.error){RL.provErro=rlProvErroTexto(r.error);rlProvSet(em,'');}
     else{rlProvSet(em,em);if(forca)toast('Link enviado de novo para '+em+'.');}
     rlProvConf();});}
 function rlProvConf(){var b=document.getElementById('rl-conf'),u=RL.user;
@@ -9368,7 +9375,7 @@ function rlProvConf(){var b=document.getElementById('rl-conf'),u=RL.user;
   b.innerHTML='<div class="rc-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg></div><div class="rc-tx"><b>Confirme o seu e-mail</b>'+
     (RL.provErro?'<span class="rc-er">'+esc(RL.provErro)+'</span>':'<span>Enviamos um <b>código</b> para <b>'+esc(P.em||'')+'</b>. Digite aqui (ou toque no link do e-mail). Olhe também o spam.</span>')+
     (RL.provErro?'':'<form class="rc-cod" id="rc-cod"><input id="rc-c" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Código" aria-label="Código do e-mail"><button class="rc-b"'+(RL.provConf?' disabled':'')+'>'+(RL.provConf?'Conferindo…':'Confirmar')+'</button></form>')+
-    (RL.provTroca?'<form class="rc-f" id="rc-f"><input id="rc-e" type="email" placeholder="seu@email.com" value="'+esc(P.em||'')+'"><button class="rc-b">Enviar</button></form>':'')+'</div>'+
+    (RL.provTroca?'<form class="rc-f" id="rc-f" novalidate><input id="rc-e" type="email" placeholder="seu@email.com" value="'+esc(P.em||'')+'"><button class="rc-b">Enviar</button></form>':'')+'</div>'+
     '<div class="rc-ac">'+(RL.provBusy?'<span class="rc-ag">Enviando…</span>':'<button data-rc="reenvia">Reenviar</button><button data-rc="troca">Trocar e-mail</button>')+'</div>';}
 document.addEventListener('click',function(ev){var x=ev.target.closest&&ev.target.closest('[data-rc]');if(!x)return;ev.preventDefault();
   if(x.dataset.rc==='reenvia'){RL.provErro='';rlProvEnvia(null,true);}
@@ -9378,7 +9385,7 @@ document.addEventListener('submit',function(ev){if(ev.target.id!=='rc-cod')retur
   SB.auth.verifyOtp({email:P.em,token:c,type:'email_change'}).then(function(r){RL.provConf=false;
     if(r.error){toast(/expired|invalid/i.test(r.error.message||'')?'Código errado ou vencido. Confira ou toque em Reenviar.':rlMsg(r.error));rlProvConf();return;}
     if(r.data&&r.data.user)RL.user=r.data.user;var b=document.getElementById('rl-conf');if(b)b.remove();rlProvConf();});},true);
-document.addEventListener('submit',function(ev){if(ev.target.id!=='rc-f')return;ev.preventDefault();var e=(document.getElementById('rc-e').value||'').trim();
+document.addEventListener('submit',function(ev){if(ev.target.id!=='rc-f')return;ev.preventDefault();var e=emailLimpo((document.getElementById('rc-e').value||''));
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('Digite um e-mail válido.');return;}RL.provTroca=false;rlProvSet(e,'');rlProvEnvia(e,true);},true);
 function rlSenhaNova(){if(document.getElementById('rl-sn'))return;var o=document.createElement('div');o.id='rl-sn';o.className='rl-ov-sn';
   o.innerHTML='<form class="rl-c" id="rl-snf" novalidate><div class="rl-h">'+ILOGO+'</div><div class="rl-ana"><img src="'+((typeof ANA!=='undefined'&&ANA.feliz)||'')+'" alt=""><p>E-mail confirmado! Agora crie a sua senha para entrar nas próximas vezes.</p></div>'+
