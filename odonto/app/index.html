@@ -761,6 +761,7 @@ body.redem{background:#0A1430;color:#E8EEFF}
 .cvtags button{color:#C9D2F2}
 .cvlin b{font-size:1.25rem}.cvlin span{color:#B4C0E4;font-size:1rem}
 .cvpapel input,.cvpapel select,.cvpapel textarea{background:#0F1630;color:#F2F5FF;border-color:#33427A;font-size:1.02rem;padding:11px 13px}
+.cvpapel select option,.cvpapel select optgroup{background:#fff;color:#1B1830}
 .cvpapel input::placeholder,.cvpapel textarea::placeholder{color:#7F8DB8}
 .cvpapel .btn{background:#1F2A52;color:#EEF2FF;border-color:#33427A;font-size:.98rem}.cvpapel .btn.sm{padding:8px 14px}
 .cvpapel .dx{color:#B4C0E4}
@@ -796,6 +797,7 @@ body.full .wrap{max-width:none}
 .folha-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 20px}
 .lin{display:grid;gap:2px}.lin span{font-size:.78rem;color:var(--muted);font-weight:600}
 .lin input,.lin select{border:0;border-bottom:1.5px solid var(--line);border-radius:0;background:transparent;padding:6px 0;width:100%}
+.folha select option,.folha select optgroup{background:#fff;color:#1B1830}
 .lin input:focus,.lin select:focus{outline:none;border-bottom-color:var(--c1)}
 .palco-ok{background:var(--c1);border-color:var(--c1);color:#fff}
 .empty{padding:26px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
@@ -1174,6 +1176,7 @@ body.espelho [data-act=pedNovo],body.espelho [data-act=cliNovo],body.espelho [da
 .ino-tr{display:grid;grid-template-columns:minmax(150px,2.2fr) 1fr 1fr 1fr 0.9fr 2.2fr 1.3fr;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font-size:.9rem}
 .ino-tr.ino-h{grid-template-columns:minmax(120px,1.4fr) 1fr 1fr 1fr 0.9fr 2.4fr}
 .ino-th{border-top:0;background:var(--soft);font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.ino-tr.ino-tot{border-top:2px solid var(--line);background:var(--soft);font-weight:800}
 .ino-cli{font-weight:700}.ino-obs{color:var(--muted);font-size:.82rem}
 .ino-st{font-style:normal;font-size:.76rem;font-weight:700;border:1px solid;border-radius:7px;padding:2px 8px;white-space:nowrap}.ino-st.bad{color:#D2433A;background:color-mix(in srgb,#D2433A 10%,var(--surface))}.ino-st.ok{color:#13875F;background:color-mix(in srgb,#13875F 10%,var(--surface))}.ino-st.warn{color:#B7791F;background:color-mix(in srgb,#E8A33A 12%,var(--surface))}
 .ino-comp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.ino-comp em{color:var(--muted);font-style:normal}
@@ -5162,13 +5165,16 @@ function finCliNome(m){var c=m.cliente_id&&EMP.cli.filter(function(x){return x.i
 function finCliObj(m){return (m.cliente_id&&EMP.cli.filter(function(x){return x.id===m.cliente_id;})[0])||null;}
 function finPags(m){return FIN.P.filter(function(p){return p.mes_id===m.id;});}
 function finPago(m){return finPags(m).reduce(function(s,p){return s+(p.anulado_em?0:+p.valor);},0);}
-function finAnt(m){var a=m.mes===1?m.ano-1:m.ano,ms=m.mes===1?12:m.mes-1,k=finCliK(m),p=FIN.M.filter(function(x){return x.ano===a&&x.mes===ms&&finCliK(x)===k;})[0];if(!p)return 0;var d=finPago(p)-(+p.valor_mes);return Math.abs(d)<0.005?0:d;}
-function finRest(m){var r=(+m.valor_mes)-finPago(m),a=finAnt(m);if(a>0&&m.abater_credito===true)r-=a;return Math.round(r*100)/100;}
+function finDesc(m){return Math.max(0,+(m.valor_desconto||0));}
+function finDevido(m){return Math.max(0,(+m.valor_mes||0)-finDesc(m));}
+function finTemDesconto(){return FIN.M.some(function(x){return x&&Object.prototype.hasOwnProperty.call(x,'valor_desconto');});}
+function finAnt(m){var a=m.mes===1?m.ano-1:m.ano,ms=m.mes===1?12:m.mes-1,k=finCliK(m),p=FIN.M.filter(function(x){return x.ano===a&&x.mes===ms&&finCliK(x)===k;})[0];if(!p)return 0;var d=finPago(p)-finDevido(p);return Math.abs(d)<0.005?0:d;}
+function finRest(m){var r=finDevido(m)-finPago(m),a=finAnt(m);if(a>0&&m.abater_credito===true)r-=a;return Math.round(r*100)/100;}
 function finPagoTela(m){return Math.round((finPago(m)+(typeof finCredAtivo==='function'?finCredAtivo(m):0))*100)/100;}
 function finFaltaTela(m){return m.quitado?0:Math.max(0,finRest(m));}
 var WA_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
 function inoWaUrl(m){var w=cliWa(finCliObj(m)),t='';try{if(finFaltaTela(m)>0.005&&typeof cobTexto==='function'){var v=finVenc(m.ano,m.mes),venc=new Date(dHoje()+'T12:00:00')>v;t=cobTexto(venc?'m2':'m1',m);}}catch(e){}return 'https://wa.me/'+w+(t?'?text='+encodeURIComponent(t):'');}
-function finSt(m){var r=finRest(m),pg=finPagoTela(m);if(m.quitado||(+m.valor_mes>0&&r<=0.005))return ['pago','Pago','#13875F'];if(+m.valor_mes===0&&!pg)return ['zero','Sem valor','#8A8FA3'];if(pg>0)return ['parcial','Parcial','#E8A33A'];return ['aberto','Em aberto','#D2433A'];}
+function finSt(m){var r=finRest(m),pg=finPagoTela(m),dv=finDevido(m);if(m.quitado||(dv>0&&r<=0.005))return ['pago','Pago','#13875F'];if(dv===0&&!pg)return ['zero','Sem valor','#8A8FA3'];if(pg>0)return ['parcial','Parcial','#E8A33A'];return ['aberto','Em aberto','#D2433A'];}
 function finDoMesTudo(){return FIN.M.filter(function(m){return m.ano===FIN.ano&&m.mes===FIN.mes;});}
 /* mês sem valor, sem pagamento e sem extrato não aparece nas listas */
 function finDoMes(){return finDoMesTudo().filter(function(m){return +m.valor_mes>0.005||finPags(m).some(function(p){return !p.anulado_em;})||m.extrato_path||m.arquivo_legado;});}
@@ -5214,7 +5220,7 @@ function rFinMes(){var L=finDoMes(),fat=0,rec=0,fal=0;L.forEach(function(m){fat+
     (L.length?'<div class="finlista">'+L.map(function(m){var s=finSt(m),pg=finPago(m),r=finRest(m),a=finAnt(m);return '<button class="finli" data-act="finAbre" data-v="'+m.id+'" data-n="'+esc(semAc(finCliNome(m)))+'"'+(FIN.q&&semAc(finCliNome(m)).indexOf(semAc(FIN.q.trim()))<0?' hidden':'')+' style="--k:'+s[2]+'"><span class="finli-n"><b>'+esc(finCliNome(m))+'</b><small>'+(m.extrato_path||m.arquivo_legado?'📄 extrato · ':'')+(m.enviado?'✉️ enviado':'não enviado')+(a<-0.005?' · ⚠️ devia '+fmtR(-a)+' do mês anterior':'')+(a>0.005?' · crédito de '+fmtR(a):'')+'</small></span><span class="finv"><small>mês</small>'+fmtR(m.valor_mes)+'</span><span class="finv"><small>pago'+(finCredAtivo(m)?' + crédito':'')+'</small>'+fmtR(finPagoTela(m))+'</span><span class="finv"><small>falta</small>'+fmtR(finFaltaTela(m))+'</span><span class="pill">'+s[1]+'</span></button>';}).join('')+'</div>':'<div class="empty">Nenhum cliente lançado em '+MESES[FIN.mes-1]+'. Use “+ Lançar cliente no mês”.</div>');}
 function rFinNovo(){var tem={};finDoMesTudo().forEach(function(m){tem[finCliK(m)]=1;});var L=EMP.cli.filter(function(c){return c.ativo&&!tem[c.id];});
   return '<section class="card finnovo"><h3>Lançar cliente em '+MESES[FIN.mes-1]+'</h3><div class="row wrap"><select id="fn-cli"><option value="">— cliente —</option>'+L.map(function(c){return '<option value="'+c.id+'">'+esc(c.nome)+'</option>';}).join('')+'</select><input id="fn-valor" inputmode="decimal" placeholder="Valor do mês (R$)"><button class="btn pri" data-act="finNovoSalva"'+(FIN.busy?' disabled':'')+'>Lançar</button><button class="btn" data-act="finNovoFecha">Cancelar</button></div></section>';}
-function finNfTotal(m){var v=(+m.valor_mes||0)+(+m.valor_componente||0);
+function finNfTotal(m){var v=(+m.valor_mes||0)+(+m.valor_componente||0)-finDesc(m);if(v<0)v=0;
   if(!(v>0)&&typeof PED!=='undefined'&&PED.L&&PED.L.length){var c=finCliObj(m),mk=m.ano+'-'+String(m.mes).padStart(2,'0');v=PED.L.filter(function(p){if(p.apagado)return false;var d=String(p.criado_em||''),ok=c?p.cliente_id===c.id:p.cliente_reg===m.cliente_reg;return ok&&d.slice(0,7)===mk;}).reduce(function(s,p){return s+(+p.valor||0);},0);}
   return Math.round(v*100)/100;}
 function finMesLe(m){if(!m)return m;var e1=document.querySelector('[data-fm="valor_mes"]');if(e1&&e1.value!=='')m.valor_mes=num(e1.value)||0;var e2=document.querySelector('[data-fm="valor_componente"]');if(e2&&e2.value!=='')m.valor_componente=num(e2.value)||0;return m;}
@@ -5265,6 +5271,7 @@ function rFinDet(m){if(!m){FIN.ed=null;return rFin();}var c=finCliObj(m),pg=finP
     '<div class="dgrid"><section class="card cli-form finform"><h3 class="cli-full">Valores do mês</h3>'+
       '<label class="fld"><span>Valor do mês (R$)</span><input data-fm="valor_mes" inputmode="decimal" value="'+esc(String(m.valor_mes).replace('.',','))+'"></label>'+
       '<label class="fld"><span>Componentes (R$)</span><input data-fm="valor_componente" inputmode="decimal" value="'+esc(String(m.valor_componente||0).replace('.',','))+'"></label>'+
+      (finTemDesconto()?'<label class="fld"><span>Desconto (R$)</span><input data-fm="valor_desconto" inputmode="decimal" value="'+esc(String(m.valor_desconto||0).replace('.',','))+'"></label>':'')+
       '<label class="check"><input type="checkbox" data-fm="extrato_recebido"'+(m.extrato_recebido?' checked':'')+'> Extrato recebido</label>'+
       '<label class="check"><input type="checkbox" data-fm="enviado"'+(m.enviado?' checked':'')+'> Enviado ao cliente</label>'+
       '<label class="check cli-full"><input type="checkbox" data-fm="quitado"'+(m.quitado?' checked':'')+'> Quitado (considerar pago mesmo com diferença)</label>'+
@@ -5274,13 +5281,89 @@ function rFinDet(m){if(!m){FIN.ed=null;return rFin();}var c=finCliObj(m),pg=finP
       '<div class="row cli-full"><button class="btn danger sm" data-act="finMesApaga">Apagar lançamento</button><span class="spacer"></span><button class="btn pri" data-act="finMesSalva"'+(FIN.busy?' disabled':'')+'>Salvar</button></div>'+
       '<div class="cli-full finextr"><b>📄 Extrato do mês</b> '+(m.extrato_path?'<button class="btn sm" data-act="finArqVer" data-v="'+esc(m.extrato_path)+'">Abrir</button>':m.arquivo_legado?'<span class="small muted">está no sistema antigo (ainda não copiado)</span>':'<span class="small muted">nenhum</span>')+
         '<label class="btn sm">'+(m.extrato_path?'Trocar':'Anexar')+' PDF<input type="file" id="fx-arq" accept="application/pdf,image/*" hidden></label>'+(m.extrato_path&&exbPend(m).length?'<button class="btn sm" data-act="exbAbre" data-v="'+m.id+'">Dar baixa pelo extrato</button>':'')+'</div></section>'+
-    '<section class="card"><h3>Pagamentos</h3>'+(P.length?P.map(function(p){return '<div class="finpag'+(p.anulado_em?' anulado':'')+'"><span><b>'+fmtR(p.valor)+'</b><small>'+(p.data?String(p.data).split('-').reverse().join('/'):'sem data')+(p.obs?' · '+esc(p.obs):'')+(p.anulado_em?' · anulado'+(p.anulado_motivo?': '+esc(p.anulado_motivo):''):'')+'</small></span>'+
+    '<section class="card"><div class="row wrap" style="justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">Pagamentos</h3><button class="btn sm" data-act="finExtrato">📄 Gerar extrato (PDF)</button></div>'+(P.length?P.map(function(p){return '<div class="finpag'+(p.anulado_em?' anulado':'')+'"><span><b>'+fmtR(p.valor)+'</b><small>'+(p.data?String(p.data).split('-').reverse().join('/'):'sem data')+(p.obs?' · '+esc(p.obs):'')+(p.anulado_em?' · anulado'+(p.anulado_motivo?': '+esc(p.anulado_motivo):''):'')+'</small></span>'+
         (p.comprovante_path?'<button class="btn sm" data-act="finArqVer" data-v="'+esc(p.comprovante_path)+'">📎 Comprovante</button>':p.arquivo_legado?'<span class="small muted" title="Ainda no sistema antigo">📎 antigo</span>':'')+(p.conferencia==='ok'?'<span class="pill ok" title="Valor do comprovante confere">confere</span>':p.conferencia==='diverge'?'<span class="pill bad">diverge</span>':'')+
         (p.anulado_em?'':'<button class="btn sm" data-act="finPagAnula" data-v="'+p.id+'" aria-label="Anular pagamento">Anular</button>')+'</div>';}).join(''):'<div class="empty">Nenhum pagamento ainda.</div>')+
       '<div class="finpagnovo"><b>Lançar pagamento</b><div class="row wrap"><input id="fp-valor" inputmode="decimal" placeholder="Valor (R$)" value="'+(r>0.005?String(r.toFixed(2)).replace('.',','):'')+'"><input id="fp-data" type="date" min="2020-01-01" value="'+dHoje()+'"></div>'+
         '<input id="fp-obs" maxlength="500" placeholder="Observação (opcional)"><label class="small">📎 Comprovante (PDF ou foto, até 10 MB) <input type="file" id="fp-arq" accept="application/pdf,image/*"></label>'+
         '<button class="btn pri" data-act="finPagNovo"'+(FIN.busy?' disabled':'')+'>'+(FIN.busy?'Salvando…':'Lançar pagamento')+'</button></div></section>'+
     '<section class="card fincob"><h3>💬 Cobrança da Bia</h3><p class="small muted">A Bia monta a mensagem com tudo o que este cliente tem em aberto'+(FIN.cfg.chave_pix?' e a sua chave Pix':'. Cadastre a chave Pix em Ajustes')+'.</p><button class="btn" data-act="finCob" data-v="'+finCliK(m)+'">Montar mensagem</button>'+(FIN.cob&&FIN.cob.k===finCliK(m)?rFinCob():'')+'</section></div>';}
+function carregaJsPDF(){if(window.jspdf)return Promise.resolve();return new Promise(function(ok,ruim){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=function(){ruim(new Error('sem pdf'));};document.head.appendChild(s);});}
+function finExtPeriodo(m){
+  if(!m)return;
+  var de=isoD(new Date(m.ano,m.mes-1,1)),ate=isoD(new Date(m.ano,m.mes,0));
+  var el=document.createElement('div');el.id='fxper';
+  el.setAttribute('style','position:fixed;inset:0;z-index:220;background:#0009;display:grid;place-items:center;padding:16px');
+  el.innerHTML='<div style="background:var(--surface);color:var(--ink);border-radius:16px;padding:20px;width:100%;max-width:380px;display:grid;gap:12px;box-shadow:0 24px 60px rgba(0,0,0,.55)"><b style="font-size:1.1rem">Período do extrato</b><label class="fld"><span>De</span><input type="date" id="fx-de" value="'+de+'"></label><label class="fld"><span>Até</span><input type="date" id="fx-ate" value="'+ate+'"></label><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" type="button" data-x="fecha">Cancelar</button><button class="btn pri" type="button" data-x="gera">Gerar PDF</button></div></div>';
+  document.body.appendChild(el);
+  function fecha(){el.remove();}
+  el.addEventListener('click',function(e){
+    if(e.target===el){fecha();return;}
+    var b=e.target.closest('[data-x]');if(!b)return;
+    if(b.dataset.x==='fecha'){fecha();return;}
+    var d=document.getElementById('fx-de').value,a=document.getElementById('fx-ate').value;
+    if(!d||!a){toast('Escolha o período.');return;}
+    if(a<d){toast('A data final é antes da inicial.');return;}
+    fecha();finExtratoPdf(m,d,a);
+  });
+}
+function finExtratoPdf(m,de,ate){
+  if(!m)return;
+  de=de||isoD(new Date(m.ano,m.mes-1,1));ate=ate||isoD(new Date(m.ano,m.mes,0));
+  carregaJsPDF().then(function(){
+    var jsPDF=window.jspdf&&window.jspdf.jsPDF;if(!jsPDF){toast('Não consegui carregar o gerador de PDF.');return;}
+    var doc=new jsPDF({unit:'mm',format:'a4'}),W=210;
+    var cli=finCliNome(m),emp=(S.neg&&S.neg.nome)||(EMP.row&&EMP.row.nome)||'Ideali';
+    var dataHoje=new Date().toLocaleDateString('pt-BR');
+    var ymDe=+de.slice(0,4)*100+ +de.slice(5,7),ymAte=+ate.slice(0,4)*100+ +ate.slice(5,7),k=finCliK(m);
+    var meses=FIN.M.filter(function(x){var ym=x.ano*100+x.mes;return finCliK(x)===k&&ym>=ymDe&&ym<=ymAte;});
+    if(!meses.length)meses=[m];
+    var valorMes=0,desc=0,comp=0,devido=0;
+    meses.forEach(function(x){valorMes+=+x.valor_mes||0;desc+=finDesc(x);comp+=+x.valor_componente||0;devido+=finDevido(x);});
+    var pagamentos=[];
+    meses.forEach(function(x){finPags(x).forEach(function(p){pagamentos.push({p:p,mes:x});});});
+    pagamentos.sort(function(a,b){return String(a.p.data||a.p.criado_em||'').localeCompare(String(b.p.data||b.p.criado_em||''));});
+    var pago=0;pagamentos.forEach(function(x){if(!x.p.anulado_em)pago+=+x.p.valor||0;});
+    var saldo=Math.max(0,Math.round((devido-pago)*100)/100);
+    var fmtD=function(s){return s?String(s).slice(0,10).split('-').reverse().join('/'):'—';};
+    var y=18;
+    doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('Extrato de pagamentos',W/2,y,{align:'center'});y+=7;
+    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(String(emp),W/2,y,{align:'center'});y+=12;
+    doc.setFontSize(11);
+    doc.text('Cliente: '+cli,14,y);y+=6;
+    doc.text('Período: '+fmtD(de)+' a '+fmtD(ate),14,y);y+=6;
+    doc.text('Emitido em: '+dataHoje,14,y);y+=10;
+    doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('Resumo',14,y);y+=7;
+    doc.setFont('helvetica','normal');doc.setFontSize(10);
+    function linha(rot,val,forte){if(y>275){doc.addPage();y=18;}doc.setFont('helvetica',forte?'bold':'normal');doc.text(rot,14,y);doc.text(val,W-14,y,{align:'right'});y+=6;}
+    linha('Valor dos meses',fmtR(valorMes));
+    if(comp)linha('Componentes',fmtR(comp));
+    if(desc)linha('Desconto','- '+fmtR(desc));
+    linha('Total devido',fmtR(devido),true);
+    linha('Total pago',fmtR(pago));
+    linha('Saldo em aberto',fmtR(saldo),true);
+    y+=4;doc.setDrawColor(200);doc.line(14,y,W-14,y);y+=8;
+    doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('Pagamentos',14,y);y+=7;
+    doc.setFont('helvetica','normal');doc.setFontSize(10);
+    if(!pagamentos.length){doc.setTextColor(120);doc.text('Nenhum pagamento registrado no período.',14,y);doc.setTextColor(0);y+=6;}
+    else{
+      doc.setFont('helvetica','bold');doc.text('Data',14,y);doc.text('Valor',56,y,{align:'right'});doc.text('Mês',86,y);doc.text('Observação',114,y);y+=5;
+      doc.setFont('helvetica','normal');
+      pagamentos.forEach(function(x){
+        var p=x.p,d=p.data?fmtD(p.data):(p.criado_em?new Date(p.criado_em).toLocaleDateString('pt-BR'):'—');
+        var obs=(p.obs||'')+(p.anulado_em?' (anulado)':'');
+        if(y>275){doc.addPage();y=18;}
+        doc.text(d,14,y);doc.text(fmtR(p.valor),56,y,{align:'right'});doc.text(MESES[x.mes.mes-1]+'/'+x.mes.ano,86,y);doc.text(obs.length>45?obs.slice(0,45)+'…':obs,114,y);
+        y+=6;
+      });
+    }
+    y+=6;doc.setDrawColor(200);doc.line(14,y,W-14,y);y+=8;
+    doc.setFontSize(9);doc.setTextColor(120);
+    doc.text('Documento gerado pelo Ideali Odonto. O saldo considera os meses e os pagamentos do período informado.',14,y,{maxWidth:W-28});
+    var nome=('extrato-'+cli+'-'+de+' a '+ate).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase();
+    doc.save((nome||'extrato')+'.pdf');
+  },function(){toast('Não consegui carregar o gerador de PDF. Confira a internet.');});
+}
 function finMsg(k){var g=finPend().filter(function(x){return x.k===k;})[0],m0=g?g.m0:FIN.M.filter(function(x){return finCliK(x)===k;})[0],c=m0&&finCliObj(m0),nome=c?c.nome:(m0?finCliNome(m0):'');
   if(!g)return 'Olá, '+nome+'! Passando para avisar que está tudo em dia por aqui. Obrigado!';
   var det=g.meses.map(function(x){return '• '+finMesNome(x[0].ano,x[0].mes)+': '+fmtR(x[1]);}).join('\n'),pix=FIN.cfg.chave_pix?'\n\nChave Pix: '+FIN.cfg.chave_pix:'';
@@ -5333,13 +5416,14 @@ Object.assign(ACT,{
   finNovoSalva:function(){var id=(document.getElementById('fn-cli')||{}).value,v=num((document.getElementById('fn-valor')||{}).value);if(!id){toast('Escolha o cliente.');return;}var c=EMP.cli.filter(function(x){return x.id===id;})[0];
     FIN.busy=true;render();SB.from('odo_fin_meses').insert({user_id:RL.user.id,cliente_id:id,cliente_reg:c&&c.reg||null,ano:FIN.ano,mes:FIN.mes,valor_mes:v||0}).select('*').single().then(function(r){FIN.busy=false;if(r.error){toast(/duplicate|unique/.test(r.error.message||'')?'Este cliente já está neste mês.':'Não consegui lançar.');render();return;}finAtual(r.data);FIN.novo=false;FIN.ed=r.data.id;render();});},
   finAbre:function(v){FIN.ed=v;FIN.cob=null;FIN.nfOpen=false;render();window.scrollTo(0,0);},
+  finExtrato:function(){var m=FIN.M.filter(function(x){return x.id===FIN.ed;})[0];finExtPeriodo(m);},
   finPendAbre:function(v){FIN.ed=v;FIN.cob=null;var m=FIN.M.filter(function(x){return x.id===v;})[0];if(m){FIN.cob={k:finCliK(m),txt:finMsg(finCliK(m))};}render();window.scrollTo(0,0);},
   finVolta:function(){FIN.ed=null;FIN.cob=null;FIN.nfOpen=false;render();},
   finNf:function(v){var m=FIN.M.filter(function(x){return x.id===(v||FIN.ed);})[0];if(m)finMesLe(m);FIN.nfOpen=!FIN.nfOpen;render();},
   finNfEmail:function(v){var m=FIN.M.filter(function(x){return x.id===v;})[0];if(!m)return;finMesLe(m);FIN.nfOpen=false;finNfModal(m,'email');},
   finNfWa:function(v){var m=FIN.M.filter(function(x){return x.id===v;})[0];if(!m)return;finMesLe(m);FIN.nfOpen=false;finNfModal(m,'wa');},
   finMesSalva:function(){var m=FIN.M.filter(function(x){return x.id===FIN.ed;})[0];if(!m)return;var p={};[].forEach.call(document.querySelectorAll('[data-fm]'),function(el){var k=el.dataset.fm;p[k]=el.type==='checkbox'?el.checked:el.value.trim();});
-    p.valor_mes=num(p.valor_mes)||0;p.valor_componente=num(p.valor_componente)||0;p.obs=p.obs||null;
+    p.valor_mes=num(p.valor_mes)||0;p.valor_componente=num(p.valor_componente)||0;if('valor_desconto' in p)p.valor_desconto=Math.max(0,num(p.valor_desconto)||0);p.obs=p.obs||null;
     if(p.valor_mes<+m.valor_mes&&!confirm('Diminuir o valor do mês de '+fmtR(m.valor_mes)+' para '+fmtR(p.valor_mes)+'?'))return;
     FIN.busy=true;render();SB.from('odo_fin_meses').update(p).eq('id',m.id).select('*').single().then(function(r){FIN.busy=false;if(r.error){toast('Não consegui salvar.');render();return;}finAtual(r.data);render();toast('Salvo.');});},
   finMesApaga:function(){var m=FIN.M.filter(function(x){return x.id===FIN.ed;})[0];if(!m)return;if(finPags(m).length){toast('Este mês tem pagamentos. Anule-os ou mantenha o lançamento.');return;}if(!confirm('Apagar o lançamento de '+finCliNome(m)+' em '+MESES[m.mes-1]+'?'))return;
@@ -5426,6 +5510,7 @@ finUtil5=function(ano,mes){var d=new Date(ano,mes,1,12),F=finFeriados(d.getFullY
 function finVenc(ano,mes){var v=EMP.row&&EMP.row.dados&&EMP.row.dados.venc&&EMP.row.dados.venc[ano+'-'+mes];return v?new Date(v+'T12:00:00'):finUtil5(ano,mes);}
 function isoD(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function inoUltPag(m){var L=finPags(m).filter(function(p){return !p.anulado_em;}).map(function(p){return p.data||String(p.criado_em).slice(0,10);}).sort();return L[L.length-1]||null;}
+function inoAtrasoDias(m){var vi=isoD(finVenc(m.ano,m.mes)),hoje=dHoje();if(hoje<=vi)return 0;return Math.round((new Date(hoje+'T12:00:00')-new Date(vi+'T12:00:00'))/864e5);}
 function inoAtrasados(L,vi){var hoje=dHoje(),out=[];L.forEach(function(m){if(+m.valor_mes<=0)return;var st=finSt(m)[0],u=inoUltPag(m);
   if(st==='pago'){if(u&&u>vi)out.push([m,Math.round((new Date(u+'T12:00:00')-new Date(vi+'T12:00:00'))/864e5),'quitou em '+u.split('-').reverse().join('/')]);}
   else if(hoje>vi)out.push([m,Math.round((new Date(hoje+'T12:00:00')-new Date(vi+'T12:00:00'))/864e5),'ainda falta '+fmtR(Math.max(0,finRest(m)))]);});return out.sort(function(a,b){return b[1]-a[1];});}
@@ -5437,8 +5522,10 @@ function rInove(){if(!FIN.carregado)return '<div class="empty">Carregando…</di
   var L=finDoMes(),tot=0,pg=0,sal=0;L.forEach(function(m){tot+=+m.valor_mes;pg+=finPago(m);sal+=Math.max(0,finRest(m));});
   var com=L.filter(function(m){return +m.valor_mes>0;}),pagaram=com.filter(function(m){return finPago(m)>0.005||m.quitado;}).length,pc=tot?Math.round(pg/tot*100):0;
   var venc=finVenc(FIN.ano,FIN.mes),vi=isoD(venc),auto=!(EMP.row&&EMP.row.dados&&EMP.row.dados.venc&&EMP.row.dados.venc[FIN.ano+'-'+FIN.mes]),atr=inoAtrasados(L,vi);
-  var q=semAc(INO.q||''),base=(INO.f==='nada'?FIN.M:L),V=base.filter(function(m){var s=finSt(m)[0];return (INO.f==='todos'||(INO.f==='quitado'&&s==='pago')||(INO.f==='parcial'&&s==='parcial')||(INO.f==='nada'&&finFaltaTela(m)>0.005))&&(!q||semAc(finCliNome(m)).indexOf(q)>=0);});var urg={};INO._urg={};try{biaLista().forEach(function(b){urg[b.k]=b.dias;if(b.dias>0&&!b.prom)INO._urg[b.k]=b.dias;});}catch(e){}V.sort(function(a,b){var ra=Math.max(0,finRest(a))>0.005,rb=Math.max(0,finRest(b))>0.005;return (rb-ra)||((urg[finCliK(b)]||-99)-(urg[finCliK(a)]||-99))||(finRest(b)-finRest(a));});
+  var q=semAc(INO.q||''),base=(INO.f==='nada'?FIN.M:L),V=base.filter(function(m){var s=finSt(m)[0];return (INO.f==='todos'||(INO.f==='quitado'&&s==='pago')||(INO.f==='parcial'&&s==='parcial')||(INO.f==='nada'&&finFaltaTela(m)>0.005&&inoAtrasoDias(m)>20))&&(!q||semAc(finCliNome(m)).indexOf(q)>=0);});var urg={};INO._urg={};try{biaLista().forEach(function(b){urg[b.k]=b.dias;if(b.dias>0&&!b.prom)INO._urg[b.k]=b.dias;});}catch(e){}V.sort(function(a,b){var ra=Math.max(0,finRest(a))>0.005,rb=Math.max(0,finRest(b))>0.005;return (rb-ra)||((urg[finCliK(b)]||-99)-(urg[finCliK(a)]||-99))||(finRest(b)-finRest(a));});
   var mesNome=MESES[FIN.mes-1].charAt(0).toUpperCase()+MESES[FIN.mes-1].slice(1);
+  var somaMes=0,somaPago=0,somaRest=0;V.forEach(function(m){somaMes+=+m.valor_mes||0;somaPago+=finPagoTela(m);somaRest+=finFaltaTela(m);});
+  var rodape=V.length?'<div class="ino-tr ino-tot" role="row"><span class="ino-cli"><b>Total ('+V.length+' cliente'+(V.length!==1?'s':'')+')</b></span><span data-l="Valor do mês"><b>'+fmtR(somaMes)+'</b></span><span data-l="Valor pago"><b>'+fmtR(somaPago)+'</b></span><span data-l="Restante" class="ino-rest'+(somaRest>0.005?' on':'')+'"><b>'+fmtR(somaRest)+'</b></span><span></span><span></span><span></span></div>':'';
   var inoTop='<div class="ino-top"><div class="ino-sub"><button class="ino-sub-bt" aria-selected="'+(INO.sub==='conf')+'" data-act="inoSub" data-v="conf">Conferência do mês</button><button class="ino-sub-bt" aria-selected="'+(INO.sub==='com')+'" data-act="inoSub" data-v="com">Comissão</button><button class="ino-sub-bt" aria-selected="'+(INO.sub==='inad')+'" data-act="inoSub" data-v="inad">Inadimplentes</button></div><span class="spacer"></span><div class="finnav"><button class="btn sm" data-act="finMesMuda" data-v="-1" aria-label="Mês anterior">‹</button><b>'+mesNome+' de '+FIN.ano+'</b><button class="btn sm" data-act="finMesMuda" data-v="1" aria-label="Próximo mês">›</button></div></div>';
   if(INO.sub==='com')return '<div class="ino">'+inoTop+rInoveComAba()+'</div>';
   if(INO.sub==='inad')return '<div class="ino">'+inoTop+rInoInadAntiga()+'</div>';
@@ -5453,7 +5540,7 @@ function rInove(){if(!FIN.carregado)return '<div class="empty">Carregando…</di
     '<label class="cli-q ino-q"><span aria-hidden="true">🔎</span><input id="ino-q" type="search" placeholder="Buscar cliente…" value="'+esc(INO.q||'')+'" autocomplete="off"></label>'+
     '<div class="ino-tab" role="table"><div class="ino-tr ino-th" role="row"><span>Cliente</span><span>Valor do mês</span><span>Valor pago</span><span>Restante</span><span>Status</span><span>Comprovantes</span><span>Observações</span></div>'+
     (V.length?V.map(function(m){var s=inoStatus(m),k=finCliK(m);return '<div class="ino-tr'+inoAtrCl(m)+'" role="row" data-inok="'+esc(k)+'"><span class="ino-cli">'+esc(finCliNome(m))+(INO.f==='nada'?' <small class="muted">('+finMesNome(m.ano,m.mes)+')</small>':'')+(cliWa(finCliObj(m))?' <a class="ino-wa" href="'+inoWaUrl(m)+'" target="_blank" rel="noopener" title="'+(finFaltaTela(m)>0.005?'Cobrar '+fmtR(finFaltaTela(m))+' no WhatsApp':'Falar no WhatsApp')+'" aria-label="WhatsApp de '+esc(finCliNome(m))+'">'+WA_SVG+'</a>':'')+(finFaltaTela(m)>0.005?'<span class="ino-dot-np" title="Saldo em aberto (não pago)"></span>':'')+'</span><span data-l="Valor do mês">'+fmtR(m.valor_mes)+'</span><span data-l="Valor pago">'+fmtR(finPagoTela(m))+(finCredAtivo(m)?'<small class="ino-cr"> c/ crédito</small>':'')+'</span><span data-l="Restante" class="ino-rest'+(finFaltaTela(m)>0.005?' on':'')+'">'+fmtR(finFaltaTela(m))+'</span><span><i class="ino-st '+s[1]+'">'+s[0]+'</i></span>'+
-      '<span class="ino-comp">'+(inoComps(m)||'<em>—</em>')+'<button class="ino-chip azul" data-act="inoHist" data-v="'+k+'">🕘 Histórico Geral</button>'+(m.extrato_path?'<button class="ino-chip ouro" data-act="finArqVer" data-v="'+esc(m.extrato_path)+'">📄 Extrato</button>':m.arquivo_legado?'<span class="ino-chip ouro off" title="Ainda no sistema antigo">📄 Extrato</span>':'')+'</span><span class="ino-obs">'+esc(m.obs||'—')+'</span></div>';}).join(''):'<div class="empty">Nenhum cliente'+(INO.q||INO.f!=='todos'?' com esse filtro':' neste mês')+'.</div>')+'</div></div>';}
+      '<span class="ino-comp">'+(inoComps(m)||'<em>—</em>')+'<button class="ino-chip azul" data-act="inoHist" data-v="'+k+'">🕘 Histórico Geral</button>'+(m.extrato_path?'<button class="ino-chip ouro" data-act="finArqVer" data-v="'+esc(m.extrato_path)+'">📄 Extrato</button>':m.arquivo_legado?'<span class="ino-chip ouro off" title="Ainda no sistema antigo">📄 Extrato</span>':'')+'</span><span class="ino-obs">'+esc(m.obs||'—')+'</span></div>';}).join(''):'<div class="empty">Nenhum cliente'+(INO.q||INO.f!=='todos'?' com esse filtro':' neste mês')+'.</div>')+rodape+'</div></div>';}
 function rInoInadAntiga(){if(!INAD.ok&&!INAD.load)inadCarregar();if(INAD.load)return '<div class="empty">Carregando inadimplência…</div>';if(INAD.err)return '<div class="empty" style="color:var(--bad)">Erro: '+esc(INAD.err)+'</div>';var totDiv=0,totAcordo=0,totPago=0,totRecup=0;INAD.D.forEach(function(d){totDiv+=+d.valor_divida;});INAD.A.forEach(function(a){totAcordo+=+a.valor_acordo;});INAD.P.forEach(function(p){if(p.pago_em&&p.tipo==='parcela')totPago+=+p.valor;if(p.pago_em&&p.tipo==='recuperacao')totRecup+=+p.valor;});var totFalta=Math.max(0,Math.round((totAcordo-totPago)*100)/100);var pctPagar=(INAD.A[0]&&INAD.A[0].pct_pagar)||60;var html='';html+='<div class="ino-kpis" style="margin-bottom:16px">'+[['Total em dívida',fmtR(totDiv),''],['Total a pagar ('+pctPagar+'%)',fmtR(totAcordo),''],['Já pago',fmtR(totPago),'ok'],['Falta pagar',fmtR(totFalta),totFalta>0.005?'bad':''],['Recuperações pagas',fmtR(totRecup),'']].map(function(k){return '<div class="ino-kpi '+k[2]+'"><small>'+k[0]+'</small><b>'+k[1]+'</b></div>';}).join('')+'</div>';if(!INAD.D.length)return html+'<div class="empty">Nenhuma dívida registrada.</div>';html+='<h4 style="margin:0 0 8px">Dívidas</h4>';html+='<div class="card" style="margin-bottom:12px;padding:0"><table style="width:100%;border-collapse:collapse;font-size:.87rem"><thead><tr style="border-bottom:2px solid var(--line)"><th style="padding:7px 10px;text-align:left">Cliente</th><th style="padding:7px 10px;text-align:left">Mês</th><th style="padding:7px 10px;text-align:right">Dívida</th><th style="padding:7px 10px;text-align:center">Status</th></tr></thead><tbody>'+INAD.D.map(function(d){var cliM=FIN.M.filter(function(m){return m.id===d.mes_id;})[0];var nome=cliM?finCliNome(cliM):(d.cliente_id||'—');var st=d.status==='aberta'?'<span class="pill bad">Aberta</span>':d.status==='acordo'?'<span class="pill warn">Em acordo</span>':'<span class="pill ok">Recuperada</span>';return '<tr style="border-bottom:1px solid var(--line)"><td style="padding:6px 10px">'+esc(String(nome))+'</td><td style="padding:6px 10px">'+MESES[d.mes-1]+'/'+d.ano+'</td><td style="padding:6px 10px;text-align:right">'+fmtR(d.valor_divida)+'</td><td style="padding:6px 10px;text-align:center">'+st+'</td></tr>';}).join('')+'</tbody></table></div>';if(INAD.A.length){html+='<h4 style="margin:0 0 8px">Acordos e parcelas</h4>';INAD.A.forEach(function(a){var ps=INAD.P.filter(function(p){return p.acordo_id===a.id;});var pagas=ps.filter(function(p){return p.pago_em;});var vParc=a.n_parcelas?Math.round(+a.valor_acordo/a.n_parcelas*100)/100:0;html+='<div class="card" style="margin-bottom:8px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap"><b>Acordo</b><span class="small muted">'+fmtR(a.valor_acordo)+' em '+a.n_parcelas+'x de '+fmtR(vParc)+'</span><span class="pill '+(pagas.length===ps.length?'ok':'warn')+'">'+pagas.length+'/'+ps.length+' pagas</span></div>'+ps.map(function(p){return '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--line);flex-wrap:wrap"><span class="small" style="flex:none;min-width:60px">'+p.numero+'ª parcela</span><span class="small muted">venc. '+(p.vencimento?new Date(p.vencimento+'T12:00:00').toLocaleDateString('pt-BR'):'—')+'</span><b class="small">'+fmtR(p.valor)+'</b><span class="spacer"></span>'+(p.pago_em?'<span class="pill ok small">✔ '+new Date(p.pago_em+'T12:00:00').toLocaleDateString('pt-BR')+'</span>'+(p.comprovante_path?'<button class="btn sm" data-act="finArqVer" data-v="'+esc(p.comprovante_path)+'">📎</button>':''):'<span class="pill muted small">pendente</span>')+'</div>';}).join('')+'</div>';});}var recPs=INAD.P.filter(function(p){return p.tipo==='recuperacao';});if(recPs.length){html+='<h4 style="margin:0 0 8px">Recuperações</h4>';html+=recPs.map(function(p){var d=INAD.D.filter(function(x){return x.id===p.divida_id;})[0];return '<div class="card" style="margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+(d?'<span class="small muted">'+MESES[d.mes-1]+'/'+d.ano+'</span>':'')+'<span class="small">'+fmtR(p.valor)+'</span><span class="spacer"></span>'+(p.pago_em?'<span class="pill ok small">✔ '+new Date(p.pago_em+'T12:00:00').toLocaleDateString('pt-BR')+'</span>'+(p.comprovante_path?'<button class="btn sm" data-act="finArqVer" data-v="'+esc(p.comprovante_path)+'">📎</button>':''):'<span class="pill muted small">pendente</span>')+'</div>';}).join('');}return html;}
 function rInoveComAba(){var R=comMeses(),pctStr=R.pctStr;
   var rows=R.keys.map(function(k){var d=R.M[k],mn=MESES[d.mes-1]+'/'+d.ano;
@@ -6143,7 +6230,7 @@ function finTxtSobra(m){var s=finPago(m)-(+m.valor_mes),px=finMesRow(m,1);return
 function finCredAtivo(m){var a=finAnt(m);return a>0.005&&m.abater_credito!==false?a:0;}
 function finCredComps(m){var a=finCredAtivo(m);if(!a)return [];var pv=finMesRow(m,-1);return finSobraPags(pv).filter(function(p){return p.comprovante_path;}).map(function(p){return {p:p,txt:'VALOR ABATIDO · SOBROU '+fmtR(a)+' DE '+MESES[pv.mes-1].toUpperCase()};});}
 /* abate por padrão: só não abate se você marcar "Não abater" */
-finRest=function(m){var r=(+m.valor_mes)-finPago(m),a=finAnt(m);if(a>0&&m.abater_credito!==false)r-=a;return Math.round(r*100)/100;};
+finRest=function(m){var r=finDevido(m)-finPago(m),a=finAnt(m);if(a>0&&m.abater_credito!==false)r-=a;return Math.round(r*100)/100;};
 /* detalhe do mês */
 var _rFinDetM=rFinDet;rFinDet=function(m){var h=_rFinDetM.apply(this,arguments);if(!m)return h;
   h=h.replace("Abater deste mês?","Está sendo abatido deste mês.");
