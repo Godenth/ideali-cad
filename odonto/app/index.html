@@ -6449,7 +6449,7 @@ function extAnalisa(it){var d=it.d,c=it.cliId?EMP.cli.filter(function(x){return 
   if(!row){it.st='novo';it.msgs.push('Não está lançado em '+MESES[d.mes-1]+'. Vou lançar com '+fmtR(d.debitos)+'.');}
   else if(Math.abs((+row.valor_mes)-d.debitos)>0.009){it.st='dif';it.msgs.push('Lançado '+fmtR(row.valor_mes)+', o extrato diz '+fmtR(d.debitos)+'.');}
   else it.st='ok';
-  var inove=extInoveDeve(d),nosso=extNossoDeve(k,d.ano,d.mes,d.fim);it.inoveDeve=inove;it.nossoDeve=nosso;
+  var inove=extInoveDeve(d),nosso=Math.round((extNossoDeve(k,d.ano,d.mes,d.fim)+(row?0:+d.debitos||0))*100)/100;/* mês ainda não lançado: conta o valor do próprio extrato, que vai ser lançado */it.inoveDeve=inove;it.nossoDeve=nosso;
   if(inove-nosso>1){it.baixa=Math.round((inove-nosso)*100)/100;it.msgs.push('⚠️ No fim do extrato a Inove mostra '+fmtR(inove)+' devendo, mas pelos comprovantes daqui seria '+fmtR(nosso)+'. Possível baixa esquecida de '+fmtR(it.baixa)+'.');}
   else if(nosso-inove>1){it.inoveAMenos=Math.round((nosso-inove)*100)/100;it.msgs.push('A Inove já deu baixa de '+fmtR(it.inoveAMenos)+' que aqui ainda consta em aberto. Lance o pagamento que falta.');}
   return it;}

@@ -33,5 +33,12 @@ const {chromium}=require('playwright');let falhas=0;const R=[];const ok=(c,t)=>{
  ok(await p.locator('.elb-ban').count()===0,'com todos os extratos anexados, o aviso some');
  await p.evaluate(()=>{FIN.M.pop();render();});await p.clock.setFixedTime(new Date('2026-12-09T10:00:00-03:00'));await p.evaluate(()=>render());await p.waitForTimeout(200);
  t=await p.locator('.elb-ban.urge').innerText().catch(()=>'');ok(/venceu há 2 dias/.test(t),'depois do vencimento fica vermelho: "venceu há 2 dias"');
+ const dv=await p.evaluate(()=>{FIN.M=[{id:'o1',cliente_id:'cA',ano:2026,mes:10,valor_mes:500,extrato_path:'x'}];FIN.P=[];
+   var base={ano:2026,mes:11,nome:'Clínica A',saldoAnt:-500,creditos:0,fim:'2026-11-30',saldoAtual:null};
+   var a=extAnalisa({cliId:'cA',d:Object.assign({},base,{debitos:900})});           // nada pago: Inove 1400, aqui 500+900
+   var b=extAnalisa({cliId:'cA',d:Object.assign({},base,{debitos:900,saldoAnt:-800})}); // Inove diz 300 a mais
+   return [a.st,a.baixa,a.inoveAMenos,b.baixa];});
+ ok(dv[0]==='novo'&&dv[1]===0&&dv[2]===0,'mês novo (ainda não lançado) não acusa divergência falsa '+JSON.stringify(dv));
+ ok(dv[3]===300,'divergência de verdade continua aparecendo (300)');
  ok(!errs.length,'sem erros de JavaScript '+errs.join(' | '));
  console.log(R.join('\n'));await b.close();process.exit(falhas?1:0);})();
