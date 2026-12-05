@@ -2807,6 +2807,11 @@ body.pe-trava{overflow:hidden}
 .atrib-minhas-ban small{color:var(--muted)}
 .atrib-minhas-ban .atrib-minhas-acoes{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:600px){.atrib-minhas-ban{padding:10px}.atrib-minhas-ban .atrib-minhas-acoes{width:100%}.atrib-minhas-ban .atrib-minhas-acoes .btn{flex:1}}
+.elb-ban{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--warn) 45%,var(--line));background:var(--warn-soft)}
+.elb-ban.urge{border-color:color-mix(in srgb,var(--bad) 55%,var(--line));background:var(--bad-soft)}
+.elb-ban>div:first-child{display:grid;gap:2px;min-width:0}.elb-ban small{color:var(--muted)}.elb-bts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.elb-l{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}.elb-l span{padding:3px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:.82rem}
+body.espelho .elb-ban{display:none!important}
 </style>
 
 <div class="site" id="site"><div class="ceu" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -6572,7 +6577,7 @@ function finLeExtrato(fs){fs=(fs||[]).filter(function(f){return /pdf/i.test(f.ty
     if(!d.ano||!d.mes){erros.push((d.nome||f.name)+': mês não identificado');return;}
     var kv=c.id+'|'+d.ano+'-'+d.mes;if(vistos[kv]){erros.push(c.nome+' '+MESES[d.mes-1]+': extrato repetido');return;}vistos[kv]=f.name;
     var rx=extRow(c.id,d.ano,d.mes),mesmo=!!rx&&Math.abs((+rx.valor_mes||0)-(+d.debitos||0))<0.01,temExt=!!rx&&!!(rx.extrato_path||rx.arquivo_legado);
-    if(it.baixa>0||it.inoveAMenos>0){erros.push(c.nome+' '+MESES[d.mes-1]+': divergência de baixa — confira na Ana "Verificar extratos anexados"');return;}
+    if(it.baixa>0||it.inoveAMenos>0){erros.push(c.nome+' '+MESES[d.mes-1]+': divergência de baixa, NÃO anexei — mande este PDF pela Ana ("Enviar extratos (PDF)") para ver a diferença');return;}
     if(rx&&mesmo&&temExt){ja++;return;}
     if(rx&&!mesmo&&!confirm('Extrato de '+c.nome+' · '+MESES[d.mes-1]+':\nNo sistema: '+fmtR(rx.valor_mes)+'\nNo extrato: '+fmtR(d.debitos)+'\n\nAnexar o PDF mantendo o valor do sistema? Nada será duplicado.')){erros.push(c.nome+' '+MESES[d.mes-1]+': pulado por valor diferente');return;}
     var pm=rx?Promise.resolve(rx.id):SB.rpc('odo_inove_lanca_mes',{p_dono:donoId(),p_cliente:c.id,p_ano:d.ano,p_mes:d.mes,p_valor:d.debitos}).then(function(r){if(r.error)throw r.error;return r.data;});
@@ -10417,6 +10422,33 @@ Object.assign(ACT,{
 var _renderM=render;render=function(){var r=_renderM.apply(this,arguments);try{var main=$('main'),h=atribuiMHtml();if(main&&h)main.innerHTML=h+main.innerHTML;}catch(e){}return r;};
 var _rlPainelAtrib=rlPainel;rlPainel=function(){var r=_rlPainelAtrib.apply(this,arguments);atribuiAplica();return r;};
 var _rDHeroAtrib=rDHero;rDHero=function(D){var x=atribuiAtiva();if(!x)return _rDHeroAtrib.apply(this,arguments);var nome=x.empresa||'empresa',rot=x.papel==='dono'?' · Responsável · Dono':' · Responsável · Funcionário';return _rDHeroAtrib.apply(this,arguments).replace(/<h2>[\s\S]*?<\/h2>/,'<h2>'+esc(nome+rot)+'</h2>').replace('<p>Aqui está o resumo de tudo.</p>','<p>Pedidos e financeiro da empresa atribuída ao seu login.</p>');};
+/* ===== Lembrete: "Já chegaram os extratos do mês passado?" (antes do vencimento, 5º dia útil) =====
+   Aparece no Financeiro e na Inove a partir do dia 1, enquanto faltar extrato de algum cliente que comprou no mês passado. */
+var ELB={ver:false};
+function elbAlvo(){var h=new Date();return h.getMonth()===0?{ano:h.getFullYear()-1,mes:12}:{ano:h.getFullYear(),mes:h.getMonth()};}
+function elbChave(a){return 'io_elb_'+((RL&&RL.user&&RL.user.id)||'')+'_'+a.ano+'-'+a.mes;}
+function elbAdiado(a){try{return localStorage.getItem(elbChave(a))===isoD(new Date());}catch(e){return false;}}
+function elbFaltam(a){var ini=a.ano+'-'+('0'+a.mes).slice(-2)+'-01',fim=a.ano+'-'+('0'+a.mes).slice(-2)+'-31',Q={};
+  function poe(k,nome){if(!Q[k])Q[k]={k:k,nome:nome,n:0};return Q[k];}
+  if(typeof PED!=='undefined'&&PED.carregado)PED.L.forEach(function(p){if(p.apagado||p.status==='orcamento'||p.status==='cancelado'||!p.criado_em)return;var d=isoD(new Date(p.criado_em));if(d<ini||d>fim)return;
+    var k=p.cliente_id||(p.cliente_reg?'r'+p.cliente_reg:'');if(!k)return;var c=p.cliente_id&&EMP.cli.filter(function(x){return x.id===p.cliente_id;})[0];poe(k,c?c.nome:'Cliente nº '+p.cliente_reg).n++;});
+  FIN.M.forEach(function(m){if(m.ano===a.ano&&m.mes===a.mes&&+m.valor_mes>0.005)poe(finCliK(m),finCliNome(m));});
+  var tem={};FIN.M.forEach(function(m){if(m.ano===a.ano&&m.mes===a.mes&&(m.extrato_path||m.arquivo_legado))tem[finCliK(m)]=1;});
+  var L=Object.keys(Q).map(function(k){return Q[k];}),F=L.filter(function(x){return !tem[x.k];}).sort(function(x,y){return y.n-x.n||x.nome.localeCompare(y.nome,'pt-BR');});
+  return {tot:L.length,F:F};}
+function elbBanner(){if(typeof FIN==='undefined'||!FIN.carregado||FIN.erro||ESP.dono)return '';var a=elbAlvo();if(elbAdiado(a))return '';var R=elbFaltam(a);if(!R.F.length)return '';
+  var v=finVenc(a.ano,a.mes),h=new Date();h.setHours(0,0,0,0);var vv=new Date(v);vv.setHours(0,0,0,0);var dias=Math.round((vv-h)/864e5),nm=MESES[a.mes-1];
+  var prazo=dias>1?'A cobrança vence em '+dias+' dias ('+cliDia(v,false)+', 5º dia útil).':dias===1?'A cobrança vence amanhã ('+cliDia(v,false)+').':dias===0?'A cobrança vence hoje.':'A cobrança venceu há '+(-dias)+' dia'+(dias===-1?'':'s')+' ('+cliDia(v,false)+').';
+  var nada=R.F.length===R.tot;
+  return '<div class="elb-ban'+(dias<=0?' urge':'')+'" role="status"><div><b>📄 Já chegaram os extratos de '+nm+'?</b><small>'+(nada?'Nenhum extrato de '+nm+' anexado ainda ('+R.tot+' cliente'+(R.tot===1?'':'s')+' compraram).':'Faltam '+R.F.length+' de '+R.tot+' clientes que compraram em '+nm+'.')+' '+prazo+'</small></div>'+
+    '<div class="elb-bts"><label class="btn sm pri">Anexar extratos de '+nm+'<input type="file" id="elb-arq" accept="application/pdf" multiple hidden></label><button class="btn sm" data-elb="ver">'+(ELB.ver?'Esconder':'Ver quem falta')+'</button><button class="btn sm" data-elb="depois">Lembrar amanhã</button></div>'+
+    (ELB.ver?'<div class="elb-l">'+R.F.map(function(x){return '<span>'+esc(x.nome)+(x.n?' · '+x.n+' pedido'+(x.n===1?'':'s'):'')+'</span>';}).join('')+'</div>':'')+'</div>';}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-elb]');if(!b)return;var a=b.getAttribute('data-elb');
+  if(a==='ver'){ELB.ver=!ELB.ver;render();}else if(a==='depois'){try{localStorage.setItem(elbChave(elbAlvo()),isoD(new Date()));}catch(x){}render();}});
+document.addEventListener('change',function(e){var t=e.target;if(!t||t.id!=='elb-arq')return;var fs=[].slice.call(t.files||[]);t.value='';if(!fs.length)return;var a=elbAlvo();FIN.ano=a.ano;FIN.mes=a.mes;FIN.ed=null;FIN.cob=null;FIN.aba='mes';render();finLeExtrato(fs);});
+var _rFinELB=rFin;rFin=function(){var h=_rFinELB.apply(this,arguments);if(FIN.ed)return h;var b=elbBanner();return b?h.replace('<div class="finabrow">',b+'<div class="finabrow">'):h;};
+var _rInoveELB=rInove;rInove=function(){var h=_rInoveELB.apply(this,arguments);if(INO.hist||INO.sub==='com')return h;return elbBanner()+h;};
+
 /* conta real: nada de dados de exemplo no painel */
 function rlZera(){if(typeof RL==='undefined'||!RL.user)return;var cg=(RL.perfil&&RL.perfil.cargo)||S.cad.cargo||'';
   var z=function(D,f){if(!D||!D.exemplo)return;f(D);D.exemplo=false;D.conv=[{de:'ana',t:'Seu painel está pronto. Me peça para anotar o que precisar.'}];};
