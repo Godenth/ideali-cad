@@ -5271,8 +5271,10 @@ function finAnt(m){var a=m.mes===1?m.ano-1:m.ano,ms=m.mes===1?12:m.mes-1,k=finCl
 function finRest(m){var r=finDevido(m)-finPago(m),a=finAnt(m);if(a>0&&m.abater_credito===true)r-=a;return Math.round(r*100)/100;}
 function finPagoTela(m){return Math.round((finPago(m)+(typeof finCredAtivo==='function'?finCredAtivo(m):0))*100)/100;}
 function finFaltaTela(m){return m.quitado?0:Math.max(0,finRest(m));}
+function finMesAntCli(m){var a=m.ano,ms=m.mes-1;if(ms<1){ms=12;a--;}var k=finCliK(m);return FIN.M.filter(function(x){return x.ano===a&&x.mes===ms&&finCliK(x)===k;})[0]||null;}
+function finAbertoAntTxt(m){var p=m&&finMesAntCli(m);if(!p)return '';var v=finFaltaTela(p);if(v<=0.005)return '';return 'Consta também em aberto '+fmtR(v)+' referente a '+MESES[p.mes-1]+'/'+p.ano+'. Caso já tenha efetuado esse pagamento, por favor nos envie o comprovante para darmos baixa. Obrigado!';}
 var WA_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
-function inoWaUrl(m){var w=cliWa(finCliObj(m)),t='';try{if(finFaltaTela(m)>0.005&&typeof cobTexto==='function'){var v=finVenc(m.ano,m.mes),venc=new Date(dHoje()+'T12:00:00')>v;t=cobTexto(venc?'m2':'m1',m);}}catch(e){}return 'https://wa.me/'+w+(t?'?text='+encodeURIComponent(t):'');}
+function inoWaUrl(m){var w=cliWa(finCliObj(m)),t='';try{if(finFaltaTela(m)>0.005&&typeof cobTexto==='function'){var v=finVenc(m.ano,m.mes),venc=new Date(dHoje()+'T12:00:00')>v;t=cobTexto(venc?'m2':'m1',m);}}catch(e){}return 'https://api.whatsapp.com/send?phone='+w+(t?'&text='+encodeURIComponent(t):'');}
 function finSt(m){var r=finRest(m),pg=finPagoTela(m),dv=finDevido(m);if(m.quitado||(dv>0&&r<=0.005))return ['pago','Pago','#13875F'];if(dv===0&&!pg)return ['zero','Sem valor','#8A8FA3'];if(pg>0)return ['parcial','Parcial','#E8A33A'];return ['aberto','Em aberto','#D2433A'];}
 function finDoMesTudo(){return FIN.M.filter(function(m){return m.ano===FIN.ano&&m.mes===FIN.mes;});}
 /* mês sem valor, sem pagamento e sem extrato não aparece nas listas */
@@ -5536,13 +5538,14 @@ function finExtratoPdf(m,de,ate){
     doc.save((nome||'extrato')+'.pdf');
   },function(){toast('Não consegui carregar o gerador de PDF. Confira a internet.');});
 }
-function finMsg(k){var g=finPend().filter(function(x){return x.k===k;})[0],m0=g?g.m0:FIN.M.filter(function(x){return finCliK(x)===k;})[0],c=m0&&finCliObj(m0),nome=c?c.nome:(m0?finCliNome(m0):'');
+function finMsg(k,m){var g=finPend().filter(function(x){return x.k===k;})[0],m0=g?g.m0:FIN.M.filter(function(x){return finCliK(x)===k;})[0],c=m0&&finCliObj(m0),nome=c?c.nome:(m0?finCliNome(m0):'');
   if(!g)return 'Olá, '+nome+'! Passando para avisar que está tudo em dia por aqui. Obrigado!';
   var det=g.meses.map(function(x){return '• '+finMesNome(x[0].ano,x[0].mes)+': '+fmtR(x[1]);}).join('\n'),pix=FIN.cfg.chave_pix?'\n\nChave Pix: '+FIN.cfg.chave_pix:'';
   var t=FIN.cfg.msg_cobranca||'Olá, {cliente}! Tudo bem? Aqui é do {empresa}. Segue o que está em aberto:\n{detalhe}\n\nTotal: {total}{pix}\n\nQualquer dúvida, estou à disposição.';
-  return t.replace(/\{cliente\}/g,nome).replace(/\{empresa\}/g,(S.neg&&S.neg.nome)||'laboratório').replace(/\{detalhe\}/g,det).replace(/\{total\}/g,fmtR(g.tot)).replace(/\{pix\}/g,pix);}
+  var out=t.replace(/\{cliente\}/g,nome).replace(/\{empresa\}/g,(S.neg&&S.neg.nome)||'laboratório').replace(/\{detalhe\}/g,det).replace(/\{total\}/g,fmtR(g.tot)).replace(/\{pix\}/g,pix);
+  var ant=finAbertoAntTxt(m);return ant?out+'\n\n'+ant:out;}
 function rFinCob(){var c=FIN.cob,cli=EMP.cli.filter(function(x){return x.id===c.k;})[0],w=cli&&String(cli.whatsapp||cli.telefone||'').replace(/\D/g,'');if(w&&w.length<=11)w='55'+w;
-  return '<div class="fincobm"><textarea id="fc-txt" rows="8">'+esc(c.txt)+'</textarea><div class="row wrap"><button class="btn" data-act="finCobCopia">Copiar</button>'+(w?'<a class="btn pri" href="https://wa.me/'+w+'?text='+encodeURIComponent(c.txt)+'" target="_blank" rel="noopener" data-act="finCobWa">Abrir no WhatsApp</a>':'<span class="small muted">Cliente sem WhatsApp cadastrado.</span>')+'</div></div>';}
+  return '<div class="fincobm"><textarea id="fc-txt" rows="8">'+esc(c.txt)+'</textarea><div class="row wrap"><button class="btn" data-act="finCobCopia">Copiar</button>'+(w?'<a class="btn pri" href="https://api.whatsapp.com/send?phone='+w+'&text='+encodeURIComponent(c.txt)+'" target="_blank" rel="noopener" data-act="finCobWa">Abrir no WhatsApp</a>':'<span class="small muted">Cliente sem WhatsApp cadastrado.</span>')+'</div></div>';}
 function rFinPend(){var G=finPend(),tot=G.reduce(function(s,g){return s+g.tot;},0);
   return '<div class="finkpis">'+[[fmtR(tot),'total a receber','bad'],[String(G.length),'clientes devendo',''],[fmtR(finComPend()),'comissão a receber','roxo']].map(function(k){return '<div class="finkpi '+k[2]+'"><b>'+k[0]+'</b><span>'+k[1]+'</span></div>';}).join('')+'</div>'+
     (G.length?'<div class="finlista">'+G.map(function(g){var v=g.meses.length?finVenc(g.meses[0][0].ano,g.meses[0][0].mes):null,atr=v&&v<new Date();return '<div class="finli finpend"><span class="finli-n"><b>'+esc(finCliNome(g.m0))+'</b><small>'+g.meses.map(function(x){return finMesNome(x[0].ano,x[0].mes)+' '+fmtR(x[1]);}).join(' · ')+'</small>'+(v?'<small class="'+(atr?'finatr':'')+'">'+(atr?'⚠️ vencido desde ':'vence em ')+v.toLocaleDateString('pt-BR')+'</small>':'')+'</span><span class="finv"><small>em aberto</small>'+fmtR(g.tot)+'</span><button class="btn sm" data-act="finPendAbre" data-v="'+g.meses[g.meses.length-1][0].id+'">Abrir e cobrar</button></div>';}).join('')+'</div>':'<div class="empty">Ninguém devendo. 🎉</div>');}
@@ -5590,7 +5593,7 @@ Object.assign(ACT,{
     FIN.busy=true;render();SB.from('odo_fin_meses').insert({user_id:RL.user.id,cliente_id:id,cliente_reg:c&&c.reg||null,ano:FIN.ano,mes:FIN.mes,valor_mes:v||0}).select('*').single().then(function(r){FIN.busy=false;if(r.error){toast(/duplicate|unique/.test(r.error.message||'')?'Este cliente já está neste mês.':'Não consegui lançar.');render();return;}finAtual(r.data);FIN.novo=false;FIN.ed=r.data.id;render();});},
   finAbre:function(v){FIN.ed=v;FIN.cob=null;FIN.nfOpen=false;render();window.scrollTo(0,0);},
   finExtrato:function(){var m=FIN.M.filter(function(x){return x.id===FIN.ed;})[0];finExtPeriodo(m);},
-  finPendAbre:function(v){FIN.ed=v;FIN.cob=null;var m=FIN.M.filter(function(x){return x.id===v;})[0];if(m){FIN.cob={k:finCliK(m),txt:finMsg(finCliK(m))};}render();window.scrollTo(0,0);},
+  finPendAbre:function(v){FIN.ed=v;FIN.cob=null;var m=FIN.M.filter(function(x){return x.id===v;})[0];if(m){FIN.cob={k:finCliK(m),txt:finMsg(finCliK(m),m)};}render();window.scrollTo(0,0);},
   finVolta:function(){FIN.ed=null;FIN.cob=null;FIN.nfOpen=false;render();},
   finNf:function(v){var m=FIN.M.filter(function(x){return x.id===(v||FIN.ed);})[0];if(m)finMesLe(m);FIN.nfOpen=!FIN.nfOpen;render();},
   finNfEmail:function(v){var m=FIN.M.filter(function(x){return x.id===v;})[0];if(!m)return;finMesLe(m);FIN.nfOpen=false;finNfModal(m,'email');},
@@ -5610,7 +5613,7 @@ Object.assign(ACT,{
   finPagAnula:function(v){var p=FIN.P.filter(function(x){return x.id===v;})[0];if(!p)return;var mo=prompt('Anular o pagamento de '+fmtR(p.valor)+'? Diga o motivo:');if(mo===null)return;
     SB.from('odo_fin_pagamentos').update({anulado_em:new Date().toISOString(),anulado_motivo:mo.slice(0,300)||null}).eq('id',v).select('*').single().then(function(r){if(r.error){toast('Não consegui anular.');return;}Object.assign(p,r.data);render();toast('Pagamento anulado.');});},
   finArqVer:function(v){var w=window.open('','_blank');if(/^(data:|blob:|https?:)/i.test(v)||/^comprovantes\//i.test(v)){if(w)w.location=v;else location.href=v;return;}SB.storage.from('odonto-fin').createSignedUrl(v,300).then(function(r){if(r.error||!r.data){if(w)w.close();toast('Não consegui abrir o arquivo.');return;}if(w)w.location=r.data.signedUrl;else location.href=r.data.signedUrl;});},
-  finCob:function(k){FIN.cob={k:k,txt:finMsg(k)};render();},
+  finCob:function(k){var m=FIN.M.filter(function(x){return x.id===FIN.ed;})[0];FIN.cob={k:k,txt:finMsg(k,m)};render();},
   finCobCopia:function(){var t=document.getElementById('fc-txt');if(!t)return;try{navigator.clipboard.writeText(t.value).then(function(){toast('Mensagem copiada.');});}catch(e){t.select();}},
   finCobWa:function(v,b){var m=FIN.M.filter(function(x){return x.id===FIN.ed;})[0],t=document.getElementById('fc-txt');if(t)b.href=b.href.split('?')[0]+'?text='+encodeURIComponent(t.value);window.open(b.href,'_blank','noopener');
     if(m&&!m.enviado)SB.from('odo_fin_meses').update({enviado:true}).eq('id',m.id).select('*').single().then(function(r){if(!r.error){finAtual(r.data);render();}});},
@@ -5898,12 +5901,12 @@ function biaLista(){var hoje=dHoje(),P=empDados().prom||{},C=empDados().cob||{};
     var v=finVenc(m0.ano,m0.mes),vi=isoD(v),dias=Math.round((new Date(hoje+'T12:00:00')-new Date(vi+'T12:00:00'))/864e5),pr=P[g.k],cli=finCliObj(g.m0);
     return {k:g.k,g:g,nome:finCliNome(g.m0),cli:cli,tot:g.tot,venc:vi,dias:dias,f:biaFaixa(dias),prom:pr&&pr.ate>=hoje?pr:null,cob:C[g.k]||null,ult:g.meses[g.meses.length-1][0]};})
   .filter(function(b){return b.dias>=-5;}).sort(function(a,b){return (a.prom?1:0)-(b.prom?1:0)||b.dias-a.dias||b.tot-a.tot;});}
-function biaMsg(b){var pix=FIN.cfg&&FIN.cfg.chave_pix?'\n\nChave Pix: '+FIN.cfg.chave_pix:'',emp=(S.neg&&S.neg.nome)||'laboratório',det=b.g.meses.map(function(x){return '• '+finMesNome(x[0].ano,x[0].mes)+': '+fmtR(x[1]);}).join('\n'),vb=b.venc.split('-').reverse().join('/'),n=b.nome;
+function biaMsg(b,m){var pix=FIN.cfg&&FIN.cfg.chave_pix?'\n\nChave Pix: '+FIN.cfg.chave_pix:'',emp=(S.neg&&S.neg.nome)||'laboratório',det=b.g.meses.map(function(x){return '• '+finMesNome(x[0].ano,x[0].mes)+': '+fmtR(x[1]);}).join('\n'),vb=b.venc.split('-').reverse().join('/'),n=b.nome;
   var T={avencer:'Olá, '+n+'! Tudo bem? Aqui é do '+emp+'. Passando para lembrar do fechamento:\n'+det+'\n\nTotal: '+fmtR(b.tot)+', com vencimento em '+vb+'.'+pix+'\n\nObrigado!',
     atrasado:'Olá, '+n+'! Tudo bem? Aqui é do '+emp+'. Consta em aberto:\n'+det+'\n\nTotal: '+fmtR(b.tot)+' (venceu em '+vb+').'+pix+'\n\nSe já pagou, pode desconsiderar e nos mandar o comprovante. Obrigado!',
     urgente:'Olá, '+n+'! Aqui é do '+emp+'. O pagamento abaixo está em atraso há '+b.dias+' dias:\n'+det+'\n\nTotal: '+fmtR(b.tot)+'.'+pix+'\n\nConseguimos regularizar esta semana? Assim mantemos a produção dos seus trabalhos em dia.',
     critico:'Olá, '+n+'. Aqui é do '+emp+'. Temos valores em atraso há '+b.dias+' dias:\n'+det+'\n\nTotal: '+fmtR(b.tot)+'.'+pix+'\n\nPrecisamos regularizar com urgência. Se preferir, me diga uma data para combinarmos o pagamento.'};
-  T.atencao=T.atrasado.replace('Consta em aberto:','Está em aberto há '+b.dias+' dias:');return T[b.f[0]];}
+  T.atencao=T.atrasado.replace('Consta em aberto:','Está em aberto há '+b.dias+' dias:');var out=T[b.f[0]];var ant=finAbertoAntTxt(m);return ant?out+'\n\n'+ant:out;}
 function rBia(ctx){if(!FIN.carregado||FIN.erro)return '';var L=biaLista(),dev=L.filter(function(b){return b.dias>=0;}),tot=dev.reduce(function(s,b){return s+b.tot;},0),cr=dev.filter(function(b){return b.f[0]==='critico';}).length,dono=!ESP.dono;
   if(!L.length)return '<section class="card bia"><div class="bia-h"><span class="bia-av">🤖</span><div><b>Bia · cobrança</b><small>Ninguém devendo agora. 🎉</small></div></div></section>';
   var n0=ctx==='inove'?3:6,V=BIA.todos?L:L.slice(0,n0);
@@ -5919,11 +5922,11 @@ Object.assign(ACT,{
   biaProm:function(k){BIA.prom=BIA.prom===k?null:k;render();},
   biaPromSalva:function(k){var i=document.getElementById('bia-pd');if(!i||!i.value){toast('Escolha a data.');return;}BIA.prom=null;empDadosGrava('prom',k,{ate:i.value,em:dHoje()},'Promessa anotada. A Bia fica quieta até essa data.');},
   biaPromTira:function(k){BIA.prom=null;empDadosGrava('prom',k,null,'Promessa tirada.');},
-  biaCobra:function(k){var b=biaLista().filter(function(x){return x.k===k;})[0];if(!b)return;FIN.aba='mes';FIN.ed=b.ult.id;FIN.cob={k:k,txt:FIN.cfg.msg_cobranca?finMsg(k):biaMsg(b)};INO.hist=null;ACT.dTab('financeiro');window.scrollTo(0,0);}});
+  biaCobra:function(k){var b=biaLista().filter(function(x){return x.k===k;})[0];if(!b)return;FIN.aba='mes';FIN.ed=b.ult.id;FIN.cob={k:k,txt:FIN.cfg.msg_cobranca?finMsg(k,b.ult):biaMsg(b,b.ult)};INO.hist=null;ACT.dTab('financeiro');window.scrollTo(0,0);}});
 /* depois de abrir o WhatsApp da cobrança: pergunta se enviou e anota */
 var _finCobWa=ACT.finCobWa;ACT.finCobWa=function(v,b){_finCobWa(v,b);var k=FIN.cob&&FIN.cob.k;if(!k||ESP.dono)return;setTimeout(function(){if(confirm('A mensagem foi enviada para o cliente?'))empDadosGrava('cob',k,dHoje(),'Anotado: cobrado hoje.');},800);};
 /* a mensagem padrão da cobrança segue o tom da Bia */
-var _finMsg=finMsg;finMsg=function(k){if(FIN.cfg&&FIN.cfg.msg_cobranca)return _finMsg(k);var b=biaLista().filter(function(x){return x.k===k;})[0];return b?biaMsg(b):_finMsg(k);};
+var _finMsg=finMsg;finMsg=function(k,m){if(FIN.cfg&&FIN.cfg.msg_cobranca)return _finMsg(k,m);var b=biaLista().filter(function(x){return x.k===k;})[0];return b?biaMsg(b,m):_finMsg(k,m);};
 /* Bia aparece na aba Inove e nas Pendências */
 
 var _rFinPend=rFinPend;rFinPend=function(){return rBia('fin')+_rFinPend();};
@@ -6451,20 +6454,21 @@ function cobModelo(k){var M=empDados().modelos||{};return M[k]!=null?M[k]:COB_PA
 function cobTexto(tipo,m){var k=finCliK(m),g=finPend().filter(function(x){return x.k===k;})[0],c=finCliObj(m),nome=c?c.nome:finCliNome(m),v=finVenc(m.ano,m.mes),px=m.mes===12?1:m.mes+1,av=cobModelo('aviso');
   var tot=g?g.tot:finFaltaTela(m),det=g?g.meses.map(function(x){return '• '+finMesNome(x[0].ano,x[0].mes)+': '+fmtR(x[1]);}).join('\n'):'';
   var V={cliente:nome,mes:MESES[m.mes-1],mes_seguinte:MESES[px-1],vencimento:('0'+v.getDate()).slice(-2)+'/'+('0'+(v.getMonth()+1)).slice(-2),valor_mes:fmtR(m.valor_mes),valor_aberto:fmtR(finFaltaTela(m)),total:fmtR(tot),detalhe:det,empresa:(S.neg&&S.neg.nome)||'',pix:FIN.cfg&&FIN.cfg.chave_pix||'',aviso:av&&av.trim()?'\n\n'+av.trim():''};
-  return String(cobModelo(tipo)).replace(/\{(\w+)\}/g,function(x,n){return V[n]!=null?V[n]:x;});}
+  var out=String(cobModelo(tipo)).replace(/\{(\w+)\}/g,function(x,n){return V[n]!=null?V[n]:x;});
+  var ant=finAbertoAntTxt(m);return ant?out+'\n\n'+ant:out;}
 var _rFinDetC=rFinDet;rFinDet=function(m){var h=_rFinDetC.apply(this,arguments);if(!m)return h;var k=finCliK(m);
   return h.replace('<button class="btn" data-act="finCob" data-v="'+k+'">Montar mensagem</button>','<div class="row wrap cobbts"><button class="btn sm'+(FIN.cob&&FIN.cob.tipo==='m1'?' pri':'')+'" data-act="cobMonta" data-v="m1">1️⃣ Extrato e vencimento</button><button class="btn sm'+(FIN.cob&&FIN.cob.tipo==='m2'?' pri':'')+'" data-act="cobMonta" data-v="m2">2️⃣ Lembrete de pagamento</button><button class="btn sm'+(FIN.cob&&FIN.cob.tipo==='bia'?' pri':'')+'" data-act="cobMonta" data-v="bia">🤖 Atraso (Bia)</button></div>')
     .replace('A Bia monta a mensagem com tudo o que este cliente tem em aberto','Escolha a mensagem. Dá para editar antes de enviar');};
 rFinCob=function(){var c=FIN.cob,cli=EMP.cli.filter(function(x){return x.id===c.k;})[0],w=cliWa(cli);
   return '<div class="fincobm"><textarea id="fc-txt" rows="12">'+esc(c.txt)+'</textarea><div class="row wrap"><button class="btn" data-act="finCobCopia">Copiar</button>'+
-    (w?'<a class="btn pri cobwa" href="https://wa.me/'+w+'?text='+encodeURIComponent(c.txt)+'" target="_blank" rel="noopener" data-act="finCobWa">🟢 Enviar no WhatsApp</a>':
+    (w?'<a class="btn pri cobwa" href="https://api.whatsapp.com/send?phone='+w+'&text='+encodeURIComponent(c.txt)+'" target="_blank" rel="noopener" data-act="finCobWa">🟢 Enviar no WhatsApp</a>':
       cli?'<span class="cobwa-novo"><input id="cob-wa" type="tel" inputmode="tel" placeholder="WhatsApp do cliente (DDD + número)" autocomplete="off"><button class="btn pri" data-act="cobWaSalva">Salvar e enviar</button></span>':'<span class="small muted">Cliente sem cadastro: copie a mensagem.</span>')+'</div></div>';};
 Object.assign(ACT,{
-  cobMonta:function(t){var m=FIN.M.filter(function(x){return x.id===FIN.ed;})[0];if(!m)return;var k=finCliK(m);FIN.cob={k:k,tipo:t,txt:t==='bia'?finMsg(k):cobTexto(t,m)};render();setTimeout(function(){var e=document.getElementById('fc-txt');if(e)e.scrollIntoView({block:'center',behavior:'smooth'});},50);},
+  cobMonta:function(t){var m=FIN.M.filter(function(x){return x.id===FIN.ed;})[0];if(!m)return;var k=finCliK(m);FIN.cob={k:k,tipo:t,txt:t==='bia'?finMsg(k,m):cobTexto(t,m)};render();setTimeout(function(){var e=document.getElementById('fc-txt');if(e)e.scrollIntoView({block:'center',behavior:'smooth'});},50);},
   cobWaSalva:function(){var i=document.getElementById('cob-wa'),n=i?i.value.replace(/\D/g,''):'';if(n.length<10||n.length>13){toast('Digite o WhatsApp com DDD. Ex.: 11 91234-5678');return;}
-    var cli=EMP.cli.filter(function(x){return x.id===FIN.cob.k;})[0];if(!cli)return;var t=document.getElementById('fc-txt');if(t)FIN.cob.txt=t.value;var w=n.length<=11?'55'+n:n,win=window.open('https://wa.me/'+w+'?text='+encodeURIComponent(FIN.cob.txt),'_blank');
+    var cli=EMP.cli.filter(function(x){return x.id===FIN.cob.k;})[0];if(!cli)return;var t=document.getElementById('fc-txt');if(t)FIN.cob.txt=t.value;var w=n.length<=11?'55'+n:n,win=window.open('https://api.whatsapp.com/send?phone='+w+'&text='+encodeURIComponent(FIN.cob.txt),'_blank');
     SB.from('odo_clientes').update({whatsapp:n.slice(0,30)}).eq('id',cli.id).then(function(r){if(r.error){toast('Abri o WhatsApp, mas não consegui salvar o número.');return;}cli.whatsapp=n;render();toast('WhatsApp salvo no cadastro do cliente.');});
-    if(!win)location.href='https://wa.me/'+w+'?text='+encodeURIComponent(FIN.cob.txt);},
+    if(!win)location.href='https://api.whatsapp.com/send?phone='+w+'&text='+encodeURIComponent(FIN.cob.txt);},
   cobModSalva:function(){var d=Object.assign({},EMP.row&&EMP.row.dados||{});d.modelos={m1:(document.getElementById('cm-m1')||{}).value||'',m2:(document.getElementById('cm-m2')||{}).value||'',aviso:(document.getElementById('cm-av')||{}).value||''};
     if(!EMP.row){toast('Cadastre sua empresa primeiro.');return;}SB.from('odo_empresas').update({dados:d}).eq('id',EMP.row.id).select('*').single().then(function(r){if(r.error){toast('Não consegui salvar.');return;}EMP.row=r.data;render();toast('Mensagens salvas.');});},
   cobModPadrao:function(v){var e=document.getElementById(v==='m1'?'cm-m1':v==='m2'?'cm-m2':'cm-av');if(e)e.value=COB_PADRAO[v];}});
@@ -6524,7 +6528,7 @@ ACT.cobEnvia=function(){var m=cobMesAtual(),c=FIN.cob,cli=EMP.cli.filter(functio
     w=n.length<=11?'55'+n:n;if(cli){cli.whatsapp=n;SB.from('odo_clientes').update({whatsapp:n.slice(0,30)}).eq('id',cli.id).then(function(r){if(r.error)toast('Não consegui salvar o número no cadastro.');});}}
   var f=CEXT.id===(m&&m.id)?CEXT.file:null,celular=matchMedia('(pointer:coarse)').matches;
   if(f&&celular&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:txt}).then(function(){cobMarcaEnviado(m);toast('Extrato enviado ✓');}).catch(function(){});return;}
-  var win=window.open('https://wa.me/'+w+'?text='+encodeURIComponent(txt),'_blank');if(!win)location.href='https://wa.me/'+w+'?text='+encodeURIComponent(txt);
+  var win=window.open('https://api.whatsapp.com/send?phone='+w+'&text='+encodeURIComponent(txt),'_blank');if(!win)location.href='https://api.whatsapp.com/send?phone='+w+'&text='+encodeURIComponent(txt);
   if(f){finBaixa(f,f.name);toast('O extrato foi baixado. É só arrastar o arquivo para a conversa do WhatsApp.');}
   else if(m&&m.extrato_path){toast('Ainda carregando o extrato… tente de novo em 2 segundos.');}
   cobMarcaEnviado(m);};
@@ -6636,7 +6640,7 @@ function rExtItem(it){var s=EXT_ST[it.st]||['',''],c=it.cli,d=it.d||{};
     (it.st==='cliente'?'<select class="ext-cli" data-ext="'+it.id+'"><option value="">— escolha o cliente —</option>'+EMP.cli.filter(function(c){return c.ativo!==false;}).map(function(c){return '<option value="'+c.id+'">'+esc(c.nome)+'</option>';}).join('')+'</select>':'')+
     '<div class="row wrap ext-bts">'+(it.st==='novo'||it.st==='ok'||it.st==='dif'?'<button class="btn sm pri" data-act="extAplica" data-v="'+it.id+'">'+(it.st==='novo'?'Lançar e anexar':it.st==='dif'?'Anexar e usar '+fmtR(d.debitos):'Anexar extrato')+'</button>'+(it.st==='dif'?'<button class="btn sm" data-act="extAplica" data-v="'+it.id+'|manter">Anexar e manter '+fmtR(it.row.valor_mes)+'</button>':''):'')+
       (it.baixa>0&&c?'<button class="btn sm ext-inove" data-act="extInove" data-v="'+it.id+'">📣 Avisar a Inove</button>':'')+'<button class="btn sm" data-act="extTira" data-v="'+it.id+'" aria-label="Tirar da lista">✕</button></div>'+
-    (EXT.msg===it.id?'<div class="fincobm"><textarea id="ext-txt" rows="8">'+esc(extMsgInove(it))+'</textarea><div class="row wrap"><button class="btn" data-act="extCopia">Copiar</button><a class="btn pri cobwa" href="https://wa.me/?text='+encodeURIComponent(extMsgInove(it))+'" target="_blank" rel="noopener">'+WA_SVG+' Escolher contato no WhatsApp</a></div></div>':'')+'</div>';}
+    (EXT.msg===it.id?'<div class="fincobm"><textarea id="ext-txt" rows="8">'+esc(extMsgInove(it))+'</textarea><div class="row wrap"><button class="btn" data-act="extCopia">Copiar</button><a class="btn pri cobwa" href="https://api.whatsapp.com/send?text='+encodeURIComponent(extMsgInove(it))+'" target="_blank" rel="noopener">'+WA_SVG+' Escolher contato no WhatsApp</a></div></div>':'')+'</div>';}
 function rExtBox(){var n=EXT.itens.length,ok=EXT.itens.filter(function(i){return i.st==='ok'||i.st==='novo';}).length;
   return '<div class="aud-box ext-box"><div class="aud-top"><div><b>📤 Enviar extratos do mês</b><small>Selecione os PDFs da Inove (pode ser vários). Eu confiro cliente, mês e valor, anexo no lugar certo e aviso se a Inove esqueceu de dar baixa.</small></div>'+
     '<label class="btn pri">'+(EXT.lendo?'Lendo… ('+EXT.lendo+')':'Escolher PDFs')+'<input type="file" id="ext-arqs" accept="application/pdf" multiple hidden></label></div>'+
