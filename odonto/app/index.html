@@ -9950,7 +9950,7 @@ function exoConstr(txt){var x=new DOMParser().parseFromString(txt,'text/xml'),M=
   [].forEach.call(x.getElementsByTagName('PartType'),function(e){if(String(e.textContent).trim()!=='ScanAbutmentScan')return;var nm=(e.parentNode.getElementsByTagName('PartName')[0]||{}).textContent||'',m=nm.match(/Dente\s+(\d{2})|Tooth\s+(\d{2})/i);
     var n=m?+(m[1]||m[2]):0;if(n){M[n]=M[n]||{};M[n].sb=true;}else Object.keys(M).forEach(function(k){M[k].sb=true;});});
   return M;}
-function pvfLe(p,file){var F=pvfDe(p.id);F.lendo=true;F.erro='';pvPinta();
+function pvfLe(p,file){if(!/\.zip$/i.test(file.name)){toast('O Dental CAD precisa ser o arquivo .zip (o .rar é guardado, mas não abre no sistema).');return;}var F=pvfDe(p.id);F.lendo=true;F.erro='';pvPinta();
   pdgFflate().then(function(ff){return file.arrayBuffer().then(function(buf){return new Promise(function(ok,no){ff.unzip(new Uint8Array(buf),function(e,arq){e?no(e):ok(arq);});});});}).then(function(arq){
     var nomes=Object.keys(arq).filter(function(n){return !/\/$/.test(n)&&!/__MACOSX|\/\._/.test(n);}),dp=nomes.filter(function(n){return /\.dentalproject$/i.test(n);})[0];
     var stl=nomes.filter(function(n){return /\.stl$/i.test(n);}),ruim=/scan|antag|raw|prep|ging|gum|model|upper|lower|maxil|mandib|jaw|bite|situat|preop|pre-op/i;
@@ -9964,7 +9964,7 @@ function pvfLe(p,file){var F=pvfDe(p.id);F.lendo=true;F.erro='';pvPinta();
     if(F.exo&&ci){try{var CM=exoConstr(new TextDecoder('utf-8').decode(arq[ci]));F.exo.dentes.forEach(function(t){var c=CM[t.n];if(!c)return;if(c.lib){t.imp=c.lib+(c.paraf?' (parafusada)':'');t.libRaw=c.raw;}if(c.sb)t.sb=true;});}catch(e){}}
     else F.erro='Não achei o arquivo .dentalProject dentro do zip.';
     F.lendo=false;F._hid=true;pvPinta();pvfSalva(p);toast('Li o Dental CAD: '+F.stls.filter(function(s){return s.ok;}).length+' STL de fresagem'+(F.html?', HTML':'')+(F.exo?' e o projeto do exocad':'')+'.');
-  }).catch(function(){F.lendo=false;F.erro='Não consegui abrir esse arquivo. Envie o .zip do caso.';pvPinta();});}
+  }).catch(function(){F.lendo=false;F.erro='Não consegui abrir esse arquivo. Envie o .zip ou .rar do caso.';pvPinta();});}
 function pvfImplante(p,R){var imp=R.dentes.filter(function(t){return t.imp;});if(!imp.length)return p.sobre_implante?{ok:false,txt:'O pedido diz sobre implante, mas o projeto não tem implante.'}:null;
   var nomes=imp.map(function(t){return t.imp;}).filter(function(v,i,a){return a.indexOf(v)===i;}),sb=imp.some(function(t){return t.sb;}),comp=String(p.componente||'');
   /* compara pela linha (ex.: Grand Morse, HE, HI, cone morse) e pelo diâmetro (ex.: 3.5) */
@@ -9983,20 +9983,20 @@ function pvfCards(p){var F=pvfHidrata(p),R=F.exo,stl=F.stls.some(function(s){ret
       (ruins.length?ruins.map(function(x){return '<div class="pvf-dif">'+x[0]+' <b>'+x[1]+':</b> '+esc(x[2])+'</div>';}).join('')+'<button class="pvf-lk" data-pvf="aplica">Usar dados do projeto no pedido</button>':(im&&!im.ok?'':'<div class="pvf-im ok">✅ O projeto confere com o pedido.</div>'))+'</div>';}
   var chip=function(on,txt,baixa,ver,del){return on?'<span class="pvf-ok">✅ '+txt+(ver?'<button type="button" data-pvb="'+ver+'" title="Visualizar">👁 Ver</button>':'')+'<button type="button" data-pvb="'+baixa+'" title="Baixar">⬇ Baixar</button>'+(del?'<button type="button" class="pvf-del" data-pvf="'+del+'" title="Apagar">🗑 Apagar</button>':'')+'</span>':'';};
   return '<div class="pvf2">'+
-    (F.lendo?'<div class="pvf-ld">Abrindo o Dental CAD…</div>':'<label class="pvf-up'+(F.zip?' tem':'')+'">🗜️ '+(F.zip?'Trocar Dental CAD':'Anexar Dental CAD (.zip)')+'<input type="file" data-pvf="zip" accept=".zip,application/zip" hidden></label>')+
+    (F.lendo?'<div class="pvf-ld">Abrindo o Dental CAD…</div>':'<label class="pvf-up'+(F.zip?' tem':'')+'">🗜️ '+(F.zip?'Trocar Dental CAD':'Anexar Dental CAD (.zip ou .rar)')+'<input type="file" data-pvf="zip" accept=".zip,.rar,application/zip,application/vnd.rar,application/x-rar-compressed" hidden></label>')+
     (F.scans.length?'':'<label class="pvf-up pvf-scan">🦷 Anexar escaneamento<input type="file" data-pvf="scan" accept=".stl,.ply,.obj,.zip,.dcm" multiple hidden></label>')+
-    '<div class="pvf-oks">'+(F.scans.length?chip(true,'Escaneamento anexado'+(F.scans.length>1?' ('+F.scans.length+' arquivos)':''),'scan',F.scans.some(function(x){return /\.stl$/i.test(x.nome);})?'verscan':'')+'<button type="button" class="pvf-del" data-pvf="scandel" title="Apagar escaneamento">🗑 Apagar escaneamento</button>'+'<label class="pvf-up2 pvf-mais1">＋ escaneamento<input type="file" data-pvf="scan" accept=".stl,.ply,.obj,.zip,.dcm" multiple hidden></label>':'')+(F.zip?chip(true,'Dental CAD anexado','zip',null,'zipdel'):'')+chip(stl,'STL anexada','stl','verstl','stldel')+chip(!!F.html,'HTML anexado','html','verhtml','htmldel')+
+    '<div class="pvf-oks">'+(F.scans.length?chip(true,'Escaneamento anexado'+(F.scans.length>1?' ('+F.scans.length+' arquivos)':''),'scan',F.scans.some(function(x){return /\.stl$/i.test(x.nome);})?'verscan':'')+'<button type="button" class="pvf-del" data-pvf="scandel" title="Apagar escaneamento">🗑 Apagar escaneamento</button>'+'<label class="pvf-up2 pvf-mais1">＋ escaneamento<input type="file" data-pvf="scan" accept=".stl,.ply,.obj,.zip,.dcm" multiple hidden></label>':'')+(F.zip?chip(true,F.zip.rar?'Dental CAD (.rar) anexado — guardado, não abre no sistema':'Dental CAD anexado','zip',null,'zipdel'):'')+chip(stl,'STL anexada','stl','verstl','stldel')+chip(!!F.html,'HTML anexado','html','verhtml','htmldel')+
       ((!stl||!F.html)?'<div class="pvf-mais">'+(!stl?'<label class="pvf-up2">＋ Anexar STL<input type="file" data-pvf="stlmao" accept=".stl" multiple hidden></label>':'')+(!F.html?'<label class="pvf-up2">＋ Anexar HTML<input type="file" data-pvf="htmlmao" accept=".html,.htm" hidden></label>':'')+'</div>':'')+'</div>'+
     (F.salvando?'<div class="pvf-ld">⏳ '+esc(F.salvando)+'</div>':'')+(F.erro?'<div class="pvf-er">'+esc(F.erro)+'</div>':'')+conf+
     '<button class="pvf-env" data-pv="mail">✉️ Enviar pedido por e-mail</button></div>';}
 /* arrastar e soltar arquivos na ficha: solto em cima de um botão vai pra ele; solto em qualquer lugar da ficha, decide pela extensão */
 function pvfSolta(k,files,p){var F=pvfDe(p.id),fs=[].slice.call(files||[]);if(!fs.length)return;
-  if(!k){var html=fs.filter(function(f){return /\.html?$/i.test(f.name);}),zip=fs.filter(function(f){return /\.zip$/i.test(f.name);}),m3=fs.filter(function(f){return /\.(stl|ply|obj|dcm|3mf)$/i.test(f.name);});
+  if(!k){var html=fs.filter(function(f){return /\.html?$/i.test(f.name);}),zip=fs.filter(function(f){return /\.(zip|rar)$/i.test(f.name);}),m3=fs.filter(function(f){return /\.(stl|ply|obj|dcm|3mf)$/i.test(f.name);});
     if(html.length)pvfSolta('htmlmao',html,p);if(zip.length)pvfSolta(F.zip||zip.length>1?'scan':'zip',F.zip?zip:zip.slice(0,1),p);if(!F.zip&&zip.length>1)pvfSolta('scan',zip.slice(1),p);
     if(m3.length)pvfSolta(F.zip?'stlmao':'scan',m3,p);if(!html.length&&!zip.length&&!m3.length)toast('Esse tipo de arquivo não dá pra anexar aqui.');return;}
   F._hid=true;
   if(k==='scan'){fs.forEach(function(f){F.scans.push({nome:f.name,tam:f.size,f:f,ok:true});});pvPinta();pvfSalva(p);}
-  else if(k==='zip'){var z=fs.filter(function(f){return /\.zip$/i.test(f.name);})[0];if(z)pvfLe(p,z);else toast('O Dental CAD precisa ser o arquivo .zip.');}
+  else if(k==='zip'){var z=fs.filter(function(f){return /\.(zip|rar)$/i.test(f.name);})[0];if(!z)toast('O Dental CAD precisa ser o arquivo .zip ou .rar.');else if(/\.rar$/i.test(z.name)){F._hid=true;F.zip={nome:z.name,tam:z.size,f:z,rar:true};pvPinta();pvfSalva(p);toast('Dental CAD (.rar) guardado no pedido #'+(p.numero||'')+'.');}else pvfLe(p,z);}
   else if(k==='stlmao'){fs.forEach(function(f){F.stls.push({nome:f.name,tam:f.size,f:f,ok:true});});pvPinta();pvfSalva(p);}
   else if(k==='htmlmao'){F.html={nome:fs[0].name,tam:fs[0].size,f:fs[0]};pvPinta();pvfSalva(p);}}
 (function(){var alvo=function(ev){var r=document.getElementById('pv-raiz');return r&&ev.target&&r.contains(ev.target)&&ev.dataTransfer&&[].indexOf.call(ev.dataTransfer.types||[],'Files')>=0;};
@@ -10009,7 +10009,7 @@ function pvfSolta(k,files,p){var F=pvfDe(p.id),fs=[].slice.call(files||[]);if(!f
   window.addEventListener('dragover',function(ev){if(document.getElementById('pv-raiz'))ev.preventDefault();});window.addEventListener('drop',function(ev){if(document.getElementById('pv-raiz'))ev.preventDefault();});})();
 document.addEventListener('change',function(ev){var t=ev.target,k=t&&t.getAttribute&&t.getAttribute('data-pvf');if(!k)return;var p=pvP();if(!p)return;var F=pvfDe(p.id);
   if(k==='scan'&&t.files.length){F._hid=true;[].forEach.call(t.files,function(f){F.scans.push({nome:f.name,tam:f.size,f:f,ok:true});});pvPinta();pvfSalva(p);t.value='';return;}
-  if(k==='zip'&&t.files[0])pvfLe(p,t.files[0]);
+  if(k==='zip'&&t.files[0]){var zf=t.files[0];if(/\.rar$/i.test(zf.name)){F._hid=true;F.zip={nome:zf.name,tam:zf.size,f:zf,rar:true};pvPinta();pvfSalva(p);toast('Dental CAD (.rar) guardado no pedido #'+(p.numero||'')+'.');}else pvfLe(p,zf);}
   else if(k==='mandazip')F.mandaZip=t.checked;
   else if(k==='stl'){var s=F.stls[+t.getAttribute('data-i')];if(s)s.ok=t.checked;}
   else if(k==='stlmao'){F._hid=true;[].forEach.call(t.files,function(f){F.stls.push({nome:f.name,tam:f.size,f:f,ok:true});});pvPinta();pvfSalva(p);}
@@ -10075,7 +10075,7 @@ function pvfSalva(p,semAviso){var F=pvfDe(p.id),conta=contaId();if(!conta||!p.id
   var antes=(p.caso&&[].concat(p.caso.scans||[],p.caso.zip?[p.caso.zip]:[],p.caso.stls||[],p.caso.html?[p.caso.html]:[]).map(function(i){return i.path;}).filter(Boolean))||[];
   F.salvando=itens.length?'Guardando os arquivos no sistema…':'';pvPinta();var n=0;
   return itens.reduce(function(pr,it){return pr.then(function(){var path=conta+'/'+p.id+'/'+Date.now()+'-'+pvfNomeOk(it.nome);F.salvando='Guardando '+(++n)+' de '+itens.length+'…';pvPinta();
-      return SB.storage.from(PVF_BK).upload(path,it.f,{upsert:false,contentType:it.f.type||'application/octet-stream'}).then(function(r){if(r.error)throw r.error;it.path=path;});});},Promise.resolve())
+      return SB.storage.from(PVF_BK).upload(path,it.f,{upsert:false,contentType:it.f.type||(/\.rar$/i.test(it.nome)?'application/vnd.rar':'application/octet-stream')}).then(function(r){if(r.error)throw r.error;it.path=path;});});},Promise.resolve())
   .then(function(){var lim=function(i){return i?{nome:i.nome,tam:i.tam,path:i.path}:null;},caso={scans:F.scans.filter(function(x){return x.path;}).map(lim),zip:lim(F.zip),stls:F.stls.filter(function(s){return s.ok&&s.path;}).map(lim),html:lim(F.html),exo:F.exo,exoNome:F.exoNome,em:new Date().toISOString()};
     return SB.from('odo_pedidos').update({caso:caso}).eq('id',p.id).then(function(r){if(r.error)throw r.error;p.caso=caso;var q=PED.L.filter(function(x){return x.id===p.id;})[0];if(q)q.caso=caso;
       var agora=[].concat(caso.scans.map(function(x){return x.path;}),caso.zip?[caso.zip.path]:[],caso.stls.map(function(s){return s.path;}),caso.html?[caso.html.path]:[]),velhos=antes.filter(function(x){return agora.indexOf(x)<0;});
