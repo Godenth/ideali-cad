@@ -7525,7 +7525,7 @@ function osPdfCanvas(p){var W=1240,H=1754,c=document.createElement('canvas');c.w
   y=y+2*(bh+16)+30;x.fillStyle='#3A2E7A';x.font='bold 24px Arial';x.fillText('Elementos',60,y);y+=30;x.font='20px Arial';x.fillStyle='#111';
   var soma=0,temTab=false;itens.forEach(function(it){var v=osPdfServValor(it.t);it.v=v;if(v!=null){soma+=v;temTab=true;}});
   var totalTab=temTab?Math.round(soma*100)/100:0,qtd=Math.max(1,itens.length),totv=totalTab>0?totalTab:((+p.valor>0)?+p.valor:0),unit=totv>0?Math.round((totv/qtd)*100)/100:0;
-  itens.forEach(function(it){var t=osPdfJuntar(it.t,[p.material,p.cor]),v=it.v!=null?it.v:unit;x.fillText((it.d?'Dente '+it.d+' — ':'')+t+' — '+fmtR(v),60,y);y+=30;});
+  itens.forEach(function(it){var t=osPdfJuntar(it.t,[p.material,p.cor]);if(it.k&&OA_K[it.k])t+=' · '+OA_K[it.k][0];var v=it.v!=null?it.v:unit;x.fillText((it.d?'Dente '+it.d+' — ':'')+t+' — '+fmtR(v),60,y);y+=30;});
   y+=10;x.fillStyle='#3A2E7A';x.font='bold 24px Arial';x.fillText('Resumo financeiro',60,y);y+=34;x.font='22px Arial';x.fillStyle='#111';
   x.fillText('Valor unitário: '+fmtR(unit),60,y);y+=32;x.fillText('Quantidade: '+qtd,60,y);y+=32;x.font='bold 24px Arial';x.fillText('Valor total: '+fmtR(totv),60,y);y+=32;
   if(p.sem_comissao){x.fillStyle='#B45309';x.font='bold 22px Arial';x.fillText('Desconto do desenho (i9 3D Lab): '+fmtR(pedSemComVal(p)),60,y);y+=32;}
