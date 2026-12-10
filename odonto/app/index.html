@@ -2957,6 +2957,28 @@ body.espelho .elb-ban{display:none!important}
 .fdet-modal-h b{font-size:1.05rem}
 .fdet-modal-h .pv-x{margin-left:auto}
 @media (max-width:760px){.fdet-res{grid-template-columns:1fr;gap:8px}.fdet-res-n{display:flex;align-items:baseline;gap:8px}.fdet-res-n b{font-size:18px}.fdet-res-n small{margin-left:auto;text-align:right}.fdet-prox-b .fdet-btn{width:100%}.fdet-mais-m{position:fixed;left:12px;right:12px;bottom:12px;top:auto;min-width:0}}
+/* tela do detalhe do mes: coluna central e blocos de resumo */
+.finpq{max-width:1100px;margin-inline:auto;width:100%}
+.fdet-resum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fdet-bloco{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:2px;min-width:0}
+.fdet-bloco span{font-size:11px;color:var(--muted)}
+.fdet-bloco b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.fdet-bloco small{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fdet-bloco .fdet-link{background:none;border:0;padding:0;color:var(--accent);font-size:11px;font-weight:600;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fdet-bloco.venc{background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 35%,var(--line))}
+.fdet-bloco.venc span{color:var(--bad)}
+.fdet-bloco.venc b{color:var(--bad)}
+.fdet-bloco.tudo b{color:var(--ok)}
+.fdet-bloco.tudo small{color:var(--ok)}
+.fdet-linha2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fdet-btn.sec{background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.fdet-btn.sec:hover{border-color:var(--accent)}
+.fdet-rot.venc{color:var(--bad)}
+.fdet-prox-x{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.fdet-prox-x .fdet-prox-f{margin:0}
+.fdet-prox-f{font-size:14px;font-weight:600;color:var(--ink)}
+.fdet-tl-d{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:760px){.fdet-resum{grid-template-columns:1fr}.fdet-bloco b{font-size:18px}}
 </style>
 
 <div class="site" id="site"><div class="ceu" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -5427,26 +5449,27 @@ function rFinDet(m){if(!m){FIN.ed=null;return rFin();}var c=finCliObj(m),pg=finP
   var temExt=!!(m.extrato_path||m.arquivo_legado);
 var vencDias=(function(){if(!(falta>0.005))return 0;var h=new Date(dHoje()+'T12:00:00'),v=new Date(vem);v.setHours(12,0,0,0);if(h<=v)return 0;return Math.max(1,Math.round((h-v)/864e5));})();
 var selo=vencDias?['Vencido h\u00e1 '+vencDias+' dia'+(vencDias>1?'s':''),'var(--bad)']:(s[0]==='pago'?['Pago','var(--ok)']:s[0]==='parcial'?['Parcial','var(--warn)']:s[0]==='zero'?['Sem valor','var(--muted)']:['Em aberto \u00b7 vence '+vemTxt,'var(--muted)']);
-var nome1=(function(){var w=finCliNome(m).trim().split(/\s+/);return w[0]||'o cliente';})();
-var frase=(!temExt)?('Anexe o extrato de '+MESES[m.mes-1]+' para conferir os valores deste cliente.'):(!m.enviado)?('O extrato est\u00e1 pronto. Falta enviar para '+nome1+' no WhatsApp.'):(vencDias)?('Venceu em '+vemTxt+' e ainda falta '+fmtR(falta)+'.'):(falta>0.005)?('Extrato enviado. Aguardando o pagamento at\u00e9 '+vemTxt+'.'):('Tudo recebido neste m\u00eas.');
-var prim=(!temExt)?('<label class="fdet-btn pri">Anexar extrato do m\u00eas<input type="file" id="fx-arq" accept="application/pdf,image/*" hidden></label>'):(!m.enviado)?('<button type="button" class="fdet-btn pri" data-act="cobMonta" data-v="m1">Enviar extrato (Bia)</button>'):(vencDias)?('<button type="button" class="fdet-btn pri" data-act="cobMonta" data-v="bia">Cobrar atraso (Bia)</button>'):(falta>0.005)?('<button type="button" class="fdet-btn pri" data-act="cobMonta" data-v="m2">Lembrar pagamento (Bia)</button>'):'';
+var nomeCurto=(function(){var w=finCliNome(m).trim().split(/\s+/).filter(Boolean);var i=0;while(i<w.length&&/^(dr|dra|sr|sra|srta)\.?$/i.test(semAc(w[i])))i++;if(i>0)return w.slice(0,i+1).join(' ');return w[0]||'';})();
+var para=nomeCurto?('ao '+nomeCurto):'ao cliente';
+var frase=(!temExt)?('Anexe o extrato de '+MESES[m.mes-1]+' para conferir os valores deste cliente.'):(!m.enviado)?((vencDias)?('Venceu h\u00e1 '+vencDias+' dia'+(vencDias>1?'s':'')+' e o extrato ainda n\u00e3o foi enviado '+para+'.'):('O extrato est\u00e1 pronto. Falta enviar '+para+' no WhatsApp.')):(vencDias)?('Venceu h\u00e1 '+vencDias+' dia'+(vencDias>1?'s':'')+' e ainda falta '+fmtR(falta)+'.'):(falta>0.005)?('Extrato enviado. Aguardando o pagamento at\u00e9 '+vemTxt+'.'):('Tudo recebido neste m\u00eas.');
+var prim=(!temExt)?('<label class="fdet-btn pri">\ud83d\udcce Anexar extrato do m\u00eas<input type="file" id="fx-arq" accept="application/pdf,image/*" hidden></label>'):(!m.enviado)?('<button type="button" class="fdet-btn pri" data-act="cobMonta" data-v="m1">\ud83d\udfe2 Enviar extrato (Bia)</button>'):(vencDias)?('<button type="button" class="fdet-btn pri" data-act="cobMonta" data-v="bia">\u26a0\ufe0f Cobrar atraso (Bia)</button>'):(falta>0.005)?('<button type="button" class="fdet-btn pri" data-act="cobMonta" data-v="m2">\ud83d\udd14 Lembrar pagamento (Bia)</button>'):'';
 var pgsTl=P.slice().sort(function(x,y){return String(x.data||'').localeCompare(String(y.data||''));});
 var anu=P.filter(function(x){return x.anulado_em;}).length;
 var comps=P.filter(function(x){return x.comprovante_path&&!x.anulado_em;});
+var ativos=P.filter(function(x){return !x.anulado_em;});
 var tl='';
-if(temExt)tl+='<div class="fdet-tl-it"><span class="fdet-tl-dot ok"></span><div class="fdet-tl-t"><b>Extrato recebido</b><small>'+(m.extrato_path?'PDF anexado no sistema':'Est\u00e1 no sistema antigo (ainda n\u00e3o copiado)')+'</small></div>'+(m.extrato_path?'<button class="btn sm" data-act="finArqVer" data-v="'+esc(m.extrato_path)+'">Abrir</button>':'')+'</div>';
-if(m.enviado)tl+='<div class="fdet-tl-it"><span class="fdet-tl-dot ok"></span><div class="fdet-tl-t"><b>Extrato enviado</b><small>Cliente recebeu no WhatsApp</small></div></div>';
+if(temExt)tl+='<div class="fdet-tl-it"><span class="fdet-tl-dot'+(m.extrato_path?' ok':'')+'"></span><div class="fdet-tl-t"><b>Extrato recebido</b><small>'+(m.extrato_path?'PDF anexado no sistema':'Est\u00e1 no sistema antigo (ainda n\u00e3o copiado)')+'</small></div><span class="fdet-tl-d">\u2014</span></div>';
+tl+='<div class="fdet-tl-it"><span class="fdet-tl-dot'+(m.enviado?' ok':'')+'"></span><div class="fdet-tl-t"><b>'+(m.enviado?'Extrato enviado':'Extrato n\u00e3o enviado')+'</b></div><span class="fdet-tl-d">\u2014</span></div>';
 pgsTl.forEach(function(q){if(q.anulado_em)return;
-tl+='<div class="fdet-tl-it"><span class="fdet-tl-dot"></span><div class="fdet-tl-t"><b>'+fmtR(q.valor)+'</b><small>'+(q.data?String(q.data).split('-').reverse().join('/'):'sem data')+(q.obs?' \u00b7 '+esc(q.obs):'')+'</small></div>'+
-(q.comprovante_path?'<button class="btn sm" data-act="finArqVer" data-v="'+esc(q.comprovante_path)+'">Comprovante</button>':q.arquivo_legado?'<span class="small muted" title="Ainda no sistema antigo">antigo</span>':'')+
+tl+='<div class="fdet-tl-it"><span class="fdet-tl-dot"></span><div class="fdet-tl-t"><b>'+fmtR(q.valor)+'</b>'+(q.obs?'<small>'+esc(q.obs)+'</small>':'')+'</div><span class="fdet-tl-d">'+(q.data?String(q.data).split('-').reverse().join('/'):'\u2014')+'</span>'+
 '<details class="pg-menu"><summary aria-label="Op\u00e7\u00f5es do lan\u00e7amento">\u22ef</summary><div class="pg-menu-m"><button class="btn sm" data-act="finPagAnula" data-v="'+q.id+'">Anular</button></div></details></div>';});
-if(vencDias)tl+='<div class="fdet-tl-it urge"><span class="fdet-tl-dot venc"></span><div class="fdet-tl-t"><b>Venceu em '+vemTxt+' com '+fmtR(falta)+' em aberto</b></div></div>';
-if(anu){if(FIN.pagAnul){P.forEach(function(q){if(!q.anulado_em)return;tl+='<div class="fdet-tl-it anu"><span class="fdet-tl-dot"></span><div class="fdet-tl-t"><b>'+fmtR(q.valor)+'</b><small>'+(q.data?String(q.data).split('-').reverse().join('/'):'sem data')+' \u00b7 anulado'+(q.anulado_motivo?' \u00b7 '+esc(q.anulado_motivo):'')+'</small></div><details class="pg-menu"><summary aria-label="Op\u00e7\u00f5es">\u22ef</summary><div class="pg-menu-m"><button class="btn sm" data-act="pagDesanula" data-v="'+q.id+'">Desfazer anula\u00e7\u00e3o</button></div></details></div>';});}
+if(vencDias)tl+='<div class="fdet-tl-it urge"><span class="fdet-tl-dot venc"></span><div class="fdet-tl-t"><b>Venceu com '+fmtR(falta)+' em aberto</b></div><span class="fdet-tl-d">'+vemTxt+'</span></div>';
+if(anu){if(FIN.pagAnul){P.forEach(function(q){if(!q.anulado_em)return;tl+='<div class="fdet-tl-it anu"><span class="fdet-tl-dot"></span><div class="fdet-tl-t"><b>'+fmtR(q.valor)+'</b><small>anulado'+(q.anulado_motivo?' \u00b7 '+esc(q.anulado_motivo):'')+'</small></div><span class="fdet-tl-d">'+(q.data?String(q.data).split('-').reverse().join('/'):'\u2014')+'</span><details class="pg-menu"><summary aria-label="Op\u00e7\u00f5es">\u22ef</summary><div class="pg-menu-m"><button class="btn sm" data-act="pagDesanula" data-v="'+q.id+'">Desfazer anula\u00e7\u00e3o</button></div></details></div>';});}
 else tl+='<button class="btn sm fdet-tl-mais" data-act="finAnulVer">Mostrar '+anu+' anulado'+(anu>1?'s':'')+'</button>';}
 if(!tl)tl='<div class="fdet-vazio">Nenhum pagamento ainda.</div>';
 var docs='';
 docs+='<div class="fdet-doc-it"><span class="fdet-doc-dot'+(m.extrato_path?' ok':'')+'">'+(m.extrato_path?'\u2713':'\u25cb')+'</span><div class="fdet-doc-t"><b>Extrato (PDF)</b><small>'+(m.extrato_path?esc(String(m.extrato_path).split('/').pop()):m.arquivo_legado?'No sistema antigo (ainda n\u00e3o copiado)':'Nenhum arquivo')+'</small></div>'+(m.extrato_path?'<button class="btn sm" data-act="finArqVer" data-v="'+esc(m.extrato_path)+'">Abrir</button>':'')+'</div>';
-docs+='<div class="fdet-doc-it"><span class="fdet-doc-dot'+(comps.length?' ok':'')+'">'+(comps.length?'\u2713':'\u25cb')+'</span><div class="fdet-doc-t"><b>Comprovantes</b><small>'+(comps.length?comps.length+' anexado'+(comps.length>1?'s':''):'Nenhum anexado')+'</small></div></div>';
+docs+='<div class="fdet-doc-it"><span class="fdet-doc-dot'+(comps.length?' ok':'')+'">'+(comps.length?'\u2713':'\u25cb')+'</span><div class="fdet-doc-t"><b>Comprovantes</b><small>'+(comps.length?comps.length+' anexado'+(comps.length>1?'s':''):'Nenhum anexado')+'</small></div>'+(falta>0.005?'<button class="btn sm" data-act="finPagAbre">Anexar</button>':'')+'</div>';
 comps.forEach(function(x){docs+='<div class="fdet-doc-sub">'+(x.data?String(x.data).split('-').reverse().join('/'):'comprovante')+' \u00b7 '+fmtR(x.valor)+'<button class="btn sm" data-act="finArqVer" data-v="'+esc(x.comprovante_path)+'">Abrir</button></div>';});
 docs+='<div class="fdet-doc-it"><span class="fdet-doc-dot">'+(FIN.nfOpen?'\u2713':'\u25cb')+'</span><div class="fdet-doc-t"><b>Nota fiscal</b><small>'+MESES[m.mes-1]+' de '+m.ano+' \u00b7 '+fmtR(finNfTotal(m))+'</small></div>'+(FIN.nfOpen?'<button class="btn sm" data-act="finNfEmail" data-v="'+m.id+'">E-mail</button><button class="btn sm" data-act="finNfWa" data-v="'+m.id+'">WhatsApp</button><button class="btn sm" data-act="finNf" data-v="'+m.id+'" aria-label="Fechar">\u2715</button>':'<button class="btn sm" data-act="finNf" data-v="'+m.id+'">Solicitar</button>')+'</div>';
 var mod='';
@@ -5474,10 +5497,12 @@ return '<div class="fdet">'+
 '<div class="fdet-av" aria-hidden="true">'+esc(ini)+'</div>'+
 '<div class="fdet-id">'+
 '<div class="fdet-nome">'+esc(finCliNome(m))+'</div>'+
-'<div class="fdet-sub">'+MESES[m.mes-1]+' de '+m.ano+' <span class="fdet-selo" style="--sk:'+selo[1]+'">'+selo[0]+'</span></div>'+
-'</div>'+
+'<div class="fdet-linha2">'+
 '<div class="fdet-mes"><button type="button" data-act="finDetMes" data-v="-1" aria-label="M\u00eas anterior">\u2039</button><b>'+MESES[m.mes-1].charAt(0).toUpperCase()+MESES[m.mes-1].slice(1)+' de '+m.ano+'</b><button type="button" data-act="finDetMes" data-v="1" aria-label="Pr\u00f3ximo m\u00eas">\u203a</button></div>'+
-'<div class="fdet-acts">'+
+'<span class="fdet-selo" style="--sk:'+selo[1]+'">'+selo[0]+'</span>'+
+'</div>'+
+'</div>'+
+'<span class="spacer"></span>'+
 '<details class="fdet-mais"><summary class="fdet-btn" aria-label="Mais a\u00e7\u00f5es">\u22ef</summary><div class="fdet-mais-m">'+
 '<button class="btn sm" data-act="finAjAbre">Ajustar valores do m\u00eas</button>'+
 (m.extrato_path?'<label class="btn sm">Trocar PDF<input type="file" id="fx-arq" accept="application/pdf,image/*" hidden></label>':'')+
@@ -5485,26 +5510,25 @@ return '<div class="fdet">'+
 '<button class="btn sm" data-act="finExtrato">Gerar extrato (PDF)</button>'+
 '</div></details>'+
 '</div>'+
+'<div class="fdet-resum">'+
+'<div class="fdet-bloco"><span>Total do m\u00eas</span><b>'+fmtR(valor)+'</b><small>'+(+m.valor_componente>0.005?'inclui componentes '+fmtR(m.valor_componente):'')+'</small></div>'+
+'<div class="fdet-bloco"><span>Pago'+(cred>0.005?' (com cr\u00e9dito)':'')+'</span><b>'+fmtR(pago)+'</b><small>'+(ativos.length?ativos.length+' pagamento'+(ativos.length>1?'s':''):'nenhum pagamento ainda')+'</small></div>'+
+'<div class="fdet-bloco'+(falta<=0.005?' tudo':vencDias?' venc':'')+'"><span>Falta pagar'+(falta>0.005?' \u00b7 '+(vencDias?'venceu '+vemTxt:'vence '+vemTxt):'')+'</span><b>'+fmtR(falta)+'</b>'+(antFalta>0.005?'<button type="button" class="fdet-link" data-act="finDetMes" data-v="-1">+ '+fmtR(antFalta)+' de '+MESES[ant.m.mes-1]+' \u00b7 ver</button>':'')+'</div>'+
 '</div>'+
-'<div class="fdet-res">'+
-'<div class="fdet-res-n"><span>Total do m\u00eas</span><b>'+fmtR(valor)+'</b><small>'+(+m.valor_componente>0.005?'inclui componentes '+fmtR(m.valor_componente):'')+'</small></div>'+
-'<div class="fdet-res-n"><span>Pago</span><b>'+fmtR(pago)+'</b><small>'+(cred>0.005?'inclui cr\u00e9dito '+fmtR(cred):'')+'</small></div>'+
-'<div class="fdet-res-n'+(falta<=0.005?' tudo':vencDias?' venc':'')+'"><span>Falta pagar</span><b>'+fmtR(falta)+'</b><small>'+(falta<=0.005?'Tudo pago':(vencDias?'venceu '+vemTxt:'vence '+vemTxt))+'</small></div>'+
-'</div>'+
-'<div class="fdet-bar"><i style="width:'+pct+'%"></i></div>'+
-(pct?'<div class="fdet-pct">'+pct+'% pago</div>':'')+
+(pct?'<div class="fdet-bar"><i style="width:'+pct+'%"></i></div><div class="fdet-pct">'+pct+'% pago</div>':'')+
 (a>0.005?'<div class="banner fincred"><span>No m\u00eas anterior pagou <b>'+fmtR(a)+'</b> a mais. '+(m.abater_credito===true?'Est\u00e1 sendo abatido deste m\u00eas.':m.abater_credito===false?'Voc\u00ea decidiu n\u00e3o abater.':'Abater deste m\u00eas?')+'</span><div class="row"><button class="btn sm" data-act="finCred" data-v="1">Abater</button><button class="btn sm" data-act="finCred" data-v="0">N\u00e3o abater</button></div></div>':'')+
-(antFalta>0.005?'<p class="fdet-mini">Em aberto do m\u00eas anterior: <b style="color:var(--warn)">'+fmtR(antFalta)+'</b> <button type="button" class="fdet-btn sm" data-act="finDetMes" data-v="-1">ver '+MESES[ant.m.mes-1]+'</button></p>':'')+
-(a<-0.005?'<p class="fdet-mini">No m\u00eas anterior ficou faltando <b>'+fmtR(-a)+'</b>.</p>':'')+
 '<div class="fdet-prox'+(vencDias?' urge':'')+'">'+
-'<div><span class="fdet-rot">Pr\u00f3ximo passo</span><p class="fdet-prox-f">'+frase+'</p></div>'+
-'<div class="fdet-prox-b">'+prim+(falta<=0.005?'<span class="fdet-prox-ok">\u2713 Tudo em dia</span><button type="button" class="fdet-btn" data-act="finNf" data-v="'+m.id+'">Solicitar nota fiscal</button>':'')+'<button type="button" class="fdet-btn" data-act="finPagAbre">Registrar pagamento</button></div>'+
-'<details class="fdet-msgs"><summary>Outras mensagens</summary><div class="row wrap cobbts">'+
+'<span class="fdet-rot'+(vencDias?' venc':'')+'">Pr\u00f3ximo passo</span>'+
+'<div class="fdet-prox-x">'+
+'<p class="fdet-prox-f">'+frase+'</p>'+
+'<div class="fdet-prox-b">'+prim+(falta>0.005?'<button type="button" class="fdet-btn sec" data-act="finPagAbre">\ud83d\udcb2 Registrar pagamento</button>':'')+'</div>'+
+'</div>'+
+(falta>0.005?'<details class="fdet-msgs"><summary>Outras formas de cobrar \u25be</summary><div class="row wrap cobbts">'+
 '<button class="btn sm'+(FIN.cob&&FIN.cob.tipo==='m1'?' pri':'')+'" data-act="cobMonta" data-v="m1">1\ufe0f\u20e3 Extrato e vencimento</button>'+
 '<button class="btn sm'+(FIN.cob&&FIN.cob.tipo==='m2'?' pri':'')+'" data-act="cobMonta" data-v="m2">2\ufe0f\u20e3 Lembrete de pagamento</button>'+
 '<button class="btn sm'+(FIN.cob&&FIN.cob.tipo==='bia'?' pri':'')+'" data-act="cobMonta" data-v="bia">\u26a0\ufe0f Atraso (Bia)</button>'+
-'</div>'+(FIN.cob&&FIN.cob.k===finCliK(m)?rFinCob():'')+'</details>'+
-(falta>0.005?'<p class="fdet-mini"><a href="'+inoWaUrl(m)+'" target="_blank" rel="noopener">ou cobrar direto no WhatsApp</a></p>':'')+
+'<a class="btn sm" href="'+inoWaUrl(m)+'" target="_blank" rel="noopener">WhatsApp direto</a>'+
+'</div>'+(FIN.cob&&FIN.cob.k===finCliK(m)?rFinCob():'')+'</details>':'')+
 '</div>'+
 '<div class="fdet-grid">'+
 '<div class="fdet-col"><div class="fdet-card"><div class="fdet-card-h"><h3>Hist\u00f3rico do m\u00eas</h3>'+(P.length?'<span class="fdet-pill">'+P.length+' lan\u00e7amento'+(P.length>1?'s':'')+'</span>':'')+'</div><div class="fdet-tl">'+tl+'</div></div></div>'+
