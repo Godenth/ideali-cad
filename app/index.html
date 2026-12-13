@@ -7946,7 +7946,7 @@ impGrava:function(){impGrava();},
 tselAbre:function(d,el){var l=el.parentNode.querySelector('.tsel-l');l.hidden=!l.hidden;if(!l.hidden){var o=l.querySelector('.on')||l.firstChild;if(o)o.scrollIntoView({block:'nearest'});}},
   tselEsc:function(d,el){var s=document.getElementById('ed-t');if(!s)return;s.value=d.v;var w=el.closest('.tsel');w.outerHTML=tipoPicker(d.v);s.dispatchEvent(new Event('change',{bubbles:true}));},
   edTipo:function(d){var v=d.v,s=document.getElementById('ed-t');if(!s)return;
-    if(v==='__cop'){edPergunta('Coping: sobre dente ou sobre implante?',[['dente','Sobre dente',0,'edCop'],['imp','Sobre implante',0,'edCop']],true);return;}
+    if(v==='__cop'){edPergunta('Coping: sobre dente, sobre implante ou pôntico?',[['dente','Sobre dente',0,'edCop'],['imp','Sobre implante',0,'edCop'],['pon','Pôntico',0,'edCop']],true);return;}
     var t=tipo(v);if(!t)return;
     if(ehProtocolo(v)){ui.pdTipoArc=v;edPergunta(esc(t.nome)+': qual arcada?',[['sup','⬆️ Superior',0,'edArco'],['inf','⬇️ Inferior',0,'edArco'],['ambas','↕️ Superior e inferior',0,'edArco']],true);return;}
     if(ehPlacaB(v)){ui.pdTipoArc=v;edPergunta(esc(t.nome)+': qual arcada?',[['sup','⬆️ Superior',0,'edArco'],['inf','⬇️ Inferior',0,'edArco']],true);return;}
@@ -7957,7 +7957,7 @@ tselAbre:function(d,el){var l=el.parentNode.querySelector('.tsel-l');l.hidden=!l
     if(k==='pro'){edPergunta('Protocolo: qual arcada?',[['sup','⬆️ Superior',0,'edProArc'],['inf','⬇️ Inferior',0,'edProArc'],['ambas','↕️ Superior e inferior',0,'edProArc']],true);return;}
     if(k==='pla'){ui.pdTipoArc=L[0].id;edPergunta('Placa de bruxismo: qual arcada?',[['sup','⬆️ Superior',0,'edArco'],['inf','⬇️ Inferior',0,'edArco']],true);return;}
     if(k==='ele'){var op=[['dente','Sobre dente'],['imp','Sobre implante'],['pon','Pôntico']].filter(function(o){return eleTipo(o[0]);}).map(function(o){return [o[0],o[1],0,'edEle'];});edPergunta('Elemento:',op,true);return;}
-    if(k==='cop'){edPergunta('Coping: sobre dente ou sobre implante?',[['dente','Sobre dente',0,'edCop'],['imp','Sobre implante',0,'edCop']],true);return;}
+    if(k==='cop'){edPergunta('Coping: sobre dente, sobre implante ou pôntico?',[['dente','Sobre dente',0,'edCop'],['imp','Sobre implante',0,'edCop'],['pon','Pôntico',0,'edCop']],true);return;}
     edEscolhe(L,'edUm',esc(CAT_PED.filter(function(c){return c.k===k;})[0].l)+': qual?');},
   edUm:function(d){var t=tipo(d.v);if(!t)return;edSetTipo(t.id);var i=edItem();if(i){i.imp=false;delete i.g;delete i.enc;}var cb=document.getElementById('ed-imp');if(cb)cb.checked=false;var bx=document.getElementById('ed-impbox');if(bx)bx.hidden=true;edFecha();},
   edEle:function(d){var t=eleTipo(d.v);if(!t)return;edSetTipo(t.id);var i=edItem(),imp=d.v==='imp';if(i){i.imp=imp;delete i.g;delete i.enc;}var cb=document.getElementById('ed-imp');if(cb)cb.checked=imp;var bx=document.getElementById('ed-impbox');if(bx)bx.hidden=!imp;
@@ -7977,8 +7977,9 @@ tselAbre:function(d,el){var l=el.parentNode.querySelector('.tsel-l');l.hidden=!l
   prMarcaX:function(){var M=ui.pdMarca;if(!M)return;ui.pdItens=(ui.pdItens||[]).filter(function(i){return M.dentes.indexOf(i.d)<0;});ui.pdMarca=null;renderItens();},
   edArco:function(d){var tid=ui.pdTipoArc;if(!tid)return;edArcada(tid,d.v);},
   edGeng:function(d){var i=edItem();if(!i)return;i.g=d.v==='sim';if(i.g&&!gengTipo()){gengTipo(true);save();toast('Criei "Gengiva" na sua tabela de preços com R$ 0,00. Ajuste o valor lá.',4500);}if(i.imp||ehImplante(i.t)){edImplante();return;}if(lerEditor())fechaEditor();},
-  edCop:function(d){var cops=alive(S.tipos).filter(function(t){return (t.ativo!==false)&&ehCoping(t.id);}),imp=d.v==='imp';
-    var t=cops.filter(function(x){return imp===/implante/i.test(x.nome);})[0]||cops[0];if(!t)return;edSetTipo(t.id);var i=edItem();if(i){i.imp=imp;delete i.g;}
+  edCop:function(d){var cops=alive(S.tipos).filter(function(t){return (t.ativo!==false)&&ehCoping(t.id);}),imp=d.v==='imp',pon=d.v==='pon';
+    var t;if(pon){t=cops.filter(function(x){return ehPontico(x.id);})[0];if(!t){t={id:uid(),nome:'Coping pôntico',forma:'elemento',valor:0,ativo:true};S.tipos.push(t);save();toast('Criei "Coping pôntico" na sua tabela de preços com R$ 0,00. Ajuste o valor lá.',4500);}}
+    else t=cops.filter(function(x){return !ehPontico(x.id)&&imp===/implante/i.test(x.nome);})[0]||cops.filter(function(x){return !ehPontico(x.id);})[0]||cops[0];if(!t)return;edSetTipo(t.id);var i=edItem();if(i){i.imp=imp;delete i.g;}
     var cb=document.getElementById('ed-imp');if(cb)cb.checked=imp;if(imp){edImplante();return;}var bx=document.getElementById('ed-impbox');if(bx)bx.hidden=true;if(lerEditor())fechaEditor();},
   edVolta:function(){var q=document.getElementById('ed-q'),i=edItem();if(q)q.innerHTML=tipoGrade(i?i.t:'');},
   pdOk:function(){if(!lerEditor()){toast('Escolha o trabalho deste dente.');var s=document.querySelector('#tsel .tsel-b');if(s)s.focus();return;}fechaEditor();},
