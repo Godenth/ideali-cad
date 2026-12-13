@@ -6819,7 +6819,7 @@ async function geraPdfCobranca(cid,soGerar){
   var quem=pdfTxt(S.perfil.nome||'Cadista'),hoje=dmy(today());
   doc.setFillColor.apply(doc,roxo);doc.rect(0,0,W,34,'F');
   var lx=pdfLogo(doc,M,5,46,24),tx0=M+(lx?lx+5:0);
-  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Cobrança',tx0,16);
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Fechamento',tx0,16);
   doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(pdfTxt(quem+(S.perfil.telefone?' · '+S.perfil.telefone:'')),tx0,24);doc.text('Emitida em '+hoje,W-M,24,{align:'right'});
   y=46;doc.setTextColor.apply(doc,cinza);doc.setFontSize(9);doc.text('PARA',M,y);
   doc.setTextColor.apply(doc,tinta);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text(pdfTxt(c?c.nome:''),M,y+7);
@@ -6853,9 +6853,9 @@ async function geraPdfCobranca(cid,soGerar){
     doc.setTextColor.apply(doc,tinta);doc.text('Pix copia e cola:',tx,y+29);doc.setFont('courier','normal');doc.setFontSize(8);doc.text(lines,tx,y+34);doc.setFont('helvetica','normal');
   }else{doc.setFontSize(10);doc.setTextColor.apply(doc,cinza);doc.text('Combine a forma de pagamento com o cadista.',M,y);}
   var n=doc.getNumberOfPages();for(var i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(160,156,180);doc.text('Gerado pelo Ideali CAD · página '+i+' de '+n,W/2,292,{align:'center'});}
-  var nomeArq='cobranca_'+norm(c?c.nome:'cliente',30).replace(/\s+/g,'_').toLowerCase()+'_'+today()+'.pdf';
+  var nomeArq='fechamento_'+norm(c?c.nome:'cliente',30).replace(/\s+/g,'_').toLowerCase()+'_'+today()+'.pdf';
   if(soGerar)return {blob:doc.output('blob'),nome:nomeArq,tot:tot};
-  if(await salvaPdf(doc,'cobranca_'+norm(c?c.nome:'cliente',30).replace(/\s+/g,'_').toLowerCase()+'_'+today()+'.pdf','Cobrança','Segue a cobrança dos trabalhos. Total '+brl(tot)+'.'))toast('PDF da cobrança baixado: '+brl(tot)+'.');
+  if(await salvaPdf(doc,'fechamento_'+norm(c?c.nome:'cliente',30).replace(/\s+/g,'_').toLowerCase()+'_'+today()+'.pdf','Fechamento','Segue o fechamento dos trabalhos. Total '+brl(tot)+'.'))toast('PDF do fechamento baixado: '+brl(tot)+'.');
 }
 document.addEventListener('change',function(e){var t=e.target;if(!t||t.id!=='cf-logo'||!t.files||!t.files[0])return;var f=t.files[0];
   if(!/^image\/(png|jpe?g|webp)$/.test(f.type)){toast('Use uma imagem PNG, JPG ou WEBP.');return;}if(f.size>8*MB){toast('Imagem muito grande (máximo 8 MB).');return;}
