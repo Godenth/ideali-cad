@@ -1845,7 +1845,7 @@ var MAP={
 var ORDEM=['clientes','tipos','precos','faixas','pagamentos','pedidos','arquivos'];
 var SNAP={},syncTimer=null,syncFila=Promise.resolve();
 function perfilRow(){var p=S.perfil;return {nome:nn(p.nome),telefone:nn(p.telefone),tipo_chave_pix:nn(p.tipoChave),chave_pix:nn(p.chave),nome_recebedor:nn(p.recebedor),cidade:nn(p.cidade),uf:nn(p.uf),
-  cidade_cptec_id:null,preferencias:{anim:(S.prefs||{}).anim||'on',tab:(S.prefs||{}).tab||{},msgs:(S.prefs||{}).msgs||{},metas:(S.prefs||{}).metas||null,onb:(S.prefs||{}).onb||null,tema:(S.prefs||{}).tema||null,modo:(S.prefs||{}).modo||null,secAuto:(S.prefs||{}).secAuto===false?false:null,boas:(S.prefs||{}).boas||null,equipe:(S.prefs||{}).equipe||null,passeio:(S.prefs||{}).passeio||null,deco:(S.prefs||{}).deco||null,fraseEnv:(S.prefs||{}).fraseEnv||null,val:(S.prefs||{}).val||null,mem:(S.prefs||{}).mem||null,leads:(S.prefs||{}).leads||null,orig:(S.prefs||{}).orig||null,premios:(S.prefs||{}).premios||null,lib:(S.prefs||{}).lib||null,leadsIdeali:(S.prefs||{}).leadsIdeali||null,dupIgn:(S.prefs||{}).dupIgn||null,tut:(S.prefs||{}).tut||null,tutOff:(S.prefs||{}).tutOff||null,tutSim:(S.prefs||{}).tutSim||null,semMod:(S.prefs||{}).semMod||null,som:(S.prefs||{}).som||null,dicas:(S.prefs||{}).dicas||null,bvEnv:(S.prefs||{}).bvEnv||null,dashFull:(S.prefs||{}).dashFull||null,cidadeGeo:p.cidadeGeo||null}};}
+  cidade_cptec_id:null,preferencias:{anim:(S.prefs||{}).anim||'on',tab:(S.prefs||{}).tab||{},msgs:(S.prefs||{}).msgs||{},metas:(S.prefs||{}).metas||null,onb:(S.prefs||{}).onb||null,tema:(S.prefs||{}).tema||null,modo:(S.prefs||{}).modo||null,secAuto:(S.prefs||{}).secAuto===false?false:null,boas:(S.prefs||{}).boas||null,equipe:(S.prefs||{}).equipe||null,passeio:(S.prefs||{}).passeio||null,deco:(S.prefs||{}).deco||null,fraseEnv:(S.prefs||{}).fraseEnv||null,val:(S.prefs||{}).val||null,mem:(S.prefs||{}).mem||null,leads:(S.prefs||{}).leads||null,orig:(S.prefs||{}).orig||null,premios:(S.prefs||{}).premios||null,lib:(S.prefs||{}).lib||null,leadsIdeali:(S.prefs||{}).leadsIdeali||null,dupIgn:(S.prefs||{}).dupIgn||null,tut:(S.prefs||{}).tut||null,tutOff:(S.prefs||{}).tutOff||null,tutSim:(S.prefs||{}).tutSim||null,semMod:(S.prefs||{}).semMod||null,som:(S.prefs||{}).som||null,dicas:(S.prefs||{}).dicas||null,bvEnv:(S.prefs||{}).bvEnv||null,dashFull:(S.prefs||{}).dashFull||null,labNome:(S.prefs||{}).labNome||null,cidadeGeo:p.cidadeGeo||null}};}
 function tiraFoto(){SNAP={perfil:JSON.stringify(perfilRow()),logo:(S.perfil&&S.perfil.logo)||''};ORDEM.forEach(function(k){var m={};S[k].forEach(function(x){m[x.id]=JSON.stringify(MAP[k].to(x));});SNAP[k]=m;});}
 function agendaSync(){if(!S.sessao)return;clearTimeout(syncTimer);marcaSync('salvando');syncTimer=setTimeout(function(){syncFila=syncFila.then(sincroniza);},350);}
 function marcaSync(st){ui.sync=st;var el=document.getElementById('syncSt');if(el){el.textContent=st==='salvando'?'Salvando…':st==='erro'?'Erro ao salvar':'Salvo';el.className='sync '+st;}}
@@ -1900,7 +1900,7 @@ async function carregar2(){
     var novo=estadoVazio();novo.sessao=S.sessao;
     var p=rp.data||{},pref=p.preferencias||{};
     novo.perfil={logo:p.logo||'',nome:p.nome||'',telefone:p.telefone||'',tipoChave:p.tipo_chave_pix||'email',chave:p.chave_pix||'',recebedor:p.nome_recebedor||'',cidade:p.cidade||'',uf:p.uf||(pref.cidadeGeo&&pref.cidadeGeo.uf)||'',cidadeGeo:pref.cidadeGeo||null};
-    novo.prefs={anim:pref.anim||'on',tab:pref.tab||{},msgs:pref.msgs||{},metas:pref.metas||null,onb:pref.onb||null,tema:pref.tema||null,modo:pref.modo||null,secAuto:pref.secAuto===false?false:null,boas:pref.boas||null,equipe:pref.equipe||null,passeio:pref.passeio||null,deco:pref.deco||null,fraseEnv:pref.fraseEnv||null,val:pref.val||null,mem:pref.mem||null,leads:pref.leads||null,orig:pref.orig||null,premios:pref.premios||null,lib:pref.lib||null,leadsIdeali:pref.leadsIdeali||null,dupIgn:pref.dupIgn||null,tut:pref.tut||null,tutOff:pref.tutOff||null,tutSim:pref.tutSim||null,semMod:pref.semMod||null,som:pref.som||null,dicas:pref.dicas||null,bvEnv:pref.bvEnv||null,dashFull:pref.dashFull||null};
+    novo.prefs={anim:pref.anim||'on',tab:pref.tab||{},msgs:pref.msgs||{},metas:pref.metas||null,onb:pref.onb||null,tema:pref.tema||null,modo:pref.modo||null,secAuto:pref.secAuto===false?false:null,boas:pref.boas||null,equipe:pref.equipe||null,passeio:pref.passeio||null,deco:pref.deco||null,fraseEnv:pref.fraseEnv||null,val:pref.val||null,mem:pref.mem||null,leads:pref.leads||null,orig:pref.orig||null,premios:pref.premios||null,lib:pref.lib||null,leadsIdeali:pref.leadsIdeali||null,dupIgn:pref.dupIgn||null,tut:pref.tut||null,tutOff:pref.tutOff||null,tutSim:pref.tutSim||null,semMod:pref.semMod||null,som:pref.som||null,dicas:pref.dicas||null,bvEnv:pref.bvEnv||null,dashFull:pref.dashFull||null,labNome:pref.labNome||null};
     var a=ra.data||{};
     novo.assinatura={plano:a.plano||'basico',status:a.status||'teste',testeAte:dia(a.teste_ate),venceEm:dia(a.vence_em),limite:+a.limite_bytes||5*GB,usadoServidor:+a.bytes_usados||0};
     ORDEM.forEach(function(k,i){novo[k]=dados[i].map(MAP[k].from);});
@@ -4040,7 +4040,7 @@ function relDados(tipo){var t=today(),mes=monthOf(t),P=alive(S.pedidos),mn=MESES
       {t:'Sinais que o Klose encontrou',textos:sig.slice(0,10).map(function(x){return x.tit+(x.txt?': '+x.txt:'');}).concat(sig.length?[]:['Nenhuma mudança importante nos clientes nos últimos 90 dias.'])}]};}
 async function geraRelGeral(tipo){var R=relDados(tipo);await carregaJsPDF();var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,H=297,M=14,y=16,t=today();pdfLogo(doc,W-M,6,40,16,'r');
   doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(30,30,30);doc.text(pdfTxt(R.tit),M,y);y+=6;
-  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(100,100,100);doc.text(pdfTxt((S.perfil.nome||'Cadista')+' · gerado em '+dmy(t)),M,y);y+=7;
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(100,100,100);doc.text(pdfTxt(quemPdf()+' · gerado em '+dmy(t)),M,y);y+=7;
   var w=(W-2*M-3*(R.kpis.length-1))/R.kpis.length;R.kpis.forEach(function(k,i){var x=M+i*(w+3);doc.setFillColor(244,242,255);doc.roundedRect(x,y,w,18,2,2,'F');
     doc.setFontSize(7.5);doc.setTextColor(110,100,150);doc.text(pdfTxt(k[0]),x+3,y+5.5);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(30,30,30);doc.text(pdfTxt(k[1]),x+3,y+12);doc.setFont('helvetica','normal');
     if(k[2]){doc.setFontSize(6.8);doc.setTextColor(120,120,120);doc.text(doc.splitTextToSize(pdfTxt(k[2]),w-5)[0],x+3,y+16);}});y+=25;
@@ -6115,9 +6115,10 @@ function rConfig(){
     '<form class="card stack cfg-perfil" data-form="perfil">'+suporteHtml()+premiosHtml()+'<h2>Seu perfil</h2><div class="g2">'+
       '<label class="fld"><span>Nome</span><input id="cf-nome" class="nome-p" name="nome" value="'+esc(p.nome)+'" '+dis+'></label>'+
       campoTel('cf',p.telefone,dis)+'</div>'+
-      '<h2 style="margin-top:6px">Seu logo</h2><p class="small muted">Aparece no extrato, na cobrança e nos relatórios em PDF que você manda para os clientes.</p>'+
+      '<h2 style="margin-top:6px">Seu logo</h2><p class="small muted">Aparece no extrato, no fechamento e nos relatórios em PDF que você manda para os clientes.</p>'+
       '<div class="row wrap logo-cfg" style="gap:12px;align-items:center"><div class="logo-prev">'+(p.logo?'<img src="'+p.logo+'" alt="Seu logo">':'<span class="small muted">Sem logo</span>')+'</div>'+
       '<label class="btn sm'+(p.logo?'':pisca('logo'))+'" style="cursor:pointer">'+(p.logo?'Trocar logo':'Enviar logo')+'<input type="file" id="cf-logo" accept="image/png,image/jpeg,image/webp" hidden '+dis+'></label>'+(p.logo?'<button type="button" class="btn sm" data-a="logoTira" '+dis+'>Remover</button>':'')+'</div>'+
+      '<label class="fld"><span>Nome do seu laboratório / empresa <i class="muted" style="font-style:normal;font-weight:400">(opcional)</i></span><input id="cf-lab" name="labNome" maxlength="60" placeholder="Ex.: Ideali Lab" value="'+esc((S.prefs||{}).labNome||'')+'" '+dis+'><small>Sai no topo dos PDFs, junto do seu nome.</small></label>'+
       '<h2 style="margin-top:6px">Chave Pix</h2><p class="small muted">Usada para gerar o QR Code de cobrança. O dinheiro cai direto na sua conta.</p><div class="g2">'+
       '<label class="fld"><span>Tipo de chave</span><select id="cf-tipo" name="tipoChave" '+dis+'>'+[['cpf','CPF'],['cnpj','CNPJ'],['email','E-mail'],['telefone','Celular'],['aleatoria','Chave aleatória']].map(function(o){return '<option value="'+o[0]+'" '+(p.tipoChave===o[0]?'selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>'+
       '<label class="fld"><span>Chave</span><input id="cf-chave" name="chave" value="'+esc(p.chave)+'" '+dis+'></label>'+
@@ -6816,7 +6817,7 @@ async function geraPdfCobranca(cid,soGerar){
   var c=cliente(cid),ps=cobPeds(cid),tot=somaAb(ps);if(!ps.length){toast('Marque pelo menos um pedido.');return;}
   await carregaJsPDF();var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=16,y=0;
   var roxo=[91,69,224],cinza=[98,94,117],tinta=[27,24,48];
-  var quem=pdfTxt(S.perfil.nome||'Cadista'),hoje=dmy(today());
+  var quem=pdfTxt(quemPdf()),hoje=dmy(today());
   doc.setFillColor.apply(doc,roxo);doc.rect(0,0,W,34,'F');
   var lx=pdfLogo(doc,M,5,46,24),tx0=M+(lx?lx+5:0);
   doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Fechamento',tx0,16);
@@ -6913,7 +6914,7 @@ async function geraPdfExtrato(cid,soGerar){
   var c=cliente(cid),P=extPer(),X=extrato(cid,P.de,P.ate);
   await carregaJsPDF();var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=14,y=0;
   var roxo=[91,69,224],cinza=[98,94,117],tinta=[27,24,48],verm=[200,60,52],verde=[20,133,90];
-  var quem=pdfTxt(S.perfil.nome||'Cadista');
+  var quem=pdfTxt(quemPdf());
   doc.setFillColor.apply(doc,roxo);doc.rect(0,0,W,30,'F');
   var lx=pdfLogo(doc,M,4,46,22),tx0=M+(lx?lx+5:0);
   doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(19);doc.text('Extrato',tx0,14);
@@ -6982,6 +6983,8 @@ async function enviaCobranca(cid){var c=cliente(cid);if(!cobPeds(cid).length){to
   var tel=c&&c.telefone?c.telefone:'';window.open(waLink(txt,tel),'_blank','noopener');
   toast(soDig(tel).length>=10?'Mensagem com Pix aberta no WhatsApp. O PDF foi baixado: arraste para a conversa.':'Cliente sem WhatsApp cadastrado: escolha a conversa. O PDF foi baixado: arraste para a conversa.',7000);}
 /* Logo do cadista nos PDFs: desenha dentro de uma caixa branca, mantendo a proporção. Devolve a largura usada (0 se não tem logo). */
+/* nome que sai nos PDFs: "Laboratório X · Fulano" (ou só o nome da pessoa) */
+function quemPdf(){var l=String((S.prefs||{}).labNome||'').trim(),n=S.perfil.nome||'';return l?(n&&n!==l?l+' · '+n:l):(n||'Cadista');}
 function pdfLogo(doc,x,y,maxW,maxH,dir){var L=S.perfil&&S.perfil.logo;if(!L)return 0;try{var pr=doc.getImageProperties(L),r=pr.width/pr.height,h=maxH-3,w=h*r;if(w>maxW-3){w=maxW-3;h=w/r;}
   var bw=w+3,bh=h+3,bx=dir==='r'?x-bw:x;doc.setFillColor(255,255,255);doc.roundedRect(bx,y,bw,bh,2,2,'F');doc.addImage(L,/png/i.test(L.slice(0,30))?'PNG':'JPEG',bx+1.5,y+1.5,w,h);return bw;}catch(e){return 0;}}
 async function salvaPdf(doc,nomeArq,titulo,texto){var blob=doc.output('blob'),file=null;try{file=new File([blob],nomeArq,{type:'application/pdf'});}catch(e){}
@@ -7011,7 +7014,7 @@ async function geraRelProd(cid,comValor){
   ps.sort(function(a,b){return (ordem.indexOf(a.status)-ordem.indexOf(b.status))||((a.prazo||'9')<(b.prazo||'9')?-1:1);});
   // título
   pdfLogo(doc,W-M,5,44,18,'r');doc.setTextColor.apply(doc,tinta);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(pdfTxt('Relatório de produção · '+(c?c.nome:'')),M,15);
-  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90,90,90);doc.text(pdfTxt((S.perfil.nome||'Cadista')+(S.perfil.telefone?' · '+S.perfil.telefone:'')+' · atualizado em '+dmy(today())),M,21);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90,90,90);doc.text(pdfTxt(quemPdf()+(S.perfil.telefone?' · '+S.perfil.telefone:'')+' · atualizado em '+dmy(today())),M,21);
   // legenda com contagem
   var lx=M;doc.setFontSize(8.5);ordem.forEach(function(k){var n=ps.filter(function(p){return p.status===k;}).length,t=COR[k].n+': '+n,w=doc.getTextWidth(t)+6;
     doc.setFillColor.apply(doc,COR[k].f);doc.rect(lx,25,w,6,'F');doc.setTextColor.apply(doc,COR[k].t);doc.text(t,lx+3,29.2);lx+=w+3;});
@@ -8384,7 +8387,7 @@ var F={
     var cat=fd.get('cat');S.arquivos.push({id:uid(),pedidoId:f.dataset.id,origem:'link',cat:['scan','html','fres'].indexOf(cat)>=0?cat:null,nome:host,url:u,criado:today()});save();renderSheet();render();toast('Link salvo no pedido.');
   },
   perfil:function(fd){
-    if(!guard())return;['nome','telefone','tipoChave','chave','recebedor','cidade','uf'].forEach(function(k){S.perfil[k]=(fd.get(k)||'').trim();});S.perfil.nome=nomeProprio(S.perfil.nome);
+    if(!guard())return;['nome','telefone','tipoChave','chave','recebedor','cidade','uf'].forEach(function(k){S.perfil[k]=(fd.get(k)||'').trim();});S.perfil.nome=nomeProprio(S.perfil.nome);S.prefs=S.prefs||{};S.prefs.labNome=String(fd.get('labNome')||'').trim().slice(0,60)||null;
     if(S.perfil.cidadeGeo&&S.perfil.cidadeGeo.nome!==S.perfil.cidade)S.perfil.cidadeGeo=null;ui.clima=null;ui.climaErr=null;
     var c=S.perfil.chave,t=S.perfil.tipoChave,d=c.replace(/\D/g,'');
     var ok=!c||(t==='cpf'&&d.length===11)||(t==='cnpj'&&d.length===14)||(t==='email'&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c))||(t==='telefone'&&(d.length>=10&&d.length<=13))||(t==='aleatoria'&&c.length>=32);
