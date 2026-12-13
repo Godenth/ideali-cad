@@ -648,6 +648,7 @@ body.na-conversa .rd-fab:not(.on){display:none}
 .pac-lgpd{margin-top:6px;padding:8px 10px;border-radius:10px;font-size:.84rem;background:color-mix(in srgb,var(--urgent) 12%,transparent);color:var(--ink);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pd-odo .odonto-box{padding:8px}
 .pd-drs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 8px}.pd-drs:empty{display:none}
+.wa-tudo{width:100%;margin-top:10px;justify-content:center}
 .ar-box{display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}.ar-svg{width:100%;max-width:470px;margin:0 auto;display:block;touch-action:manipulation}
 .ar-t{cursor:pointer}.ar-hit{fill:transparent;stroke:none}.ar-t:hover .ar-hit{fill:color-mix(in srgb,var(--accent) 12%,transparent)}.ar-t.ed .ar-hit{fill:color-mix(in srgb,var(--accent) 18%,transparent);stroke:var(--accent);stroke-width:2.5}
 .ar-t.falta .ar-hit{stroke:var(--warn);stroke-width:2.5;stroke-dasharray:5 4}.ar-num{font:600 12px var(--f-mono,monospace);fill:var(--muted);text-anchor:middle;cursor:pointer}.ar-num.on{fill:var(--accent);font-weight:800}
@@ -7098,22 +7099,23 @@ function slotsPedido(p,w){var arqs=alive(S.arquivos).filter(function(a){return a
         '<button class="icon-btn" data-a="delArq" data-id="'+a.id+'" aria-label="Excluir" title="Excluir" '+(w?'':'disabled')+'>🗑</button></div>';}).join('')+
       ((sl[0]==='html'||sl[0]==='fres')&&p.clienteId&&L.length?(function(){var c=cliente(p.clienteId);waPreaquece(c,p.id);
         var com=podeCompartilharArq()&&L.some(function(a){return a.origem!=='link';});
-        return '<button class="btn wa-bt2" data-a="waDireto" data-id="'+p.id+'" data-tipo="'+sl[0]+'">📲 Enviar '+(com?(sl[0]==='html'?'o HTML':'o STL')+' no WhatsApp':(sl[0]==='html'?'para aprovação':'o STL'))+' · '+esc(c?nomeCurtoCli(c):'cliente')+'</button><button class="linkbtn small" data-a="waArq" data-id="'+p.id+'" data-tipo="'+sl[0]+'">editar a mensagem antes</button>';})():'')+(canFile()?'<label class="btn sm up">+ Enviar<input type="file" multiple accept="'+sl[3]+'" class="slot-up" data-slot="'+sl[0]+'" data-id="'+p.id+'" '+(w?'':'disabled')+'></label>':'')+'</div>';}).join('')+'</div>';}
+        return '<button class="btn wa-bt2" data-a="waDireto" data-id="'+p.id+'" data-tipo="'+sl[0]+'">📲 Enviar '+(com?(sl[0]==='html'?'o HTML':'o STL')+' no WhatsApp':(sl[0]==='html'?'para aprovação':'o STL'))+' · '+esc(c?nomeCurtoCli(c):'cliente')+'</button><button class="linkbtn small" data-a="waArq" data-id="'+p.id+'" data-tipo="'+sl[0]+'">editar a mensagem antes</button>';})():'')+(canFile()?'<label class="btn sm up">+ Enviar<input type="file" multiple accept="'+sl[3]+'" class="slot-up" data-slot="'+sl[0]+'" data-id="'+p.id+'" '+(w?'':'disabled')+'></label>':'')+'</div>';}).join('')+'</div>'+(function(){var c=p.clienteId&&cliente(p.clienteId);if(!c)return '';var tem=function(t){return arqs.some(function(a){return catArq(a)===t;});};if(!tem('html')||!tem('fres'))return '';
+    return '<button class="btn wa-bt2 wa-tudo" data-a="waDireto" data-id="'+p.id+'" data-tipo="tudo">📲 Enviar HTML + STL com os dados do pedido · '+esc(nomeCurtoCli(c))+'</button>';})();}
 /* Mandar o HTML (aprovação) ou o STL de fresagem (finalizado) para o cliente pelo WhatsApp:
    abre a conversa no número dele com a frase pronta e o link de acompanhamento já no caso */
 function nomeSaud(c){if(!c)return '';return (c.titulo==='Dr.'||c.titulo==='Dra.')?nomeCurtoCli(c):/^(lab|laborat)/i.test(String(c.nome||''))?String(c.nome).trim():nomeContato(c);}
 /* Envio direto: o link do cliente fica pronto antes do clique, para o WhatsApp abrir na hora (sem bloqueio de janela) */
 function waPreaquece(c,pid){if(!c||!sb)return;ui.links=ui.links||{};ui.linkBusy=ui.linkBusy||{};
-  ['html','fres'].forEach(function(tp){waArqsPrepara(pid,tp);});
+  ['html','fres','tudo'].forEach(function(tp){waArqsPrepara(pid,tp);});
   if((ui.links[c.id]&&ui.links[c.id].token)||ui.linkBusy[c.id])return;ui.linkBusy[c.id]=1;
   setTimeout(function(){waLinkCaso(c,pid).then(function(){ui.linkBusy[c.id]=0;},function(){ui.linkBusy[c.id]=0;});},0);}
 /* Baixa antes os arquivos (HTML/STL) do pedido para o botão mandar o ARQUIVO no WhatsApp na hora do toque */
 function podeCompartilharArq(){try{return /Android|iPhone|iPad/i.test(navigator.userAgent)&&!!(navigator.canShare&&window.File&&navigator.canShare({files:[new File(['x'],'t.txt',{type:'text/plain'})]}));}catch(e){return false;}}
 function waArqsPrepara(pid,tipo){if(!podeCompartilharArq())return;ui.waArqs=ui.waArqs||{};var k=pid+'|'+tipo;if(ui.waArqs[k])return;
-  var L=alive(S.arquivos).filter(function(x){return x.pedidoId===pid&&x.origem!=='link'&&catArq(x)===tipo;});if(!L.length)return;ui.waArqs[k]={st:'baixando'};
+  var L=alive(S.arquivos).filter(function(x){return x.pedidoId===pid&&x.origem!=='link'&&arqDoTipo(x,tipo);});if(!L.length)return;ui.waArqs[k]={st:'baixando'};
   Promise.all(L.map(function(a){return waArqFileDe(a);})).then(function(fs){var tudo=[].concat.apply([],fs);ui.waArqs[k]={st:'ok',files:tudo};},function(){ui.waArqs[k]={st:'erro'};});}
 /* No computador o link do WhatsApp não leva arquivo: baixa o(s) arquivo(s) do caso para arrastar na conversa. */
-function waBaixaArqs(pid,tipo){if(/Android|iPhone|iPad/i.test(navigator.userAgent))return false;var L=alive(S.arquivos).filter(function(x){return x.pedidoId===pid&&x.origem!=='link'&&catArq(x)===tipo;});if(!L.length)return false;
+function waBaixaArqs(pid,tipo){if(/Android|iPhone|iPad/i.test(navigator.userAgent))return false;var L=alive(S.arquivos).filter(function(x){return x.pedidoId===pid&&x.origem!=='link'&&arqDoTipo(x,tipo);});if(!L.length)return false;
   L.forEach(function(a,i){setTimeout(function(){
     if(blobs.has(a.id)){var u=URL.createObjectURL(blobs.get(a.id)),l=document.createElement('a');l.href=u;l.download=a.nome;document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u);},30000);return;}
     fnArq('baixar',{arquivo_id:a.id,salvar:true}).then(function(r){var f=document.createElement('iframe');f.style.display='none';f.src=r.url;document.body.appendChild(f);setTimeout(function(){f.remove();},60000);})
@@ -7121,9 +7123,14 @@ function waBaixaArqs(pid,tipo){if(/Android|iPhone|iPad/i.test(navigator.userAgen
 function waArqFileDe(a){return vzBlob(a.id).then(function(bl){return bl.slice(0,2).text().then(function(h){if(h!=='PK'||!window.JSZip)return [new File([bl],a.nome)];
   return JSZip.loadAsync(bl).then(function(z){var ns=Object.keys(z.files).filter(function(n){return !z.files[n].dir;});if(!ns.length||ns.length>10)return [new File([bl],a.nome,{type:'application/zip'})];
     return Promise.all(ns.map(function(n){return z.files[n].async('blob').then(function(b){return new File([b],n.split('/').pop(),{type:/\.html?$/i.test(n)?'text/html':'application/octet-stream'});});}));});});});}
+function arqDoTipo(a,tipo){var c=catArq(a);return tipo==='tudo'?(c==='html'||c==='fres'):c===tipo;}
 function waMoverPara(p,tipo){return tipo==='html'?(p.status==='entrada'||p.status==='pendente'?'aprovacao':''):(p.status!=='finalizado'&&p.status!=='arquivado'?'finalizado':'');}
 function waArqTexto(p,tipo,link){var c=cliente(p.clienteId),n=nomeSaud(c),tp=tipoPed(p),eu=(S.perfil.nome||'').trim()||'seu cadista',caso=(p.paciente?p.paciente+' ':'')+'#'+p.num+(tp?' ('+tp.nome+')':'');
   var oi=saudTxt()+(n?', '+n:'')+'!';
+  if(tipo==='tudo'){var its=itensDe(p),gr={};its.forEach(function(i){var tt=byId(S.tipos,i.t),t=(tt&&tt.nome)||(tp?tp.nome:'Trabalho');(gr[t]=gr[t]||[]).push(i.d);});
+    var lin=['Pedido #'+p.num+(p.paciente?' · Paciente: '+p.paciente:'')];if(p.dentista)lin.push('Dentista: '+p.dentista);
+    Object.keys(gr).forEach(function(t){lin.push(t+': '+gr[t].join(', '));});if(p.material)lin.push('Material: '+p.material);if(p.cor)lin.push('Cor: '+p.cor);if(p.fresadora)lin.push('Fresadora: '+p.fresadora);if(p.obs)lin.push('Obs.: '+p.obs);
+    return oi+' Seguem os arquivos do caso (HTML e STL):\n\n'+lin.join('\n')+(link?'\n\nVer em 3D e baixar: '+link:'')+'\n\n— '+eu;}
   return tipo==='html'?oi+' O projeto do caso '+caso+' está pronto para sua aprovação.\nDá para ver em 3D por aqui: '+link+'\nSe estiver tudo certo, me dá o ok que eu finalizo. — '+eu
     :oi+' Caso '+caso+' finalizado.\nO STL para fresagem está aqui: '+link+'\nQualquer coisa, é só chamar! — '+eu;}
 function fWaArq(pid,tipo,link){var p=byId(S.pedidos,pid);if(!p)return head('Pedido não encontrado');var c=cliente(p.clienteId),tel=c&&soDig(c.telefone);
@@ -7141,7 +7148,7 @@ async function waLinkCaso(c,pid){if(!sb)throw new Error('sem conexão');ui.links
   if(!(k&&k.token)){var r=await sb.from('links_cliente').select('token,criado_em,ultimo_acesso').eq('cliente_id',c.id).is('revogado_em',null).maybeSingle();k=r&&r.data;
     if(!k){var g=await sb.rpc('criar_link_cliente',{cid:c.id});if(g.error)throw g.error;k={token:g.data,criado_em:new Date().toISOString(),ultimo_acesso:null};}ui.links[c.id]=k;}
   return urlLink(k.token)+'&p='+pid;}
-function waArqFile(pid,tipo){var a=alive(S.arquivos).filter(function(x){return x.pedidoId===pid&&x.origem!=='link'&&catArq(x)===tipo;}).pop();if(!a)return Promise.reject(new Error('arquivo não encontrado'));
+function waArqFile(pid,tipo){var a=alive(S.arquivos).filter(function(x){return x.pedidoId===pid&&x.origem!=='link'&&arqDoTipo(x,tipo);}).pop();if(!a)return Promise.reject(new Error('arquivo não encontrado'));
   return vzBlob(a.id).then(function(bl){return bl.slice(0,2).text().then(function(h){if(h!=='PK'||!window.JSZip)return new File([bl],a.nome);
     return JSZip.loadAsync(bl).then(function(z){var fs=Object.keys(z.files).filter(function(n){return !z.files[n].dir;});if(fs.length!==1)return new File([bl],a.nome);
       return z.files[fs[0]].async('blob').then(function(b){return new File([b],fs[0].split('/').pop(),{type:/\.html?$/i.test(fs[0])?'text/html':'application/octet-stream'});});});});});}
