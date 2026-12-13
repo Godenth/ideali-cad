@@ -1829,10 +1829,10 @@ var MAP={
   pedidos:{t:'pedidos',
     to:function(x){var p=x.pendencia||{};return {numero:x.num,cliente_id:x.clienteId,paciente:x.paciente,elementos:x.elementos||[],tipo_trabalho_id:nn(x.tipoId),cor:nn(x.cor),observacoes:nn(x.obs),
       valor:+x.valor||0,urgente:!!x.urgente,status:x.status,pendencia_motivos:p.motivos||[],pendencia_obs:nn(p.obs),pendencia_desde:x.pendencia?nn(p.desde):null,aprovacao_desde:nn(x.aprovDesde),
-      ajustes:x.ajustes||0,ajustes_motivos:(x.ajMotivos||[]).slice(-60),recebido_em:x.recebido,prazo:nn(x.prazo),enviado_em:nn(x.entregue),pago_em:nn(x.pago),pagamento_id:nn(x.pagamentoId),implante_marca:nn(x.impMarca),implante_tipo:nn(x.impTipo),scanbody_img:nn(x.sbImg),itens:x.itens||[],extras:x.extras||[],material:nn(x.material),fresadora:nn(x.fresadora),cancelado_em:ts(x.cancelado),cancelado_motivo:nn(x.cancMotivo),pausado_em:ts(x.pausado),deleted_at:ts(x.deleted)};},
+      ajustes:x.ajustes||0,ajustes_motivos:(x.ajMotivos||[]).slice(-60),recebido_em:x.recebido,prazo:nn(x.prazo),enviado_em:nn(x.entregue),pago_em:nn(x.pago),pagamento_id:nn(x.pagamentoId),implante_marca:nn(x.impMarca),implante_tipo:nn(x.impTipo),scanbody_img:nn(x.sbImg),itens:x.itens||[],extras:x.extras||[],material:nn(x.material),fresadora:nn(x.fresadora),dentista:nn(x.dentista),cancelado_em:ts(x.cancelado),cancelado_motivo:nn(x.cancMotivo),pausado_em:ts(x.pausado),deleted_at:ts(x.deleted)};},
     from:function(r){return {id:r.id,num:r.numero,clienteId:r.cliente_id,paciente:nomeProprio(r.paciente),elementos:r.elementos||[],tipoId:r.tipo_trabalho_id,cor:r.cor||'',obs:r.observacoes||'',
       valor:+r.valor,urgente:r.urgente,status:r.status,pendencia:r.status==='pendente'?{motivos:r.pendencia_motivos||[],obs:r.pendencia_obs||'',desde:dia(r.pendencia_desde)}:null,
-      aprovDesde:dia(r.aprovacao_desde),ajustes:r.ajustes,ajMotivos:r.ajustes_motivos||[],recebido:dia(r.recebido_em),prazo:dia(r.prazo),entregue:dia(r.enviado_em),pago:dia(r.pago_em),pagamentoId:r.pagamento_id,impMarca:r.implante_marca||'',sbImg:r.scanbody_img||'',impTipo:r.implante_tipo||'',itens:r.itens||[],extras:r.extras||[],material:r.material||'',fresadora:r.fresadora||'',cancelado:dia(r.cancelado_em),cancMotivo:r.cancelado_motivo||'',pausado:dia(r.pausado_em),deleted:dia(r.deleted_at)};}},
+      aprovDesde:dia(r.aprovacao_desde),ajustes:r.ajustes,ajMotivos:r.ajustes_motivos||[],recebido:dia(r.recebido_em),prazo:dia(r.prazo),entregue:dia(r.enviado_em),pago:dia(r.pago_em),pagamentoId:r.pagamento_id,impMarca:r.implante_marca||'',sbImg:r.scanbody_img||'',impTipo:r.implante_tipo||'',itens:r.itens||[],extras:r.extras||[],material:r.material||'',fresadora:r.fresadora||'',dentista:r.dentista||'',cancelado:dia(r.cancelado_em),cancMotivo:r.cancelado_motivo||'',pausado:dia(r.pausado_em),deleted:dia(r.deleted_at)};}},
   arquivos:{t:'arquivos',
     to:function(x){return x.origem==='link'?{pedido_id:x.pedidoId,origem:'link',nome:x.nome,url_externa:x.url,categoria:x.cat||null,deleted_at:ts(x.deleted)}:{deleted_at:ts(x.deleted)};},
     from:function(r){return {id:r.id,pedidoId:r.pedido_id,origem:r.origem,cat:r.categoria||null,nome:r.nome,url:r.url_externa,tamOrig:+r.tamanho_original||0,tamZip:+r.tamanho_zip||0,criado:dia(r.criado_em),cont:r.conteudo||null,removido:dia(r.removido_em),deleted:dia(r.deleted_at)};}}
@@ -4661,7 +4661,7 @@ function kcard(p){
   return '<div class="kcard '+(p.urgente?'u':'')+'" data-a="verPedido" data-id="'+p.id+'" role="button" tabindex="0" draggable="'+(w?'true':'false')+'">'+
     '<div class="r"><span class="mono small muted">#'+p.num+'</span><span class="row" style="gap:4px">'+(p.pausado?'<span class="tag w">⏸ Pausado</span>':'')+(p.urgente?'<span class="tag u">Urgente</span>':'')+(p.pago?'<span class="tag ok">Pago</span>':'')+'</span></div>'+
     '<div class="kc-who">'+iconeTrab(p)+'<div class="kc-nm"><span class="pac" title="Paciente">'+ICO_PAC+esc(p.paciente)+'</span>'+
-    '<span class="who cli" title="Cliente">'+ICO_CLI+esc(c?c.nome:'(cliente excluído)')+'</span></div></div>'+
+    '<span class="who cli" title="Cliente">'+ICO_CLI+esc(c?c.nome:'(cliente excluído)')+(p.dentista?' · '+esc(p.dentista):'')+'</span></div></div>'+
     '<span class="trab">'+esc(t?t.nome:'—')+'</span>'+
     '<div class="r small"><span class="mono">'+elTxt(p.elementos)+'</span><span class="mono val">'+brl(p.valor)+'</span></div>'+
     '<div class="r small"><span class="'+(late?'late':'muted')+'">prazo '+(p.prazo?dm(p.prazo):'—')+'</span>'+(nf?'<span class="muted">📎 '+nf+'</span>':'')+'</div>'+
@@ -6332,7 +6332,7 @@ function ppAbrePedido(r){ui.ppImp=null;closeSheet();ui.pdRede=false;ui.pdInit=fa
   openSheet(fPedido,null,r.cli?r.cli.id:null);ui.sheet.after=depoisFormPedido;depoisFormPedido();}
 function ppResumo(r){var ok=[],falta=[];
   (r.cli?ok.push('cliente '+r.cli.nome):falta.push('cliente'));(r.deTexto&&r.dentes.length?0:r.dentes.length?ok.push('dentes '+r.dentes.join(', ')):falta.push('dentes'));
-  (r.tipo?ok.push(r.tipo.nome):falta.push('tipo de trabalho'));(r.pac?ok.push('paciente '+r.pac):falta.push('paciente'));
+  (r.tipo?ok.push(r.tipo.nome):falta.push('tipo de trabalho'));(r.pac?ok.push('paciente '+r.pac):falta.push('paciente'));if(r.dr)ok.push('dentista '+r.dr);
   if(r.prazo)ok.push('prazo '+dmy(r.prazo));if(r.cor)ok.push('cor '+r.cor);if(r.mat)ok.push(r.mat);if(r.marca)ok.push(r.marca+(r.con?' '+r.con:''));if(r.urg)ok.push('urgente');
   return {ok:ok,falta:falta};}
 function fPrintPed(){var I=ui.ppImp||{};
@@ -6379,6 +6379,7 @@ function fPedido(id,preCli){
     '<div class="pdf"><div class="pdf-b1">'+
     '<label class="fld"><span>Cliente</span><select id="pd-cli" name="clienteId" required><option value="">Escolha…</option>'+(function(){var ld=p?[]:leadsDe().filter(function(l){return l.st==='seq'||l.st==='resp';}).sort(function(a,b){return String(a.nome).localeCompare(String(b.nome));}),op=function(c){return '<option value="'+c.id+'" '+(c.id===cid?'selected':'')+'>'+esc(c.nome)+'</option>';};
       return ld.length?'<optgroup label="Clientes">'+cs.map(op).join('')+'</optgroup><optgroup label="Leads (viram clientes ao salvar)">'+ld.map(function(l){var v='lead:'+l.id;return '<option value="'+v+'" '+(v===cid?'selected':'')+'>🌱 '+esc(l.nome||telFmt(l.tel))+(l.cidade?' · '+esc(l.cidade):'')+'</option>';}).join('')+'</optgroup>':cs.map(op).join('');})()+'</select>'+(cs.length?'':'<small>Cadastre um cliente primeiro ou escolha um lead.</small>')+'</label>'+
+    '<label class="fld"><span>Dentista <i class="muted" style="font-style:normal;font-weight:400">(opcional)</i></span><input id="pd-dr" name="dentista" maxlength="80" placeholder="Dr. / Dra. que mandou o caso" value="'+esc(p?(p.dentista||''):(pre.dr||''))+'"></label>'+
     '<label class="fld"><span>Paciente</span><input id="pd-pac" class="nome-p" name="paciente" required maxlength="80" placeholder="Nome do paciente" value="'+esc(p?p.paciente:(pre.pac||''))+'"></label>'+'<div id="pac-hist" data-ed="'+(p?p.id:'')+'"></div>'+
     '</div><div class="pdf-a">'+
     '<div class="fld"><span>Elementos <b id="pd-qtd" class="mono"></b></span><div id="pd-odo" class="pd-odo"></div><small>Toque no dente e escolha o trabalho. Para unir dentes vizinhos (fixo / ponte), toque na bolinha entre eles.</small></div>'+
@@ -6626,7 +6627,7 @@ function fPedidoDet(id){
     '<div class="row wrap"><span class="tag a">'+stLabel(p.status)+'</span>'+(p.pago?'<span class="tag ok">Pago</span>':!aberto(p)?'<span class="tag w">A receber</span>':'')+(p.urgente?'<span class="tag u">Urgente</span>':'')+((p.status==='finalizado'||p.status==='arquivado')&&!EM_DEMO?(pedComprovado(p)?'<span class="tag ok" title="Pedido finalizado">🏆 Conta para a meta</span>':'<span class="tag w" title="Para contar na meta oficial, guarde o STL e o HTML no sistema">Falta '+pedFaltaComprovar(p).join(' e ')+' para contar na meta</span>'):'')+'</div>'+
     '<div class="pdet"><div class="pdet-a">'+
     '<div class="pd-quem">'+
-      '<div class="pq pac"><span class="pq-l">'+ICO_PAC+' Paciente</span><b>'+esc(p.paciente)+'</b><button class="btn sm pq-cp" data-a="copiaTxt" data-v="'+esc(p.paciente)+'" aria-label="Copiar nome do paciente">Copiar</button></div>'+
+      '<div class="pq pac"><span class="pq-l">'+ICO_PAC+' Paciente</span><b>'+esc(p.paciente)+'</b><button class="btn sm pq-cp" data-a="copiaTxt" data-v="'+esc(p.paciente)+'" aria-label="Copiar nome do paciente">Copiar</button></div>'+(p.dentista?'<div class="pq"><span class="pq-l">🩺 Dentista</span><b>'+esc(p.dentista)+'</b></div>':'')+
       '<div class="pq cli"><span class="pq-l">'+ICO_CLI+' Cliente</span><b>'+esc(c?c.nome:'(cliente excluído)')+'</b>'+(c?'<button class="btn sm pq-cp" data-a="copiaTxt" data-v="'+esc(c.nome)+'" aria-label="Copiar nome do cliente">Copiar</button>':'')+'</div>'+pacHistDet(p)+
       '<div class="pq trab"><span class="pq-l">Trabalho</span><b>'+esc(t?t.nome:'—')+'</b></div>'+
     '</div>'+
@@ -8112,6 +8113,11 @@ function anaPacSolto(raw,cli){var cw={};if(cli)ppNorm([cli.nome,cli.pnome,cli.cl
 function anaCopTipo(imp,pon){var cops=tiposAtivos().filter(function(t){return ehCoping(t.id);});if(!cops.length)return null;
   if(pon){var p=cops.filter(function(x){return ehPontico(x.id);})[0];if(p)return p;}
   return cops.filter(function(x){return !ehPontico(x.id)&&imp===/implante/i.test(x.nome);})[0]||cops.filter(function(x){return !ehPontico(x.id);})[0]||cops[0];}
+/* "Dra Lorena", "Dr. Paulo Souza": guarda o dentista (se não for o próprio nome do cliente) */
+function anaDentista(raw,cli){var m=String(raw||'').match(/\b(dra|dr|doutora|doutor)\.?\s+([A-Za-zÀ-ú']{2,}(?:\s+[A-Za-zÀ-ú']{2,})?)/i);if(!m)return '';
+  var ws=m[2].split(/\s+/).filter(function(w){return !ANA_PAC_STOP.test(ppNorm(w));});if(!ws.length)return '';
+  var cw=cli?ppNorm([cli.nome,cli.pnome].filter(Boolean).join(' ')):'';if(cw&&ws.every(function(w){return new RegExp('\\b'+ppNorm(w)+'\\b').test(cw);}))return '';
+  return (/^(dra|doutora)$/i.test(m[1])?'Dra. ':'Dr. ')+nomeProprio(ws.join(' '));}
 function anaColapsa(w){return String(w||'').replace(/(.)\1+/g,'$1');}
 function anaDist1(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1)return false;var i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++;}}return d+(a.length-i)+(b.length-j)<=1;}
 function anaCadTexto(txt){var raw=String(txt||'').trim();if(!raw)return null;var r=pedDoTexto(raw),t=ppNorm(raw).replace(/\s+/g,' ');t=anaNomesDentes(t);
@@ -8141,6 +8147,7 @@ function anaCadTexto(txt){var raw=String(txt||'').trim();if(!raw)return null;var
   if(!L.length&&r.dentes.length)L=r.dentes.map(function(d){return {d:d,t:r.tipo?r.tipo.id:'',imp:!!r.imp,m:r.imp?r.marca:'',c:r.imp?r.con:''};});
   if(r.pac)r.pac=r.pac.replace(/\s+(dia|pra|para|ate|até|no|na|com)(\s.*)?$/i,'').replace(/\s+(fix[oa]s?|reduzid\S*|coroas?|copings?|copins?|pontes?|protocolos?|facetas?|lentes?|onlays?|inlays?|overlays?|placas?|elementos?|dentes?|sobre|unid[oa]s?|provis\S*|encerament\S*|modelos?|p[oô]ntic\S*|zirc\S*|e-?max|dissilicato|metalo\S*)(\s.*)?$/i,'');
   if(!r.pac)r.pac=anaPacSolto(raw,r.cli);
+  r.dr=anaDentista(raw,r.cli);
   if(!r.prazo){var md=t.match(/\bdia\s+(\d{1,2})\b/);if(md){var hj=new Date(today()+'T12:00:00'),dd=new Date(hj.getFullYear(),hj.getMonth(),+md[1],12);if(dd<hj)dd.setMonth(dd.getMonth()+1);r.prazo=dd.toISOString().slice(0,10);}}
   r.itensAna=L;r.dentes=L.map(function(x){return x.d;});if(!r.tipo&&itens[0])r.tipo=itens[0].tp;
   r.tiposAna=itens.filter(function(i){return i.ds.length;}).map(function(i){return (i.tp?i.tp.nome:'trabalho')+' ('+i.ds.join(', ')+')';});if(r.tiposAna.length)r.tipo={id:'',nome:r.tiposAna.join(' + ')};r.deTexto=true;return r;}
@@ -8195,7 +8202,7 @@ document.addEventListener('change',function(e){var t=e.target;if(t&&t.id==='anac
 var _fPedidoAna=fPedido;fPedido=function(id,preCli){var h=_fPedidoAna.apply(this,arguments);if(id)return h;return h.replace('<form data-form="pedido"',anaCadBloco()+'<form data-form="pedido"');};
 /* Preencher: completa e CORRIGE o que já está no pedido (não apaga os dentes que já estavam marcados) */
 function anaFormVal(){var f=document.querySelector('form[data-form="pedido"]'),g=function(id){return (document.getElementById(id)||{}).value||'';};
-  return {cli:g('pd-cli'),pac:g('pd-pac'),prazo:g('pd-prazo'),obs:g('pd-obs'),mat:f&&f.querySelector('[name=material]')?f.querySelector('[name=material]').value:'',urg:!!(document.getElementById('pd-urg')||{}).checked,
+  return {cli:g('pd-cli'),dr:g('pd-dr'),pac:g('pd-pac'),prazo:g('pd-prazo'),obs:g('pd-obs'),mat:f&&f.querySelector('[name=material]')?f.querySelector('[name=material]').value:'',urg:!!(document.getElementById('pd-urg')||{}).checked,
     arqs:[].slice.call((document.getElementById('pd-files')||{}).files||[])};}
 function anaReabre(itens,pre,cliId,arqs){var rede=ui.pdRede,ex=ui.pdExtras||[];ui.ppImp=null;ui.keepExo=true;closeSheet();ui.pdRede=rede;ui.pdInit=false;ui.pdItens=itens;ui.pdExtras=ex;ui.pdEd=null;ui.pdPre=pre;
   openSheet(fPedido,null,cliId||null);ui.sheet.after=depoisFormPedido;depoisFormPedido();
@@ -8208,7 +8215,7 @@ A.anaCadPreenche=function(){var ta=document.getElementById('anacad-t'),tx=ta?ta.
   r.itensAna.forEach(function(n){var e=its.filter(function(x){return x.d===n.d;})[0];if(e){if(n.t)e.t=n.t;if(n.u)e.u=true;e.imp=n.imp;if(n.imp){e.m=n.m||e.m;e.c=n.c||e.c;}else{e.m='';e.c='';}mud++;}else{its.push(n);nov++;}});
   var cli=r.cli||(V.cli?cliente(V.cli):null),obs=[V.obs,r.cor?'Cor '+r.cor:''].filter(Boolean).join(' · ');
   r.dentes=its.map(function(x){return x.d;});r.cli=cli;r.pac=r.pac||V.pac;r.prazo=r.prazo||V.prazo;r.mat=r.mat||V.mat;
-  anaReabre(its,{pac:r.pac,prazo:r.prazo,mat:r.mat,urg:r.urg||V.urg,obs:obs,resumo:r},cli?cli.id:null,V.arqs);
+  r.dr=r.dr||V.dr;anaReabre(its,{pac:r.pac,dr:r.dr,prazo:r.prazo,mat:r.mat,urg:r.urg||V.urg,obs:obs,resumo:r},cli?cli.id:null,V.arqs);
   toast((mud?'Atualizei '+mud+' elemento'+(mud>1?'s':''):'')+(mud&&nov?' e ':'')+(nov?'marquei '+nov+' novo'+(nov>1?'s':''):'')+(mud||nov?'. ':'')+'Confira e toque em Criar pedido.');};
 var F={
   compNota:function(fd){var id=String(fd.get('id')||''),t=String(fd.get('t')||'').trim().slice(0,600);compNotaSalva(id,{texto:t}).then(function(ok){if(ok)toast(t?'Anotação salva.':'Anotação apagada.');});renderSheet();},
@@ -8251,7 +8258,7 @@ var F={
     if(ui.pdRede){var fi=its.filter(function(i){return itemImplante(i)&&(!i.m||!i.c);})[0];if(fi){fi.imp=true;toast('Dente '+fi.d+' é sobre implante: informe a marca do implante e o scanbody.');abreEditorDente(fi.d);return;}}
     var ordem=UP.concat(LO);its.sort(function(a,b){return ordem.indexOf(a.d)-ordem.indexOf(b.d);});
     var mat=valOutro(fd,'material'),fr=fd.get('fresadora')||'';
-    var o={clienteId:fd.get('clienteId'),paciente:nomeProprio(fd.get('paciente').trim()),tipoId:(its[0]||ex[0]).t,elementos:its.map(function(i){return i.d;}),itens:its,extras:ex,material:mat,fresadora:fr,cor:'',
+    var o={clienteId:fd.get('clienteId'),paciente:nomeProprio(fd.get('paciente').trim()),tipoId:(its[0]||ex[0]).t,elementos:its.map(function(i){return i.d;}),itens:its,extras:ex,material:mat,fresadora:fr,dentista:nomeProprio(String(fd.get('dentista')||'').trim()).slice(0,80),cor:'',
       prazo:fd.get('prazo')||null,recebido:fd.get('recebido'),urgente:!!fd.get('urgente'),obs:fd.get('obs').trim(),valor:Math.max(0,parseFloat(fd.get('valor'))||0),impMarca:'',impTipo:''};
     var anexos=[].slice.call((document.getElementById('pd-files')||{}).files||[]);
     var id=f.dataset.id,p;
