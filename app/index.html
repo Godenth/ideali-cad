@@ -6370,7 +6370,7 @@ function ppProcessa(txt){var M=ppCasos(txt);
   ppAbrePedido(r);}
 function fPedido(id,preCli){
   var p=id?byId(S.pedidos,id):null, cs=alive(S.clientes).sort(function(a,b){return a.nome.localeCompare(b.nome);});
-  var cid=p?p.clienteId:(preCli||'');
+  var cid=p?p.clienteId:(preCli||''),cont={};cs.forEach(function(c){var k=ppNorm(c.nome);cont[k]=(cont[k]||0)+1;});
   if(ui.pdInit||!ui.pdItens){ui.pdInit=false;ui.pdMarca=null;ui.pdItens=JSON.parse(JSON.stringify(itensDe(p)));ui.pdExtras=JSON.parse(JSON.stringify((p&&p.extras)||[]));ui.pdEd=null;}
   var pre=(!p&&ui.pdPre)||{},mat=p?p.material||'':(pre.mat||''),fr=p?p.fresadora||'':(pre.fr||'');
   function arch(list){return '<div class="arch">'+list.map(function(n,i){return '<button type="button" class="tooth '+(i===8?'mid':'')+'" data-a="tooth" data-n="'+n+'">'+n+'</button>';}).join('')+'</div>';}
@@ -6380,8 +6380,9 @@ function fPedido(id,preCli){
   (ui.pdRede&&!p?'<div class="banner"><span><b>Vai para a Rede.</b> Anexe o escaneamento. Em dente sobre implante, a <b>marca do implante</b> e o <b>scanbody</b> são obrigatórios. Depois de salvar, você escolhe o repasse e o prazo.</span></div>':'')+
   '<form data-form="pedido" data-id="'+(id||'')+'" class="stack">'+
     '<div class="pdf"><div class="pdf-b1">'+
-    '<label class="fld"><span>Cliente</span><select id="pd-cli" name="clienteId" required><option value="">Escolha…</option>'+(function(){var ld=p?[]:leadsDe().filter(function(l){return l.st==='seq'||l.st==='resp';}).sort(function(a,b){return String(a.nome).localeCompare(String(b.nome));}),op=function(c){return '<option value="'+c.id+'" '+(c.id===cid?'selected':'')+'>'+esc(c.nome)+'</option>';};
-      return ld.length?'<optgroup label="Clientes">'+cs.map(op).join('')+'</optgroup><optgroup label="Leads (viram clientes ao salvar)">'+ld.map(function(l){var v='lead:'+l.id;return '<option value="'+v+'" '+(v===cid?'selected':'')+'>🌱 '+esc(l.nome||telFmt(l.tel))+(l.cidade?' · '+esc(l.cidade):'')+'</option>';}).join('')+'</optgroup>':cs.map(op).join('');})()+'</select>'+(cs.length?'':'<small>Cadastre um cliente primeiro ou escolha um lead.</small>')+'</label>'+
+    '<label class="fld"><span>Cliente</span><select id="pd-cli" name="clienteId" required><option value="">Escolha…</option>'+(function(){var ld=p?[]:leadsDe().filter(function(l){return l.st==='seq'||l.st==='resp';}).sort(function(a,b){return String(a.nome).localeCompare(String(b.nome));}),op=function(c){var dup=cont[ppNorm(c.nome)]>1;return '<option value="'+c.id+'" '+(c.id===cid?'selected':'')+'>'+esc(c.nome)+(dup?' · '+plural(cliUso(c.id).ped,'pedido','pedidos'):'')+'</option>';};
+      return ld.length?'<optgroup label="Clientes">'+cs.map(op).join('')+'</optgroup><optgroup label="Leads (viram clientes ao salvar)">'+ld.map(function(l){var v='lead:'+l.id;return '<option value="'+v+'" '+(v===cid?'selected':'')+'>🌱 '+esc(l.nome||telFmt(l.tel))+(l.cidade?' · '+esc(l.cidade):'')+'</option>';}).join('')+'</optgroup>':cs.map(op).join('');})()+'</select>'+(cs.length?'':'<small>Cadastre um cliente primeiro ou escolha um lead.</small>')+(function(){var d=cs.filter(function(c){return cont[ppNorm(c.nome)]>1;});if(d.length<2)return '';var a=d[0],b=d.filter(function(x){return x.id!==a.id&&ppNorm(x.nome)===ppNorm(a.nome);})[0];if(!b)return '';var fica=cliUso(a.id).ped>=cliUso(b.id).ped?a:b,sai=fica===a?b:a;
+      return '<small>⚠ Você tem dois clientes “'+esc(a.nome)+'”. <button type="button" class="linkbtn small" data-a="juntaAbre" data-id="'+fica.id+'" data-v="'+sai.id+'">Juntar agora</button></small>';})()+'</label>'+
     '<label class="fld"><span>Dentista <i class="muted" style="font-style:normal;font-weight:400">(opcional)</i></span><input id="pd-dr" name="dentista" maxlength="80" placeholder="Dr. / Dra. que mandou o caso" value="'+esc(p?(p.dentista||''):(pre.dr||''))+'"></label><div id="pd-drs" class="pd-drs">'+drChips(cid)+'</div>'+
     '<label class="fld"><span>Paciente</span><input id="pd-pac" class="nome-p" name="paciente" required maxlength="80" placeholder="Nome do paciente" value="'+esc(p?p.paciente:(pre.pac||''))+'"></label>'+'<div id="pac-hist" data-ed="'+(p?p.id:'')+'"></div>'+
     '</div><div class="pdf-a">'+
@@ -6397,7 +6398,8 @@ function fPedido(id,preCli){
       '<input id="pd-scan" name="scanLink" type="url" inputmode="url" placeholder="Ou cole um link (Drive, WeTransfer, Dropbox…)" style="margin-top:6px"></div>')+
     '</div><div class="pdf-b2">'+
     '<div class="pd-mf"><div class="fld"><span>Material</span>'+selOutro('material',MATERIAIS,mat,'Digite o material')+'</div>'+
-    '<div class="fld"><span>Fresadora</span><div class="fres" role="radiogroup">'+[['','Não se aplica'],['3 eixos','3 eixos'],['4 eixos','4 eixos']].map(function(o){return '<label class="check"><input type="radio" name="fresadora" value="'+o[0]+'" '+(fr===o[0]?'checked':'')+'> '+o[1]+'</label>';}).join('')+'</div></div></div>'+
+    /* fresadora saiu da tela (poluía); o valor que vier da Ana ou do pedido continua guardado */
+    '<input type="hidden" name="fresadora" value="'+esc(fr)+'"></div>'+
     '<div class="grid2"><label class="fld"><span>Recebido em</span><input id="pd-rec" name="recebido" type="date" required value="'+(p?p.recebido:today())+'"></label>'+
     '<label class="fld"><span>Prazo</span><input id="pd-prazo" name="prazo" type="date" value="'+(p?p.prazo||'':(pre.prazo||addDays(today(),2)))+'"></label></div>'+
     '<label class="check"><input type="checkbox" id="pd-urg" name="urgente" '+((p&&p.urgente)||(!p&&pre.urg)?'checked':'')+'> Urgente</label>'+
