@@ -8108,6 +8108,10 @@ function anaPacSolto(raw,cli){var cw={};if(cli)ppNorm([cli.nome,cli.pnome,cli.cl
     if(fimFrase)fecha();});
   fecha();
   var r=runs.filter(function(x){return x.join('').length>=3;})[0];if(!r)return '';return nomeProprio(r.slice(0,5).join(' '));}
+/* "reduzida / para fundição / coping": é coping reduzido (sobre dente, sobre implante ou pôntico) */
+function anaCopTipo(imp,pon){var cops=tiposAtivos().filter(function(t){return ehCoping(t.id);});if(!cops.length)return null;
+  if(pon){var p=cops.filter(function(x){return ehPontico(x.id);})[0];if(p)return p;}
+  return cops.filter(function(x){return !ehPontico(x.id)&&imp===/implante/i.test(x.nome);})[0]||cops.filter(function(x){return !ehPontico(x.id);})[0]||cops[0];}
 function anaColapsa(w){return String(w||'').replace(/(.)\1+/g,'$1');}
 function anaDist1(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1)return false;var i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++;}}return d+(a.length-i)+(b.length-j)<=1;}
 function anaCadTexto(txt){var raw=String(txt||'').trim();if(!raw)return null;var r=pedDoTexto(raw),t=ppNorm(raw).replace(/\s+/g,' ');t=anaNomesDentes(t);
@@ -8123,7 +8127,7 @@ function anaCadTexto(txt){var raw=String(txt||'').trim();if(!raw)return null;var
   var DICA=/implante|parafus|munhao|t-?base|ti-?base|scanbody|sobre dente|pontic|faceta|onlay|inlay/,partiu=false;
   segs=[].concat.apply([],segs.map(function(sg){var ps=sg.split(/[,;]\s*(?=\d)|\s+e\s+(?=\d)/),out=[];ps.forEach(function(x){if(out.length&&DICA.test(x)&&anaDentesC(x).length){out.push(x);partiu=true;}else if(out.length)out[out.length-1]+=', '+x;else out.push(x);});return out;}));
   segs.forEach(function(sg){var ds=anaDentesC(sg);if(!ds.length)return;var imp=/implante|parafus|munhao|t-?base|ti-?base|scanbody|scan body|\bpilar\b|\bideale\b|grand? ?morse/.test(sg)&&!/sobre dente/.test(sg);
-    var tp=ppTipo(sg)||(imp?ppTipo('coroa sobre implante'):r.tipo)||r.tipo;itens.push({ds:ds,tp:tp,imp:imp,uni:/\bunid[oa]s?\b|\bponte|\bfixa/.test(sg)&&!/unitari/.test(sg)});});
+    var tp=(/reduzid|fundica|\bcop(?:ing|in)s?\b/.test(sg)&&anaCopTipo(imp,/pontic/.test(sg)))||ppTipo(sg)||(imp?ppTipo('coroa sobre implante'):r.tipo)||r.tipo;itens.push({ds:ds,tp:tp,imp:imp,uni:/\bunid[oa]s?\b|\bponte|\bfixa/.test(sg)&&!/unitari/.test(sg)});});
   /* dentes escritos ANTES do trabalho (ex.: "sendo os 42 41 31 e 32 ponticos"): os números no fim do trecho anterior são desse trabalho */
   segs.forEach(function(sg,i){if(!i||anaDentesC(sg).length)return;var mm=segs[i-1].match(/((?:\b[1-4][1-8]\b[\s,]*(?:e\s+)?)+)(?:(?:sao|serao|sera|vao ser|ficam|fica|como|os|as|de|em|:|=|-)[\s,]*)*$/);if(!mm)return;var ds=anaDentesC(mm[1]);if(!ds.length)return;
     var imp=/implante|parafus|munhao|t-?base|ti-?base|scanbody|scan body|\bpilar\b|\bideale\b|grand? ?morse/.test(sg)&&!/sobre dente/.test(sg);itens.push({ds:ds,tp:ppTipo(sg)||r.tipo,imp:imp,uni:/\bunid[oa]s?\b|\bponte|\bfixa/.test(sg)&&!/unitari/.test(sg)});});
@@ -8135,7 +8139,7 @@ function anaCadTexto(txt){var raw=String(txt||'').trim();if(!raw)return null;var
   L.forEach(function(x){if(!x.uni)return;var ar=UP.indexOf(x.d)>=0?UP:LO,nx=ar[ar.indexOf(x.d)+1],y=L.filter(function(z){return z.d===nx;})[0];if(y&&y.uni)x.u=true;});
   L.forEach(function(x){delete x.uni;});
   if(!L.length&&r.dentes.length)L=r.dentes.map(function(d){return {d:d,t:r.tipo?r.tipo.id:'',imp:!!r.imp,m:r.imp?r.marca:'',c:r.imp?r.con:''};});
-  if(r.pac)r.pac=r.pac.replace(/\s+(dia|pra|para|ate|até|no|na|com)(\s.*)?$/i,'');
+  if(r.pac)r.pac=r.pac.replace(/\s+(dia|pra|para|ate|até|no|na|com)(\s.*)?$/i,'').replace(/\s+(fix[oa]s?|reduzid\S*|coroas?|copings?|copins?|pontes?|protocolos?|facetas?|lentes?|onlays?|inlays?|overlays?|placas?|elementos?|dentes?|sobre|unid[oa]s?|provis\S*|encerament\S*|modelos?|p[oô]ntic\S*|zirc\S*|e-?max|dissilicato|metalo\S*)(\s.*)?$/i,'');
   if(!r.pac)r.pac=anaPacSolto(raw,r.cli);
   if(!r.prazo){var md=t.match(/\bdia\s+(\d{1,2})\b/);if(md){var hj=new Date(today()+'T12:00:00'),dd=new Date(hj.getFullYear(),hj.getMonth(),+md[1],12);if(dd<hj)dd.setMonth(dd.getMonth()+1);r.prazo=dd.toISOString().slice(0,10);}}
   r.itensAna=L;r.dentes=L.map(function(x){return x.d;});if(!r.tipo&&itens[0])r.tipo=itens[0].tp;
