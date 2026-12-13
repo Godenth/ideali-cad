@@ -647,6 +647,7 @@ body.sem-anim .deco *{animation:none!important}
 body.na-conversa .rd-fab:not(.on){display:none}
 .pac-lgpd{margin-top:6px;padding:8px 10px;border-radius:10px;font-size:.84rem;background:color-mix(in srgb,var(--urgent) 12%,transparent);color:var(--ink);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pd-odo .odonto-box{padding:8px}
+.pd-drs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 8px}.pd-drs:empty{display:none}
 .ar-box{display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}.ar-svg{width:100%;max-width:470px;margin:0 auto;display:block;touch-action:manipulation}
 .ar-t{cursor:pointer}.ar-hit{fill:transparent;stroke:none}.ar-t:hover .ar-hit{fill:color-mix(in srgb,var(--accent) 12%,transparent)}.ar-t.ed .ar-hit{fill:color-mix(in srgb,var(--accent) 18%,transparent);stroke:var(--accent);stroke-width:2.5}
 .ar-t.falta .ar-hit{stroke:var(--warn);stroke-width:2.5;stroke-dasharray:5 4}.ar-num{font:600 12px var(--f-mono,monospace);fill:var(--muted);text-anchor:middle;cursor:pointer}.ar-num.on{fill:var(--accent);font-weight:800}
@@ -1845,7 +1846,7 @@ var MAP={
 var ORDEM=['clientes','tipos','precos','faixas','pagamentos','pedidos','arquivos'];
 var SNAP={},syncTimer=null,syncFila=Promise.resolve();
 function perfilRow(){var p=S.perfil;return {nome:nn(p.nome),telefone:nn(p.telefone),tipo_chave_pix:nn(p.tipoChave),chave_pix:nn(p.chave),nome_recebedor:nn(p.recebedor),cidade:nn(p.cidade),uf:nn(p.uf),
-  cidade_cptec_id:null,preferencias:{anim:(S.prefs||{}).anim||'on',tab:(S.prefs||{}).tab||{},msgs:(S.prefs||{}).msgs||{},metas:(S.prefs||{}).metas||null,onb:(S.prefs||{}).onb||null,tema:(S.prefs||{}).tema||null,modo:(S.prefs||{}).modo||null,secAuto:(S.prefs||{}).secAuto===false?false:null,boas:(S.prefs||{}).boas||null,equipe:(S.prefs||{}).equipe||null,passeio:(S.prefs||{}).passeio||null,deco:(S.prefs||{}).deco||null,fraseEnv:(S.prefs||{}).fraseEnv||null,val:(S.prefs||{}).val||null,mem:(S.prefs||{}).mem||null,leads:(S.prefs||{}).leads||null,orig:(S.prefs||{}).orig||null,premios:(S.prefs||{}).premios||null,lib:(S.prefs||{}).lib||null,leadsIdeali:(S.prefs||{}).leadsIdeali||null,dupIgn:(S.prefs||{}).dupIgn||null,tut:(S.prefs||{}).tut||null,tutOff:(S.prefs||{}).tutOff||null,tutSim:(S.prefs||{}).tutSim||null,semMod:(S.prefs||{}).semMod||null,som:(S.prefs||{}).som||null,dicas:(S.prefs||{}).dicas||null,bvEnv:(S.prefs||{}).bvEnv||null,dashFull:(S.prefs||{}).dashFull||null,labNome:(S.prefs||{}).labNome||null,cidadeGeo:p.cidadeGeo||null}};}
+  cidade_cptec_id:null,preferencias:{anim:(S.prefs||{}).anim||'on',tab:(S.prefs||{}).tab||{},msgs:(S.prefs||{}).msgs||{},metas:(S.prefs||{}).metas||null,onb:(S.prefs||{}).onb||null,tema:(S.prefs||{}).tema||null,modo:(S.prefs||{}).modo||null,secAuto:(S.prefs||{}).secAuto===false?false:null,boas:(S.prefs||{}).boas||null,equipe:(S.prefs||{}).equipe||null,passeio:(S.prefs||{}).passeio||null,deco:(S.prefs||{}).deco||null,fraseEnv:(S.prefs||{}).fraseEnv||null,val:(S.prefs||{}).val||null,mem:(S.prefs||{}).mem||null,leads:(S.prefs||{}).leads||null,orig:(S.prefs||{}).orig||null,premios:(S.prefs||{}).premios||null,lib:(S.prefs||{}).lib||null,leadsIdeali:(S.prefs||{}).leadsIdeali||null,dupIgn:(S.prefs||{}).dupIgn||null,tut:(S.prefs||{}).tut||null,tutOff:(S.prefs||{}).tutOff||null,tutSim:(S.prefs||{}).tutSim||null,semMod:(S.prefs||{}).semMod||null,som:(S.prefs||{}).som||null,dicas:(S.prefs||{}).dicas||null,bvEnv:(S.prefs||{}).bvEnv||null,dashFull:(S.prefs||{}).dashFull||null,labNome:(S.prefs||{}).labNome||null,dentistas:(S.prefs||{}).dentistas||null,cidadeGeo:p.cidadeGeo||null}};}
 function tiraFoto(){SNAP={perfil:JSON.stringify(perfilRow()),logo:(S.perfil&&S.perfil.logo)||''};ORDEM.forEach(function(k){var m={};S[k].forEach(function(x){m[x.id]=JSON.stringify(MAP[k].to(x));});SNAP[k]=m;});}
 function agendaSync(){if(!S.sessao)return;clearTimeout(syncTimer);marcaSync('salvando');syncTimer=setTimeout(function(){syncFila=syncFila.then(sincroniza);},350);}
 function marcaSync(st){ui.sync=st;var el=document.getElementById('syncSt');if(el){el.textContent=st==='salvando'?'Salvando…':st==='erro'?'Erro ao salvar':'Salvo';el.className='sync '+st;}}
@@ -1900,7 +1901,7 @@ async function carregar2(){
     var novo=estadoVazio();novo.sessao=S.sessao;
     var p=rp.data||{},pref=p.preferencias||{};
     novo.perfil={logo:p.logo||'',nome:p.nome||'',telefone:p.telefone||'',tipoChave:p.tipo_chave_pix||'email',chave:p.chave_pix||'',recebedor:p.nome_recebedor||'',cidade:p.cidade||'',uf:p.uf||(pref.cidadeGeo&&pref.cidadeGeo.uf)||'',cidadeGeo:pref.cidadeGeo||null};
-    novo.prefs={anim:pref.anim||'on',tab:pref.tab||{},msgs:pref.msgs||{},metas:pref.metas||null,onb:pref.onb||null,tema:pref.tema||null,modo:pref.modo||null,secAuto:pref.secAuto===false?false:null,boas:pref.boas||null,equipe:pref.equipe||null,passeio:pref.passeio||null,deco:pref.deco||null,fraseEnv:pref.fraseEnv||null,val:pref.val||null,mem:pref.mem||null,leads:pref.leads||null,orig:pref.orig||null,premios:pref.premios||null,lib:pref.lib||null,leadsIdeali:pref.leadsIdeali||null,dupIgn:pref.dupIgn||null,tut:pref.tut||null,tutOff:pref.tutOff||null,tutSim:pref.tutSim||null,semMod:pref.semMod||null,som:pref.som||null,dicas:pref.dicas||null,bvEnv:pref.bvEnv||null,dashFull:pref.dashFull||null,labNome:pref.labNome||null};
+    novo.prefs={anim:pref.anim||'on',tab:pref.tab||{},msgs:pref.msgs||{},metas:pref.metas||null,onb:pref.onb||null,tema:pref.tema||null,modo:pref.modo||null,secAuto:pref.secAuto===false?false:null,boas:pref.boas||null,equipe:pref.equipe||null,passeio:pref.passeio||null,deco:pref.deco||null,fraseEnv:pref.fraseEnv||null,val:pref.val||null,mem:pref.mem||null,leads:pref.leads||null,orig:pref.orig||null,premios:pref.premios||null,lib:pref.lib||null,leadsIdeali:pref.leadsIdeali||null,dupIgn:pref.dupIgn||null,tut:pref.tut||null,tutOff:pref.tutOff||null,tutSim:pref.tutSim||null,semMod:pref.semMod||null,som:pref.som||null,dicas:pref.dicas||null,bvEnv:pref.bvEnv||null,dashFull:pref.dashFull||null,labNome:pref.labNome||null,dentistas:pref.dentistas||null};
     var a=ra.data||{};
     novo.assinatura={plano:a.plano||'basico',status:a.status||'teste',testeAte:dia(a.teste_ate),venceEm:dia(a.vence_em),limite:+a.limite_bytes||5*GB,usadoServidor:+a.bytes_usados||0};
     ORDEM.forEach(function(k,i){novo[k]=dados[i].map(MAP[k].from);});
@@ -6333,7 +6334,7 @@ function ppAbrePedido(r){ui.ppImp=null;closeSheet();ui.pdRede=false;ui.pdInit=fa
   openSheet(fPedido,null,r.cli?r.cli.id:null);ui.sheet.after=depoisFormPedido;depoisFormPedido();}
 function ppResumo(r){var ok=[],falta=[];
   (r.cli?ok.push('cliente '+r.cli.nome):falta.push('cliente'));(r.deTexto&&r.dentes.length?0:r.dentes.length?ok.push('dentes '+r.dentes.join(', ')):falta.push('dentes'));
-  (r.tipo?ok.push(r.tipo.nome):falta.push('tipo de trabalho'));(r.pac?ok.push('paciente '+r.pac):falta.push('paciente'));if(r.dr)ok.push('dentista '+r.dr);
+  (r.tipo?ok.push(r.tipo.nome):falta.push('tipo de trabalho'));(r.pac?ok.push('paciente '+r.pac):falta.push('paciente'));if(r.dr)ok.push('dentista '+r.dr);if(r.fr)ok.push('fresadora '+r.fr);
   if(r.prazo)ok.push('prazo '+dmy(r.prazo));if(r.cor)ok.push('cor '+r.cor);if(r.mat)ok.push(r.mat);if(r.marca)ok.push(r.marca+(r.con?' '+r.con:''));if(r.urg)ok.push('urgente');
   return {ok:ok,falta:falta};}
 function fPrintPed(){var I=ui.ppImp||{};
@@ -6370,7 +6371,7 @@ function fPedido(id,preCli){
   var p=id?byId(S.pedidos,id):null, cs=alive(S.clientes).sort(function(a,b){return a.nome.localeCompare(b.nome);});
   var cid=p?p.clienteId:(preCli||'');
   if(ui.pdInit||!ui.pdItens){ui.pdInit=false;ui.pdMarca=null;ui.pdItens=JSON.parse(JSON.stringify(itensDe(p)));ui.pdExtras=JSON.parse(JSON.stringify((p&&p.extras)||[]));ui.pdEd=null;}
-  var pre=(!p&&ui.pdPre)||{},mat=p?p.material||'':(pre.mat||''),fr=p?p.fresadora||'':'';
+  var pre=(!p&&ui.pdPre)||{},mat=p?p.material||'':(pre.mat||''),fr=p?p.fresadora||'':(pre.fr||'');
   function arch(list){return '<div class="arch">'+list.map(function(n,i){return '<button type="button" class="tooth '+(i===8?'mid':'')+'" data-a="tooth" data-n="'+n+'">'+n+'</button>';}).join('')+'</div>';}
   function conn(list){return '<div class="conn" aria-label="Uniões entre dentes">'+list.map(function(n,i){return '<span data-cn="'+n+'">'+(i<15?'<button type="button" class="cn" data-a="pdUne" data-n="'+n+'" aria-label="Unir '+n+' e '+list[i+1]+'"></button>':'')+'</span>';}).join('')+'</div>';}
   return head(p?'Editar pedido #'+p.num:(ui.pdRede?'Publicar trabalho novo':'Novo pedido'))+
@@ -6380,7 +6381,7 @@ function fPedido(id,preCli){
     '<div class="pdf"><div class="pdf-b1">'+
     '<label class="fld"><span>Cliente</span><select id="pd-cli" name="clienteId" required><option value="">Escolha…</option>'+(function(){var ld=p?[]:leadsDe().filter(function(l){return l.st==='seq'||l.st==='resp';}).sort(function(a,b){return String(a.nome).localeCompare(String(b.nome));}),op=function(c){return '<option value="'+c.id+'" '+(c.id===cid?'selected':'')+'>'+esc(c.nome)+'</option>';};
       return ld.length?'<optgroup label="Clientes">'+cs.map(op).join('')+'</optgroup><optgroup label="Leads (viram clientes ao salvar)">'+ld.map(function(l){var v='lead:'+l.id;return '<option value="'+v+'" '+(v===cid?'selected':'')+'>🌱 '+esc(l.nome||telFmt(l.tel))+(l.cidade?' · '+esc(l.cidade):'')+'</option>';}).join('')+'</optgroup>':cs.map(op).join('');})()+'</select>'+(cs.length?'':'<small>Cadastre um cliente primeiro ou escolha um lead.</small>')+'</label>'+
-    '<label class="fld"><span>Dentista <i class="muted" style="font-style:normal;font-weight:400">(opcional)</i></span><input id="pd-dr" name="dentista" maxlength="80" placeholder="Dr. / Dra. que mandou o caso" value="'+esc(p?(p.dentista||''):(pre.dr||''))+'"></label>'+
+    '<label class="fld"><span>Dentista <i class="muted" style="font-style:normal;font-weight:400">(opcional)</i></span><input id="pd-dr" name="dentista" maxlength="80" placeholder="Dr. / Dra. que mandou o caso" value="'+esc(p?(p.dentista||''):(pre.dr||''))+'"></label><div id="pd-drs" class="pd-drs">'+drChips(cid)+'</div>'+
     '<label class="fld"><span>Paciente</span><input id="pd-pac" class="nome-p" name="paciente" required maxlength="80" placeholder="Nome do paciente" value="'+esc(p?p.paciente:(pre.pac||''))+'"></label>'+'<div id="pac-hist" data-ed="'+(p?p.id:'')+'"></div>'+
     '</div><div class="pdf-a">'+
     '<div class="fld"><span>Elementos <b id="pd-qtd" class="mono"></b></span><div id="pd-odo" class="pd-odo"></div><small>Toque no dente e escolha o trabalho. Para unir dentes vizinhos (fixo / ponte), toque na bolinha entre eles.</small></div>'+
@@ -6983,6 +6984,14 @@ async function enviaCobranca(cid){var c=cliente(cid);if(!cobPeds(cid).length){to
   var tel=c&&c.telefone?c.telefone:'';window.open(waLink(txt,tel),'_blank','noopener');
   toast(soDig(tel).length>=10?'Mensagem com Pix aberta no WhatsApp. O PDF foi baixado: arraste para a conversa.':'Cliente sem WhatsApp cadastrado: escolha a conversa. O PDF foi baixado: arraste para a conversa.',7000);}
 /* Logo do cadista nos PDFs: desenha dentro de uma caixa branca, mantendo a proporção. Devolve a largura usada (0 se não tem logo). */
+/* Dentistas de cada cliente: os já usados nos pedidos + os cadastrados à mão (perfis.preferencias.dentistas) */
+function dentistasDe(cid){if(!cid||/^lead:/.test(cid))return [];var v={},L=[];var add=function(n){n=String(n||'').trim();var k=ppNorm(n);if(n&&!v[k]){v[k]=1;L.push(n);}};
+  ((S.prefs&&S.prefs.dentistas)||{})[cid]&&S.prefs.dentistas[cid].forEach(add);alive(S.pedidos).forEach(function(p){if(p.clienteId===cid)add(p.dentista);});
+  return L.sort(function(a,b){return a.localeCompare(b);});}
+function drChips(cid){if(!cid)return '';var L=dentistasDe(cid);
+  return (L.length?L.map(function(n){return '<button type="button" class="btn sm" data-a="drEsc" data-v="'+esc(n)+'">'+esc(n)+'</button>';}).join(''):'<span class="small muted">Nenhum dentista cadastrado deste cliente.</span>')+
+    '<button type="button" class="btn sm" data-a="drNovo">+ Cadastrar dentista</button>';}
+function drPinta(){var b=document.getElementById('pd-drs'),c=document.getElementById('pd-cli');if(b)b.innerHTML=drChips(c?c.value:'');}
 /* nome que sai nos PDFs: "Laboratório X · Fulano" (ou só o nome da pessoa) */
 function quemPdf(){var l=String((S.prefs||{}).labNome||'').trim(),n=S.perfil.nome||'';return l?(n&&n!==l?l+' · '+n:l):(n||'Cadista');}
 function pdfLogo(doc,x,y,maxW,maxH,dir){var L=S.perfil&&S.perfil.logo;if(!L)return 0;try{var pr=doc.getImageProperties(L),r=pr.width/pr.height,h=maxH-3,w=h*r;if(w>maxW-3){w=maxW-3;h=w/r;}
@@ -8034,6 +8043,11 @@ tselAbre:function(d,el){var l=el.parentNode.querySelector('.tsel-l');l.hidden=!l
     var m='Olá! Por este link você acompanha os seus casos comigo: a situação de cada pedido e os arquivos em 3D. '+urlLink(k.token);window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(m),'_blank','noopener');},
   cobranca:function(d,el,e){if(e)e.stopPropagation();ui.cobSel={};openSheet(fCobranca,d.id||null);},
   cobrancaCli:function(d){ui.cobSel={};ui.sheet.args=[d.id||null];renderSheet();},
+  drEsc:function(d){var i=document.getElementById('pd-dr');if(i){i.value=d.v;i.focus();}},
+  drNovo:function(){var c=document.getElementById('pd-cli'),cid=c?c.value:'';if(!cid||/^lead:/.test(cid)){toast('Escolha o cliente primeiro.');return;}
+    var n=window.prompt('Nome do dentista (ex.: Dra. Lorena Souza):','');n=nomeProprio(String(n||'').trim()).slice(0,80);if(!n)return;
+    if(!/^(dra?|doutora?)\b/i.test(n))n='Dr(a). '+n;S.prefs=S.prefs||{};var D=S.prefs.dentistas=S.prefs.dentistas||{};D[cid]=(D[cid]||[]).filter(function(x){return ppNorm(x)!==ppNorm(n);}).concat([n]).slice(-60);
+    save();var i=document.getElementById('pd-dr');if(i)i.value=n;drPinta();toast('Dentista cadastrado em '+(cliente(cid)||{}).nome+'.');},
   logoTira:function(){if(!guard())return;S.perfil.logo='';save();render();toast('Logo removido.');},
   extrato:function(d,el,e){if(e)e.stopPropagation();piscaVisto('extrato');ui.ext=ui.ext||{modo:'mes'};openSheet(fExtrato,d.id||null);},
   extratoCli:function(d){ui.sheet.args=[d.id||null];renderSheet();},
@@ -8150,7 +8164,7 @@ function anaCadTexto(txt){var raw=String(txt||'').trim();if(!raw)return null;var
   if(!L.length&&r.dentes.length)L=r.dentes.map(function(d){return {d:d,t:r.tipo?r.tipo.id:'',imp:!!r.imp,m:r.imp?r.marca:'',c:r.imp?r.con:''};});
   if(r.pac)r.pac=r.pac.replace(/\s+(dia|pra|para|ate|até|no|na|com)(\s.*)?$/i,'').replace(/\s+(fix[oa]s?|reduzid\S*|coroas?|copings?|copins?|pontes?|protocolos?|facetas?|lentes?|onlays?|inlays?|overlays?|placas?|elementos?|dentes?|sobre|unid[oa]s?|provis\S*|encerament\S*|modelos?|p[oô]ntic\S*|zirc\S*|e-?max|dissilicato|metalo\S*)(\s.*)?$/i,'');
   if(!r.pac)r.pac=anaPacSolto(raw,r.cli);
-  r.dr=anaDentista(raw,r.cli);
+  r.dr=anaDentista(raw,r.cli);var mfr=t.match(/\b([34])\s*eixos?\b/);if(mfr)r.fr=mfr[1]+' eixos';
   if(!r.prazo){var md=t.match(/\bdia\s+(\d{1,2})\b/);if(md){var hj=new Date(today()+'T12:00:00'),dd=new Date(hj.getFullYear(),hj.getMonth(),+md[1],12);if(dd<hj)dd.setMonth(dd.getMonth()+1);r.prazo=dd.toISOString().slice(0,10);}}
   r.itensAna=L;r.dentes=L.map(function(x){return x.d;});if(!r.tipo&&itens[0])r.tipo=itens[0].tp;
   r.tiposAna=itens.filter(function(i){return i.ds.length;}).map(function(i){return (i.tp?i.tp.nome:'trabalho')+' ('+i.ds.join(', ')+')';});if(r.tiposAna.length)r.tipo={id:'',nome:r.tiposAna.join(' + ')};r.deTexto=true;return r;}
@@ -8218,7 +8232,7 @@ A.anaCadPreenche=function(){var ta=document.getElementById('anacad-t'),tx=ta?ta.
   r.itensAna.forEach(function(n){var e=its.filter(function(x){return x.d===n.d;})[0];if(e){if(n.t)e.t=n.t;if(n.u)e.u=true;e.imp=n.imp;if(n.imp){e.m=n.m||e.m;e.c=n.c||e.c;}else{e.m='';e.c='';}mud++;}else{its.push(n);nov++;}});
   var cli=r.cli||(V.cli?cliente(V.cli):null),obs=[V.obs,r.cor?'Cor '+r.cor:''].filter(Boolean).join(' · ');
   r.dentes=its.map(function(x){return x.d;});r.cli=cli;r.pac=r.pac||V.pac;r.prazo=r.prazo||V.prazo;r.mat=r.mat||V.mat;
-  r.dr=r.dr||V.dr;anaReabre(its,{pac:r.pac,dr:r.dr,prazo:r.prazo,mat:r.mat,urg:r.urg||V.urg,obs:obs,resumo:r},cli?cli.id:null,V.arqs);
+  r.dr=r.dr||V.dr;anaReabre(its,{pac:r.pac,dr:r.dr,fr:r.fr,prazo:r.prazo,mat:r.mat,urg:r.urg||V.urg,obs:obs,resumo:r},cli?cli.id:null,V.arqs);
   toast((mud?'Atualizei '+mud+' elemento'+(mud>1?'s':''):'')+(mud&&nov?' e ':'')+(nov?'marquei '+nov+' novo'+(nov>1?'s':''):'')+(mud||nov?'. ':'')+'Confira e toque em Criar pedido.');};
 var F={
   compNota:function(fd){var id=String(fd.get('id')||''),t=String(fd.get('t')||'').trim().slice(0,600);compNotaSalva(id,{texto:t}).then(function(ok){if(ok)toast(t?'Anotação salva.':'Anotação apagada.');});renderSheet();},
@@ -8525,7 +8539,7 @@ document.addEventListener('change',function(e){if(e.target&&e.target.id==='pp-cl
   if(t.dataset&&t.dataset.outro){var oi=document.getElementById(t.dataset.outro);if(oi){oi.hidden=t.value!=='__outro';if(!oi.hidden)oi.focus();}}
   if(t.id==='pd-mover'){setStatus(t.dataset.id,t.value);}
   if(t.id==='pg-cli'){openSheet(fPagamento,t.value||null);}
-  if(t.closest&&t.closest('form[data-form="pedido"]')&&(t.id==='pd-cli'||t.id==='pd-tipo'||t.id==='pd-rec')){var v=document.getElementById('pd-valor');if(v&&t.id!=='pd-rec'&&!t.form.dataset.id)v.dataset.manual='';atualizaCalc();}
+  if(t.id==='pd-cli')drPinta();if(t.closest&&t.closest('form[data-form="pedido"]')&&(t.id==='pd-cli'||t.id==='pd-tipo'||t.id==='pd-rec')){var v=document.getElementById('pd-valor');if(v&&t.id!=='pd-rec'&&!t.form.dataset.id)v.dataset.manual='';atualizaCalc();}
 });
 
 // Redesenha só quando a LARGURA muda (o teclado do celular muda só a altura) e nunca no meio de um formulário sendo preenchido.
