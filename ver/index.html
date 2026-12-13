@@ -167,6 +167,11 @@ function visualizar(id){
     vw._z=z;vw._e=ents;mostra(0);vw.scrollIntoView({behavior:'smooth',block:'start'});
   }).catch(function(e){vw.innerHTML='<p class="small">Não consegui abrir: '+esc(e.message)+'</p>';});
 }
+/* o HTML do exocad roda isolado (sem allow-same-origin) e quebra ao usar localStorage: entrega um armazenamento só na memória */
+var VER_INJ='<script>(function(){var mk=function(){var m={};return {getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null;},setItem:function(k,v){m[k]=String(v);},removeItem:function(k){delete m[k];},clear:function(){m={};},key:function(i){return Object.keys(m)[i]||null;},get length(){return Object.keys(m).length;}};};'+
+  'try{Object.defineProperty(window,"localStorage",{value:mk(),configurable:true});Object.defineProperty(window,"sessionStorage",{value:mk(),configurable:true});}catch(e){}'+
+  'try{Object.defineProperty(window,"indexedDB",{value:undefined,configurable:true});}catch(e){}})();<\/script>';
+function verInj(h){var i=h.search(/<head[^>]*>/i);return i>=0?h.replace(/<head[^>]*>/i,function(x){return x+VER_INJ;}):VER_INJ+h;}
 function mostra(i){
   var vw=document.getElementById('vw'),z=vw._z,n=vw._e[i],box=document.getElementById('vbox');
   [].forEach.call(vw.querySelectorAll('.vtabs button'),function(b,k){b.classList.toggle('on',k===i);});
@@ -175,7 +180,7 @@ function mostra(i){
     z.files[n].async('arraybuffer').then(function(buf){var pos=parseSTL(buf);if(!pos.length)throw new Error('STL vazio');document.getElementById('v3m').hidden=true;viewer=montaViewer(pos);}).catch(function(e){var m=document.getElementById('v3m');if(m)m.textContent='Não consegui abrir: '+e.message;});}
   else if(/\.html?$/i.test(n)){box.innerHTML='<p class="small">Abrindo a visualização…</p>';
     z.files[n].async('string').then(function(h){var f=document.createElement('iframe');f.className='vhtml';f.title=n;
-      f.setAttribute('sandbox','allow-scripts');f.srcdoc=h;box.innerHTML='';box.appendChild(f);});}
+      f.setAttribute('sandbox','allow-scripts');f.srcdoc=verInj(h);box.innerHTML='';box.appendChild(f);});}
   else{z.files[n].async('blob').then(function(b){var u=URL.createObjectURL(b);urls.push(u);box.innerHTML='<img class="vimg" alt="'+esc(n)+'" src="'+u+'">';});}
 }
 /* Baixar: tira o arquivo de dentro do zip e baixa o STL/HTML normal (o celular não abre .zip) */
