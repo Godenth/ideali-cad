@@ -2140,7 +2140,8 @@ function render(){setTimeout(function(){if(window.vzPos)vzPos();if(window.decoAp
     '<button class="icon-btn menu-btn" data-a="drawer" aria-label="Abrir menu">'+ICON.menu+'</button>'+
     '<div class="brand dk">'+logo(28)+'<span>Ideali CAD</span></div>'+
     '<h1 class="mb">'+titulo+'</h1><span class="spacer dk"></span>'+
-    '<input class="search dk" id="busca-top" type="search" autocomplete="off" placeholder="'+(ui.tab==='comp'?'Buscar componente, tipo ou código…':'Buscar pedido, paciente, cliente…')+'" value="'+(ui.tab==='pedidos'?esc(ui.busca):ui.tab==='comp'?esc(ui.compQ||''):'')+'">'+
+    /* a busca do topo só aparece onde ela filtra a própria tela (Pedidos e Componentes) */
+    (ui.tab==='pedidos'||ui.tab==='comp'?'<input class="search dk" id="busca-top" type="search" autocomplete="off" placeholder="'+(ui.tab==='comp'?'Buscar componente, tipo ou código…':'Buscar pedido, paciente, cliente…')+'" value="'+(ui.tab==='pedidos'?esc(ui.busca):esc(ui.compQ||''))+'">':'')+
     (EM_DEMO?'':valChip())+'<span class="dk">'+chip+'</span><span id="syncSt" class="sync '+(ui.sync||'salvo')+'">'+(ui.sync==='salvando'?'Salvando…':ui.sync==='erro'?'Erro ao salvar':'Salvo')+'</span>'+
     (EM_DEMO?'':'<button class="icon-btn som-bt'+(SOM.tocando?' on':'')+'" data-a="somAbre" title="Som: Spotify ou YouTube" aria-label="Som: Spotify ou YouTube">🎧</button>')+(TUT[ui.tab]?'<button class="icon-btn tut-q '+tutQClasse(ui.tab)+'" data-a="tutVer" title="Como usar esta tela" aria-label="Como usar esta tela">?</button>':'')+'<button class="btn pri dk" data-a="novoPedido" '+(w?'':'disabled')+'>+ Novo pedido</button>'+
     (EM_DEMO?'':pdBt())+contaMenu(nome,lix)+
@@ -4589,7 +4590,7 @@ function rPedidos(){
   var arq=ps.filter(function(p){return p.status==='arquivado';});
   var abertos=ps.filter(aberto),atr=abertos.filter(function(p){return atrasado(p);}).length,rec=somaAb(aReceber());
   var head_='<div class="between wrap"><div class="row wrap">'+
-      '<input class="search so-cel" id="busca" type="search" autocomplete="off" placeholder="Buscar paciente, cliente, dente ou nº" value="'+esc(ui.busca)+'" style="width:min(280px,100%)">'+(ui.busca.trim()?'<span class="btn sm so-pc" style="cursor:default">🔎 '+esc(ui.busca.trim())+'</span><button class="btn sm pri" data-a="buscaLimpa" title="Limpar a busca e mostrar todos os pedidos">✕ Limpar busca</button>':'')+
+      '<input class="search so-cel" id="busca" type="search" autocomplete="off" placeholder="Buscar paciente, cliente, dente ou nº" value="'+esc(ui.busca)+'" style="width:min(280px,100%)">'+(ui.busca.trim()?'<button class="btn sm pri" data-a="buscaLimpa" title="Limpar a busca e mostrar todos os pedidos">✕ Limpar busca</button>':'')+
       '<button class="btn sm pri" data-a="ppAbre" title="Cole o print da conversa do WhatsApp e a Ana preenche o pedido">📷 Pedido pelo print</button>'+
       '<span class="btn sm" style="cursor:default">Atrasados '+atr+'</span>'+
       '<button class="btn sm" data-a="tab" data-v="financeiro">A receber '+brl(rec)+'</button></div>'+
