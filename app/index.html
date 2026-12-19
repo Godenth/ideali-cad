@@ -6838,20 +6838,36 @@ async function geraPdfCobranca(cid,soGerar){
   doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor.apply(doc,cinza);
   var sub=[c&&c.doc?fmtDoc(c.doc):'',c&&c.cidade?c.cidade+(c.uf?'/'+c.uf:''):''].filter(Boolean).join(' · ');if(sub)doc.text(pdfTxt(sub),M,y+13);
   y+=24;
-  var cols=[{t:'Pedido',x:M,w:18},{t:'Trabalho',x:M+18,w:62},{t:'Paciente',x:M+80,w:22},{t:'Elementos',x:M+102,w:34},{t:'Data',x:M+136,w:22},{t:'Valor',x:W-M,w:0,r:true}];
-  function cab(){doc.setFillColor(238,235,253);doc.rect(M,y-5,W-2*M,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor.apply(doc,roxo);
-    cols.forEach(function(k){doc.text(k.t,k.r?k.x-2:k.x+2,y,k.r?{align:'right'}:undefined);});y+=8;doc.setFont('helvetica','normal');doc.setTextColor.apply(doc,tinta);}
-  cab();
-  ps.forEach(function(p,i){
-    var tr=doc.splitTextToSize(pdfTxt(nomeTrab(p)||'Trabalho'),cols[1].w-3),el=doc.splitTextToSize(pdfTxt((p.elementos||[]).join(', ')||'-'),cols[3].w-3),h=Math.max(tr.length,el.length)*4.6+3;
-    if(y+h>272){doc.addPage();y=20;cab();}
-    if(i%2){doc.setFillColor(248,247,252);doc.rect(M,y-4.5,W-2*M,h,'F');}
-    doc.setFontSize(9.5);doc.text('#'+p.num,M+2,y);doc.text(tr,cols[1].x+2,y);doc.text(pdfTxt(p.paciente||''),cols[2].x+2,y);doc.text(el,cols[3].x+2,y);
-    doc.text(dmy(p.entregue||p.recebido),cols[4].x+2,y);doc.setFont('helvetica','bold');doc.text(brl(p.valor),W-M-2,y,{align:'right'});doc.setFont('helvetica','normal');
-    y+=h;});
-  doc.setDrawColor(226,223,234);doc.line(M,y-2,W-M,y-2);y+=6;
-  doc.setFontSize(11);doc.setTextColor.apply(doc,cinza);doc.text(ps.length+' pedido(s)',M,y);
-  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(20,133,90);doc.text('Total: '+brl(tot),W-M,y,{align:'right'});doc.setFont('helvetica','normal');
+  var dts=ps.map(function(p){return p.entregue||p.recebido;}).filter(Boolean);
+  if(dts.length){var dmn=dts[0],dmx=dts[0];dts.forEach(function(d){if(d<dmn)dmn=d;if(d>dmx)dmx=d;});
+    doc.setFontSize(9);doc.setTextColor.apply(doc,cinza);doc.text(pdfTxt('Pedidos de '+dmy(dmn)+' a '+dmy(dmx)),M,y);y+=10;}
+  var VR=30,LH=4.3;
+  function trabResumo(p){var g={},ord=[];function add(n,q){if(!n)return;if(!g[n]){g[n]=0;ord.push(n);}g[n]+=q;}
+    itensDe(p).forEach(function(i){var t=tipo(i.t);add(t?t.nome:'',1);});(p.extras||[]).forEach(function(x){var t=tipo(x.t);add(t?t.nome:'',1);});
+    if(!ord.length){var t=tipo(p.tipoId);return (t&&t.nome)||'';}
+    return ord.map(function(n){return n+(g[n]>1?' ('+g[n]+')':'');}).join(' + ');}
+  var blocos=ps.map(function(p){
+    var els=(p.elementos||[]).slice().sort(function(a,b){return a-b;});
+    var lin=[
+      {t:pdfTxt('#'+p.num+' · '+dmy(p.entregue||p.recebido)+' · '+(p.paciente||'')),s:9.5,f:'bold',c:tinta,w:W-2*M-VR},
+      {t:pdfTxt((trabResumo(p)||'Trabalho')+' · '+(els.length?(els.length>8?els.length+' elem.: ':'')+els.join(', '):'-')),s:9,f:'normal',c:cinza,w:W-2*M}];
+    var det=[];if(p.material)det.push('Material: '+p.material);if(p.fresadora)det.push('Fresadora: '+p.fresadora);
+    (p.extras||[]).forEach(function(x){var t=tipo(x.t);if(t)det.push(pdfTxt(t.nome)+' · '+Math.max(1,+x.q||1)+'×'+(MOD_ARC[x.arc]?' ('+MOD_ARC[x.arc]+')':''));});
+    if(det.length)lin.push({t:pdfTxt('Detalhes: '+det.join(' · ')),s:8.5,f:'normal',c:cinza,w:W-2*M});
+    if(p.obs)lin.push({t:pdfTxt('Obs.: '+p.obs),s:8.5,f:'normal',c:tinta,w:W-2*M});
+    var L=[];lin.forEach(function(l){doc.splitTextToSize(l.t,l.w).forEach(function(s){L.push({t:s,s:l.s,f:l.f,c:l.c});});});
+    return {L:L,v:brl(p.valor),h:L.length*LH+6};
+  });
+  blocos.forEach(function(b,i){
+    if(y+b.h>272){doc.addPage();y=20;}
+    if(i%2){doc.setFillColor(248,247,252);doc.rect(M,y-4.5,W-2*M,b.h,'F');}
+    doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor.apply(doc,tinta);doc.text(b.v,W-M,y,{align:'right'});
+    b.L.forEach(function(l,k){doc.setFont('helvetica',l.f);doc.setFontSize(l.s);doc.setTextColor.apply(doc,l.c);doc.text(l.t,M,y+k*LH);});
+    y+=b.h;});
+  doc.setDrawColor(226,223,234);doc.line(M,y-2,W-M,y-2);y+=7;
+  var nEl=ps.reduce(function(s,p){return s+((p.elementos||[]).length);},0);
+  doc.setFontSize(11);doc.setTextColor.apply(doc,cinza);doc.text(ps.length+' pedidos · '+nEl+' elementos',M,y);
+  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor.apply(doc,roxo);doc.text('Total: '+brl(tot),W-M,y,{align:'right'});doc.setFont('helvetica','normal');
   y+=12;
   if(S.perfil.chave){
     var code=brcode(tot,'CAD'+Date.now().toString(36).toUpperCase()),qr=qrDataURL(code),lines;
