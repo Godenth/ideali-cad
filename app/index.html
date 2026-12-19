@@ -1854,7 +1854,8 @@ function perfilRow(){var p=S.perfil;return {nome:nn(p.nome),telefone:nn(p.telefo
   cidade_cptec_id:null,preferencias:{anim:(S.prefs||{}).anim||'on',tab:(S.prefs||{}).tab||{},msgs:(S.prefs||{}).msgs||{},metas:(S.prefs||{}).metas||null,onb:(S.prefs||{}).onb||null,tema:(S.prefs||{}).tema||null,modo:(S.prefs||{}).modo||null,secAuto:(S.prefs||{}).secAuto===false?false:null,boas:(S.prefs||{}).boas||null,equipe:(S.prefs||{}).equipe||null,passeio:(S.prefs||{}).passeio||null,deco:(S.prefs||{}).deco||null,fraseEnv:(S.prefs||{}).fraseEnv||null,val:(S.prefs||{}).val||null,mem:(S.prefs||{}).mem||null,leads:(S.prefs||{}).leads||null,orig:(S.prefs||{}).orig||null,premios:(S.prefs||{}).premios||null,lib:(S.prefs||{}).lib||null,leadsIdeali:(S.prefs||{}).leadsIdeali||null,dupIgn:(S.prefs||{}).dupIgn||null,tut:(S.prefs||{}).tut||null,tutOff:(S.prefs||{}).tutOff||null,tutSim:(S.prefs||{}).tutSim||null,semMod:(S.prefs||{}).semMod||null,som:(S.prefs||{}).som||null,dicas:(S.prefs||{}).dicas||null,bvEnv:(S.prefs||{}).bvEnv||null,dashFull:(S.prefs||{}).dashFull||null,labNome:(S.prefs||{}).labNome||null,dentistas:(S.prefs||{}).dentistas||null,cidadeGeo:p.cidadeGeo||null}};}
 function tiraFoto(){SNAP={perfil:JSON.stringify(perfilRow()),logo:(S.perfil&&S.perfil.logo)||''};ORDEM.forEach(function(k){var m={};S[k].forEach(function(x){m[x.id]=JSON.stringify(MAP[k].to(x));});SNAP[k]=m;});}
 function agendaSync(){if(!S.sessao)return;clearTimeout(syncTimer);marcaSync('salvando');syncTimer=setTimeout(function(){syncFila=syncFila.then(sincroniza);},350);}
-function marcaSync(st){ui.sync=st;var el=document.getElementById('syncSt');if(el){el.textContent=st==='salvando'?'Salvando…':st==='erro'?'Erro ao salvar':'Salvo';el.className='sync '+st;}}
+function marcaSync(st){clearTimeout(ui.syncT);ui.sync=st;var el=document.getElementById('syncSt');if(el){el.textContent=st==='salvando'?'Salvando…':st==='erro'?'Erro ao salvar':st==='salvo'?'Salvo':'';el.className='sync '+(st||'');}
+  if(st==='salvo')ui.syncT=setTimeout(function(){if(ui.sync!=='salvo')return;ui.sync='';var e2=document.getElementById('syncSt');if(e2){e2.textContent='';e2.className='sync';}},2000);}
 async function sincroniza(){
   if(!sb||!S.sessao)return;
   try{
@@ -2146,20 +2147,20 @@ function render(){setTimeout(function(){if(window.vzPos)vzPos();if(window.decoAp
     '<h1 class="mb">'+titulo+'</h1><span class="spacer dk"></span>'+
     /* a busca do topo só aparece onde ela filtra a própria tela (Pedidos e Componentes) */
     (ui.tab==='pedidos'||ui.tab==='comp'?'<input class="search dk" id="busca-top" type="search" autocomplete="off" placeholder="'+(ui.tab==='comp'?'Buscar componente, tipo ou código…':'Buscar pedido, paciente, cliente…')+'" value="'+(ui.tab==='pedidos'?esc(ui.busca):esc(ui.compQ||''))+'">':'')+
-    (EM_DEMO?'':valChip())+'<span class="dk">'+chip+'</span><span id="syncSt" class="sync '+(ui.sync||'salvo')+'">'+(ui.sync==='salvando'?'Salvando…':ui.sync==='erro'?'Erro ao salvar':'Salvo')+'</span>'+
+    (EM_DEMO?'':valChip())+'<span class="dk">'+chip+'</span><span id="syncSt" class="sync '+(ui.sync||'')+'">'+(ui.sync==='salvando'?'Salvando…':ui.sync==='erro'?'Erro ao salvar':ui.sync==='salvo'?'Salvo':'')+'</span>'+
     (EM_DEMO?'':'<button class="icon-btn som-bt'+(SOM.tocando?' on':'')+'" data-a="somAbre" title="Som: Spotify ou YouTube" aria-label="Som: Spotify ou YouTube">🎧</button>')+(TUT[ui.tab]?'<button class="icon-btn tut-q '+tutQClasse(ui.tab)+'" data-a="tutVer" title="Como usar esta tela" aria-label="Como usar esta tela">?</button>':'')+'<button class="btn pri dk" data-a="novoPedido" '+(w?'':'disabled')+'>+ Novo pedido</button>'+
     (EM_DEMO?'':pdBt())+contaMenu(nome,lix)+
     '<span class="menu-btn">'+chip.replace('Grátis no lançamento','Grátis')+'</span></div>'+
     '<nav class="tnav" aria-label="Menu principal"><div class="tnav-in">'+flat.map(function(it){
       var badge=it[0]==='secretarios'&&NL?'<span class="badge" style="background:var(--ok)">'+NL+'</span>':it[0]==='pedidos'&&urg?'<span class="badge">'+urg+'</span>':'';
       var z=itSd(it[0],it[1]);return '<button class="'+(ui.tab===it[0]?'on':'')+z.c+'"'+z.st+' data-a="tab" data-v="'+it[0]+'">'+ICON[it[0]]+'<span>'+z.l+'</span>'+badge+'</button>';}).join('')+
-      '<button class="'+(MAIS_IDS.indexOf(ui.tab)>=0?'on':'')+'" data-a="tab" data-v="mais">'+ICON.menu+'<span>Mais'+(MAIS_IDS.indexOf(ui.tab)>=0&&ui.tab!=='mais'?' · '+esc(TITULOS[ui.tab]||''):'')+'</span>'+(NL?'<span class="badge" style="background:var(--ok)">'+NL+'</span>':'')+'</button>'+
+      '<button class="'+(MAIS_IDS.indexOf(ui.tab)>=0?'on':'')+'" data-a="tab" data-v="mais">'+ICON.menu+'<span>Mais'+(MAIS_IDS.indexOf(ui.tab)>=0&&ui.tab!=='mais'?' · '+esc(TITULOS[ui.tab]||''):'')+'</span>'+(NL?'<span class="badge" style="background:var(--ok);width:8px;min-width:8px;height:8px;padding:0;border-radius:99px"></span>':'')+'</button>'+
       '</div></nav></header>';
   var bnav='<nav class="bnav" aria-label="Navegação">'+
     bn('dashboard','Início')+bn('pedidos','Produção')+
     '<button data-a="novoPedido" aria-label="Novo pedido" '+(w?'':'disabled')+'><span class="plus">+</span></button>'+
     bn('financeiro','Financeiro')+
-    '<button data-a="tab" data-v="mais" class="'+(['dashboard','pedidos','financeiro'].indexOf(ui.tab)<0?'on':'')+'">'+ICON.menu+'<span>Mais</span>'+(NL?'<span class="badge" style="background:var(--ok)">'+NL+'</span>':'')+'</button></nav>';
+    '<button data-a="tab" data-v="mais" class="'+(['dashboard','pedidos','financeiro'].indexOf(ui.tab)<0?'on':'')+'">'+ICON.menu+'<span>Mais</span>'+(NL?'<span class="badge" style="background:var(--ok);width:8px;min-width:8px;height:8px;padding:0;border-radius:99px"></span>':'')+'</button></nav>';
   app.innerHTML='<div class="shell '+(ui.drawer?'open':'')+'">'+side+'<div class="scrim" data-a="drawer"></div>'+
     '<div class="content">'+top+'<main class="main">'+
     (w?'':'<div class="banner bad"><span><b>Conta bloqueada.</b> Seus dados estão guardados. Você pode ver e exportar, mas não pode criar nem alterar.</span><button class="btn sm" data-a="tab" data-v="config">Ver assinatura</button></div>')+
@@ -2286,9 +2287,8 @@ var DD={
 function dd(k){
   var o=DD[k],ops=o.opts(),v=o.get(),i=0;for(var j=0;j<ops.length;j++)if(ops[j][0]===v)i=j;
   var lista=o.rev?ops.slice().reverse():ops,open=ui.ddOpen===k;
-  return '<div class="dd"><button class="icon-btn" data-a="ddStep" data-k="'+k+'" data-d="-1" aria-label="Anterior" '+(i<=0?'disabled':'')+'>‹</button>'+
+  return '<div class="dd">'+
     '<button class="dd-btn" data-a="ddOpen" data-k="'+k+'" aria-haspopup="listbox" aria-expanded="'+open+'"><small>'+o.label+'</small><b>'+esc(ops[i][1])+'</b><span class="car">▾</span></button>'+
-    '<button class="icon-btn" data-a="ddStep" data-k="'+k+'" data-d="1" aria-label="Próximo" '+(i>=ops.length-1?'disabled':'')+'>›</button>'+
     (open?'<div class="dd-menu" role="listbox">'+lista.map(function(op){return '<button role="option" data-a="ddPick" data-k="'+k+'" data-v="'+op[0]+'" class="'+(op[0]===v?'on':'')+'" aria-selected="'+(op[0]===v)+'">'+esc(op[1])+(op[0]===v?'<span>✓</span>':'')+'</button>';}).join('')+'</div>':'')+
   '</div>';
 }
@@ -2443,8 +2443,8 @@ function valuation(){var t=today(),P=alive(S.pedidos).filter(function(p){return 
   return {val:val,anual:Math.round(anual),m:m,F:F,rec12:rec12,idade:idade,projetado:idade<365};}
 function valHist(v){try{var h=(S.prefs&&S.prefs.val)||{},k=monthOf(today());if(S.sessao&&!EM_DEMO&&h[k]!==v.val){h=JSON.parse(JSON.stringify(h));h[k]=v.val;var ks=Object.keys(h).sort();while(ks.length>24)delete h[ks.shift()];S.prefs=S.prefs||{};S.prefs.val=h;clearTimeout(ui.valT);ui.valT=setTimeout(function(){save();},3000);}
   var ant=h[prevMonth(k)];return ant!=null?ant:null;}catch(e){return null;}}
-function valChip(){var v=null;try{v=valuation();}catch(e){return '';}var ant=valHist(v),d=ant!=null&&ant>0?Math.round((v.val-ant)/ant*100):null;
-  return '<button class="val-chip" data-a="valuation" title="Valuation: quanto sua empresa de CAD vale hoje"><small>Valuation</small><b>'+brlCurto(v.val)+'</b>'+(d!=null&&d!==0?'<i class="'+(d>0?'up':'dn')+'">'+(d>0?'▲':'▼')+Math.abs(d)+'%</i>':'')+'</button>';}
+function valChip(){if(!S.admin)return '';var v=null;try{v=valuation();}catch(e){return '';}var ant=valHist(v),d=ant!=null&&ant>0?Math.round((v.val-ant)/ant*100):null;
+  return '<button class="val-chip dk" data-a="valuation" title="Valuation: quanto sua empresa de CAD vale hoje"><small>Valuation</small><b>'+brlCurto(v.val)+'</b>'+(d!=null&&d!==0?'<i class="'+(d>0?'up':'dn')+'">'+(d>0?'▲':'▼')+Math.abs(d)+'%</i>':'')+'</button>';}
 function prChip(){var c;try{c=premiosDe().c;}catch(e){return '';}var it=PRESENTES.filter(function(x){return c[x[0]]>0;});if(!it.length)return '';var pop=ui.prPop;ui.prPop=false;
   return '<button class="val-chip pr-chip'+(pop?' pop':'')+'" data-a="tab" data-v="metas" title="Seus presentes por meta batida: '+esc(premiosTxt())+'">'+it.map(function(x){return '<span><i>'+x[1]+'</i><b>'+c[x[0]]+'</b></span>';}).join('')+'</button>';}
 function fValuation(){var v=valuation(),ant=null;try{ant=((S.prefs&&S.prefs.val)||{})[prevMonth(monthOf(today()))];}catch(e){}
@@ -4667,13 +4667,13 @@ function kcard(p){
   var c=cliente(p.clienteId),t=tipoPed(p),w=canWrite(),dis=w?'':'disabled',late=atrasado(p);
   var nf=alive(S.arquivos).filter(function(a){return a.pedidoId===p.id&&!a.removido;}).length;
   var x=acoes(p),extra=x.extra,acts=x.acts;
-  return '<div class="kcard '+(p.urgente?'u':'')+'" data-a="verPedido" data-id="'+p.id+'" role="button" tabindex="0" draggable="'+(w?'true':'false')+'">'+
-    '<div class="r"><span class="mono small muted">#'+p.num+'</span><span class="row" style="gap:4px">'+(p.pausado?'<span class="tag w">⏸ Pausado</span>':'')+(p.urgente?'<span class="tag u">Urgente</span>':'')+(p.pago?'<span class="tag ok">Pago</span>':'')+'</span></div>'+
+  return '<div class="kcard '+((p.urgente&&aberto(p))?'u':'')+'" data-a="verPedido" data-id="'+p.id+'" role="button" tabindex="0" draggable="'+(w?'true':'false')+'">'+
+    '<div class="r"><span class="mono small muted">#'+p.num+'</span><span class="row" style="gap:4px">'+(p.pausado?'<span class="tag w">⏸ Pausado</span>':'')+((p.urgente&&aberto(p))?'<span class="tag u">Urgente</span>':'')+(p.pago?'<span class="tag ok">Pago</span>':'')+'</span></div>'+
     '<div class="kc-who">'+iconeTrab(p)+'<div class="kc-nm"><span class="pac" title="Paciente">'+ICO_PAC+esc(p.paciente)+'</span>'+
     '<span class="who cli" title="Cliente">'+ICO_CLI+esc(c?c.nome:'(cliente excluído)')+(p.dentista?' · '+esc(p.dentista):'')+'</span></div></div>'+
     '<span class="trab">'+esc(t?t.nome:'—')+'</span>'+
     '<div class="r small"><span class="mono">'+elTxt(p.elementos)+'</span><span class="mono val">'+brl(p.valor)+'</span></div>'+
-    '<div class="r small"><span class="'+(late?'late':'muted')+'">prazo '+(p.prazo?dm(p.prazo):'—')+'</span>'+(nf?'<span class="muted">📎 '+nf+'</span>':'')+'</div>'+
+    (p.prazo||nf?'<div class="r small">'+(p.prazo?'<span class="'+(late?'late':'muted')+'">prazo '+dm(p.prazo)+'</span>':'')+(nf?'<span class="muted">📎 '+nf+'</span>':'')+'</div>':'')+
     extra+(acts?'<div class="acts">'+acts+'</div>':'')+'</div>';
 }
 /* ---------- Ícone do tipo de trabalho (canto do card da Produção) ---------- */
@@ -4710,10 +4710,10 @@ function acoes(p){
     acts='<button class="btn sm" data-a="copiarPend" data-id="'+p.id+'">Copiar aviso</button><button class="btn sm pri" data-a="st" data-st="entrada" data-id="'+p.id+'" '+dis+'>Resolvido</button>';
   }else if(p.status==='aprovacao'){
     var d=Math.max(0,daysBetween(p.aprovDesde||today(),today()));
-    extra='<span class="small '+(d>=3?'late':'muted')+'">Aguardando há '+d+' dia(s)'+(p.ajustes?' · '+p.ajustes+' ajuste(s)':'')+'</span>';
+    extra=(d>0?'<span class="small '+(d>=3?'late':'muted')+'">Aguardando há '+d+' dia(s)'+(p.ajustes?' · '+p.ajustes+' ajuste(s)':'')+'</span>':(p.ajustes?'<span class="small muted">'+p.ajustes+' ajuste(s)</span>':''));
     acts='<button class="btn sm" data-a="ajuste" data-id="'+p.id+'" '+dis+'>Pediu ajuste</button><button class="btn sm pri" data-a="st" data-st="finalizado" data-id="'+p.id+'" '+dis+'>Aprovado ✓</button>';
   }else if(p.status==='finalizado'){
-    extra=p.entregue?'<div class="ask env"><b>✓ Enviado ao cliente em '+dmy(p.entregue)+'</b><span class="small muted">Fica aqui até o fim do mês e vai sozinho para o arquivo em '+dmy(proxMes(p.entregue))+'.</span><div class="row"><button class="btn sm" data-a="desfazEnvio" data-id="'+p.id+'" '+dis+'>Desfazer</button><button class="btn sm" data-a="st" data-st="arquivado" data-id="'+p.id+'" '+dis+'>Arquivar agora</button></div></div>':
+    extra=p.entregue?'<div class="ask env" style="padding:6px 10px"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="small muted">✓ Enviado '+dm(p.entregue)+' · arquiva '+dm(proxMes(p.entregue))+'</span><span class="row" style="gap:6px;margin-left:auto"><button class="btn sm" style="padding:3px 8px;font-size:.72rem" data-a="desfazEnvio" data-id="'+p.id+'" '+dis+'>Desfazer</button><button class="btn sm" style="padding:3px 8px;font-size:.72rem" data-a="st" data-st="arquivado" data-id="'+p.id+'" '+dis+'>Arquivar agora</button></span></div></div>':
       '<div class="ask"><b>Enviado para o cliente?</b><div class="row"><button class="btn sm" data-a="naoEnviado" data-id="'+p.id+'" '+dis+'>Não</button><button class="btn sm pri" data-a="enviado" data-id="'+p.id+'" '+dis+'>Sim, enviado</button></div></div>';
   }
   return {extra:extra,acts:acts};
