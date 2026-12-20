@@ -1874,6 +1874,7 @@ function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate
 function today(){return iso(new Date());}
 function addDays(s,n){var d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d);}
 function dm(s){if(!s)return '';var p=s.split('-');return p[2]+'/'+p[1];}
+function dmA(s){if(!s)return '';var p=s.split('-');return p[0]!==today().slice(0,4)?p[2]+'/'+p[1]+'/'+p[0]:p[2]+'/'+p[1];}
 function dmy(s){if(!s)return '';var p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
 function monthOf(s){return s?s.slice(0,7):'';}
 function prevMonth(m){var y=+m.slice(0,4),mo=+m.slice(5,7)-1;if(mo<1){mo=12;y--;}return y+'-'+pad(mo);}
@@ -4878,7 +4879,7 @@ function kcard(p){
     '<span class="who cli" title="Cliente">'+ICO_CLI+esc(c?c.nome:'(cliente excluído)')+(p.dentista?' · '+esc(p.dentista):'')+'</span></div></div>'+
     '<span class="trab">'+esc(t?t.nome:'—')+'</span>'+
     '<div class="r small"><span class="mono">'+elTxt(p.elementos)+'</span><span class="mono val">'+brl(p.valor)+'</span></div>'+
-    (p.prazo||nf?'<div class="r small">'+(p.prazo?'<span class="'+(late?'late':'muted')+'">prazo '+dm(p.prazo)+'</span>':'')+(nf?'<span class="muted">📎 '+nf+'</span>':'')+'</div>':'')+
+    (p.recebido||p.prazo||nf?'<div class="r small"><span class="muted">'+(p.recebido?'criado '+dmA(p.recebido):'')+(p.recebido&&p.prazo?' · ':'')+(p.prazo?'<span class="'+(late?'late':'')+'">prazo '+dmA(p.prazo)+'</span>':'')+'</span>'+(nf?'<span class="muted">📎 '+nf+'</span>':'')+'</div>':'')+
     extra+(acts?'<div class="acts">'+acts+'</div>':'')+'</div>';
 }
 /* ---------- Ícone do tipo de trabalho (canto do card da Produção) ---------- */
