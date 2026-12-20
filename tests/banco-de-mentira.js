@@ -65,7 +65,15 @@ function codigo(fix) {
       signInWithPassword:function(){sess={user:U};ouvintes.forEach(function(cb){cb('SIGNED_IN',sess);});return Promise.resolve({data:{session:sess,user:U},error:null});},
       signUp:function(){return Promise.resolve({data:{user:U,session:sess},error:null});},resetPasswordForEmail:function(){return Promise.resolve({data:{},error:null});},
       updateUser:function(){return Promise.resolve({data:{user:U},error:null});},mfa:{listFactors:function(){return Promise.resolve({data:{totp:[],all:[]},error:null});},getAuthenticatorAssuranceLevel:function(){return Promise.resolve({data:{currentLevel:'aal1',nextLevel:'aal1'},error:null});}}},
-    storage:{from:function(b){return {createSignedUrl:function(p){return Promise.resolve({data:{signedUrl:'about:blank#'+p},error:null});},
+    storage:{from:function(b){var dono=U?String(U.id):null;
+      function rls(p){if(!dono||String(p).split('/')[0]!==dono)return {data:null,error:{message:'new row violates row-level security policy for table "objects"'}};return null;}
+      function url(p){return 'https://mock/signed/'+p+'?t='+Date.now();}
+      if(b==='comprovantes'){return {createSignedUrl:function(p){var e=rls(p);if(e)return Promise.resolve(e);return Promise.resolve({data:{signedUrl:url(p)},error:null});},
+        createSignedUrls:function(ps){return Promise.resolve({data:(ps||[]).map(function(p){var e=rls(p);return e?{path:p,error:e.error}:{path:p,signedUrl:url(p),error:null};}),error:null});},
+        upload:function(p){var e=rls(p);window.__GRAVOU.push({t:'storage:'+b,op:'upload',path:p});return Promise.resolve(e||{data:{path:p},error:null});},
+        remove:function(ps){var ok=[],bloq=null;(ps||[]).forEach(function(p){var e=rls(p);if(e)bloq=e;else ok.push(p);});if(bloq)return Promise.resolve(bloq);window.__GRAVOU.push({t:'storage:'+b,op:'remove',n:ok.length});return Promise.resolve({data:ok,error:null});},
+        list:function(){return Promise.resolve({data:[],error:null});},download:function(){return Promise.resolve({data:new Blob(['x']),error:null});},getPublicUrl:function(p){return {data:{publicUrl:'about:blank#'+p}};}};}
+      return {createSignedUrl:function(p){return Promise.resolve({data:{signedUrl:'about:blank#'+p},error:null});},
       createSignedUrls:function(ps){return Promise.resolve({data:(ps||[]).map(function(p){return {path:p,signedUrl:'about:blank#'+p,error:null};}),error:null});},
       upload:function(p){window.__GRAVOU.push({t:'storage:'+b,op:'upload',path:p});return Promise.resolve({data:{path:p},error:null});},remove:function(){return Promise.resolve({data:[],error:null});},
       list:function(){return Promise.resolve({data:[],error:null});},download:function(){return Promise.resolve({data:new Blob(['x']),error:null});},getPublicUrl:function(p){return {data:{publicUrl:'about:blank#'+p}};}};}},

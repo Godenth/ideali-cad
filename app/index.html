@@ -1845,6 +1845,7 @@ body.pd-trava{overflow:hidden}
 .pag{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
 .pag .btn{min-width:36px;padding:6px 10px;font-size:.85rem}
 .pag .btn[disabled]{opacity:.45;cursor:default}
+.pg-ler{font-size:.82rem;color:var(--accent);cursor:pointer;user-select:none;white-space:nowrap}.pg-ler:hover{text-decoration:underline}
 </style>
 
 <div id="app"></div>
@@ -1903,8 +1904,8 @@ var MAP={
     to:function(x){return {valor_minimo:+x.min||0,percentual:+x.pct,deleted_at:ts(x.deleted)};},
     from:function(r){return {id:r.id,min:+r.valor_minimo,pct:+r.percentual,deleted:dia(r.deleted_at)};}},
   pagamentos:{t:'pagamentos',
-    to:function(x){return {cliente_id:x.clienteId,valor:+x.valor,data:x.data,forma:x.forma,observacoes:nn((x.obs||'')+(x.comprovante?(x.obs?' · ':'')+'Comprovante: '+x.comprovante.nome:'')),deleted_at:ts(x.deleted)};},
-    from:function(r){return {id:r.id,clienteId:r.cliente_id,valor:+r.valor,data:dia(r.data),forma:r.forma,obs:r.observacoes||'',comprovante:null,pedidos:[],deleted:dia(r.deleted_at)};}},
+    to:function(x){return {cliente_id:x.clienteId,valor:+x.valor,data:x.data,forma:x.forma,observacoes:nn(x.obs),comprovante_key:nn(x.comprovanteKey),deleted_at:ts(x.deleted)};},
+    from:function(r){return {id:r.id,clienteId:r.cliente_id,valor:+r.valor,data:dia(r.data),forma:r.forma,obs:r.observacoes||'',comprovanteKey:r.comprovante_key||null,pedidos:[],deleted:dia(r.deleted_at)};}},
   pedidos:{t:'pedidos',
     to:function(x){var p=x.pendencia||{};return {numero:x.num,cliente_id:x.clienteId,paciente:x.paciente,elementos:x.elementos||[],tipo_trabalho_id:nn(x.tipoId),cor:nn(x.cor),observacoes:nn(x.obs),
       valor:+x.valor||0,urgente:!!x.urgente,status:x.status,pendencia_motivos:p.motivos||[],pendencia_obs:nn(p.obs),pendencia_desde:x.pendencia?nn(p.desde):null,aprovacao_desde:nn(x.aprovDesde),
@@ -2068,7 +2069,7 @@ function seed(){
   var p7=ped(hel,'C.D.',[13,12,11,21,22,23],faceta,'B1',addDays(t,-20),addDays(t,-18),'arquivado',{entregue:addDays(t,-18),pago:addDays(t,-10)});
   var p8=ped(pau,'E.F.',[36],coroa,'A3',addDays(t,-60),addDays(t,-58),'arquivado',{entregue:addDays(t,-58)});
   var p9=ped(sor,'H.I.',[26],impl,'A2',addDays(t,-13),addDays(t,-12),'arquivado',{entregue:addDays(t,-12),pago:addDays(t,-6)});
-  function pg(c,ps,data,forma){var g={id:uid(),clienteId:c.id,valor:ps.reduce(function(s,p){return s+p.valor;},0),data:data,forma:forma,obs:'',comprovante:null,pedidos:ps.map(function(p){return p.id;}),exemplo:true};
+  function pg(c,ps,data,forma){var g={id:uid(),clienteId:c.id,valor:ps.reduce(function(s,p){return s+p.valor;},0),data:data,forma:forma,obs:'',pedidos:ps.map(function(p){return p.id;}),exemplo:true};
     ps.forEach(function(p){p.pagamentoId=g.id;});st.pagamentos.push(g);}
   pg(odo,[p10],pm+'-20','pix'); pg(hel,[p7],addDays(t,-10),'pix'); pg(sor,[p9],addDays(t,-6),'transferencia');
   // histórico dos últimos meses, para o dashboard ter o que mostrar
@@ -5036,7 +5037,7 @@ function liPedCli(p){var t2=tipoPed(p);
 }
 function liPagCli(g){
   var q=(g.pedidos||[]).map(function(pid){var p2=byId(S.pedidos,pid);return p2?'#'+p2.num:null;}).filter(Boolean).join(', ');
-  return '<button class="li" data-a="verPagamento" data-id="'+g.id+'"><span class="t" style="flex:1;min-width:0"><b>'+dmy(g.data)+' · '+brl(g.valor)+'</b><span>'+formaNome(g.forma)+(q?' · quitou '+esc(q):'')+(g.comprovante?' · 📎 '+esc(g.comprovante.nome):'')+'</span></span><span class="mono" style="color:var(--ok)">'+brl(g.valor)+'</span></button>';
+  return '<button class="li" data-a="verPagamento" data-id="'+g.id+'"><span class="t" style="flex:1;min-width:0"><b>'+dmy(g.data)+' · '+brl(g.valor)+'</b><span>'+formaNome(g.forma)+(q?' · quitou '+esc(q):'')+'</span></span><span class="row" style="gap:8px"><span class="mono" style="color:var(--ok)">'+brl(g.valor)+'</span>'+(g.comprovanteKey?'<span class="pg-ler" data-a="pgCompVer" data-id="'+g.id+'" title="Abrir o comprovante">📎 Ver</span>':'')+'</span></button>';
 }
 
 /* ---------- Link de acompanhamento para o cliente ---------- */
@@ -5123,7 +5124,7 @@ function rFinanceiro(){
       linhas.map(function(l){var ab=l.o.t-l.o.p;return '<tr style="border-top:1px solid var(--line)"><td style="padding:10px 0"><button class="btn sm" data-a="verCliente" data-id="'+l.c.id+'" style="border:0;padding:0;background:none;font-weight:600">'+esc(l.c.nome)+'</button></td><td class="mono" style="text-align:right">'+l.o.n+'</td><td class="mono" style="text-align:right">'+brl(l.o.t)+'</td><td class="mono" style="text-align:right;color:var(--ok)">'+brl(l.o.p)+'</td><td class="mono" style="text-align:right;color:'+(ab?'var(--urgent)':'inherit')+'">'+brl(ab)+'</td></tr>';}).join('')+
       '</tbody></table></div>':'<p class="empty">Nenhum pedido neste período.</p>')+'</section>'+
     '<section class="card stack"><h2>Pagamentos recebidos</h2>'+
-      (pgs.length?'<div class="list">'+pgs.slice(0,60).map(function(g){var c=cliente(g.clienteId);return '<button class="li" data-a="verPagamento" data-id="'+g.id+'"><span class="t"><b>'+esc(c?c.nome:'')+'</b><span>'+dmy(g.data)+' · '+formaNome(g.forma)+' · '+g.pedidos.length+' pedido(s)'+(g.comprovante?' · 📎 comprovante':'')+'</span></span><span class="mono" style="color:var(--ok)">'+brl(g.valor)+'</span></button>';}).join('')+'</div>':'<p class="empty">Nenhum pagamento neste período.</p>')+'</section>';
+      (pgs.length?'<div class="list">'+pgs.slice(0,60).map(function(g){var c=cliente(g.clienteId);return '<button class="li" data-a="verPagamento" data-id="'+g.id+'"><span class="t"><b>'+esc(c?c.nome:'')+'</b><span>'+dmy(g.data)+' · '+formaNome(g.forma)+' · '+g.pedidos.length+' pedido(s)</span></span><span class="row" style="gap:8px"><span class="mono" style="color:var(--ok)">'+brl(g.valor)+'</span>'+(g.comprovanteKey?'<span class="pg-ler" data-a="pgCompVer" data-id="'+g.id+'" title="Abrir o comprovante">📎 Ver</span>':'')+'</span></button>';}).join('')+'</div>':'<p class="empty">Nenhum pagamento neste período.</p>')+'</section>';
 }
 
 /* ---------- Financeiro: páginas próprias do submenu ---------- */
@@ -5139,7 +5140,7 @@ function rExtratos(){
   var pgs=alive(S.pagamentos).sort(function(a,b){return b.data<a.data?-1:1;}).slice(0,30);
   return '<div class="between wrap" style="gap:10px"><div class="row wrap" style="gap:8px;align-items:center"><h2 style="margin:0">Extratos</h2><span class="small muted">Pedidos, pagamentos e saldo por cliente.</span></div></div>'+
     '<section class="card stack">'+(cs.length?'<div class="list">'+cs.map(function(x){return '<button class="li" data-a="extVer" data-id="'+x.c.id+'"><span class="t"><b>'+esc(x.c.nome)+'</b><span>'+(x.sd<0?'Saldo a pagar':x.sd>0?'Crédito do cliente':'Em dia')+'</span></span><span class="row" style="gap:8px"><span class="mono" style="color:'+(x.sd<0?'var(--urgent)':'inherit')+'">'+brlS(x.sd)+'</span><span aria-hidden="true">›</span></span></button>';}).join('')+'</div>':'<p class="empty">Nenhum cliente com pedidos ou pagamentos ainda.</p>')+'</section>'+
-    '<section class="card stack"><h2>Pagamentos registrados</h2>'+(pgs.length?'<div class="list">'+pgs.map(function(g){var c=cliente(g.clienteId);return '<button class="li" data-a="verPagamento" data-id="'+g.id+'"><span class="t"><b>'+esc(c?c.nome:'')+'</b><span>'+dmy(g.data)+' · '+formaNome(g.forma)+' · '+g.pedidos.length+' pedido(s)'+(g.comprovante?' · 📎 comprovante':'')+'</span></span><span class="mono" style="color:var(--ok)">'+brl(g.valor)+'</span></button>';}).join('')+'</div>':'<p class="empty">Nenhum pagamento registrado.</p>')+'</section>';
+    '<section class="card stack"><h2>Pagamentos registrados</h2>'+(pgs.length?'<div class="list">'+pgs.map(function(g){var c=cliente(g.clienteId);return '<button class="li" data-a="verPagamento" data-id="'+g.id+'"><span class="t"><b>'+esc(c?c.nome:'')+'</b><span>'+dmy(g.data)+' · '+formaNome(g.forma)+' · '+g.pedidos.length+' pedido(s)</span></span><span class="row" style="gap:8px"><span class="mono" style="color:var(--ok)">'+brl(g.valor)+'</span>'+(g.comprovanteKey?'<span class="pg-ler" data-a="pgCompVer" data-id="'+g.id+'" title="Abrir o comprovante">📎 Ver</span>':'')+'</span></button>';}).join('')+'</div>':'<p class="empty">Nenhum pagamento registrado.</p>')+'</section>';
 }
 
 /* ---------- Ranking ---------- */
@@ -6034,7 +6035,7 @@ function impGrava(){if(!guard())return;var X=ui.imp;if(!X)return;var pl=impPlano
       recebido:p.criado,prazo:null,entregue:x.st==='entrada'?null:p.criado,pago:p.pago||null,pagamentoId:null,impMarca:'',impTipo:'',sbImg:'',material:'',fresadora:''};
     S.pedidos.push(o);pid[p.n]=o;nP++;});
   pl.G.forEach(function(g){var ps=g.pedidos.map(function(n){return pid[n];}).filter(Boolean);if(!ps.length)return;
-    var fm=['pix','transferencia','dinheiro','cartao'].indexOf(g.forma)>=0?g.forma:'pix',o={id:uid(),clienteId:cid[g.cli],valor:+g.valor,data:g.data,forma:fm,obs:(g.obs||'')+(fm!==g.forma?' Forma marcada como Pix por padrão.':''),pedidos:ps.map(function(p){return p.id;}),comprovante:null};
+    var fm=['pix','transferencia','dinheiro','cartao'].indexOf(g.forma)>=0?g.forma:'pix',o={id:uid(),clienteId:cid[g.cli],valor:+g.valor,data:g.data,forma:fm,obs:(g.obs||'')+(fm!==g.forma?' Forma marcada como Pix por padrão.':''),pedidos:ps.map(function(p){return p.id;})};
     ps.forEach(function(p){p.pago=g.data;p.pagamentoId=o.id;});S.pagamentos.push(o);nG++;});
   ui.imp=null;save();closeSheet();ui.tab='pedidos';render();
   toast('Importado: '+plural(nP,'pedido','pedidos')+', '+plural(nC,'cliente novo','clientes novos')+', '+plural(nG,'pagamento','pagamentos')+(nT?', '+plural(nT,'tipo novo','tipos novos'):'')+'.');}
@@ -6997,7 +6998,7 @@ function fPagamento(cid,preIds){
     '<label class="check" style="justify-content:flex-start;gap:8px"><input type="radio" name="dif" value="aberto" checked> <span><b>Ficam em aberto</b> para receber depois</span></label>'+
     '<label class="check" style="justify-content:flex-start;gap:8px"><input type="radio" name="dif" value="desc"> <span>Foi <b>desconto</b> (os pedidos ficam quitados)</span></label></div>'+
     '<label class="fld"><span>Forma</span><select id="pg-forma" name="forma"><option value="pix">Pix</option><option value="transferencia">Transferência</option><option value="dinheiro">Dinheiro</option><option value="cartao">Cartão</option></select></label>'+
-    '<label class="fld"><span>Comprovante (imagem ou PDF) <i class="muted" style="font-style:normal;font-weight:400">· o comprovante ainda não fica salvo</i></span><input id="pg-comp" name="comprovante" type="file" accept="image/*,application/pdf"></label>'+
+    '<label class="fld"><span>Comprovante (imagem ou PDF) <i class="muted" style="font-style:normal;font-weight:400">· JPG, PNG ou PDF, até 10 MB</i></span><input id="pg-comp" name="comprovante" type="file" accept="image/jpeg,image/png,application/pdf"></label>'+
     '<label class="fld"><span>Observações</span><input id="pg-obs" name="obs" maxlength="200"></label>'+
     '<button class="btn pri block" type="submit">Registrar</button></form>';
 }
@@ -7008,12 +7009,30 @@ function pgDif(f){var b=f.querySelector('#pg-dif');if(!b)return;var r=pgDesconto
 function fPagDet(id){
   var g=byId(S.pagamentos,id),c=cliente(g.clienteId),w=canWrite()?'':'disabled';
   return head('Pagamento')+'<div class="grid2 small">'+kv('Cliente',esc(c?c.nome:''))+kv('Valor','<b class="mono">'+brl(g.valor)+'</b>')+kv('Data',dmy(g.data))+kv('Forma',formaNome(g.forma))+'</div>'+
-    (g.comprovante?'<div class="calc"><b>Comprovante</b><span>'+esc(g.comprovante.nome)+' · '+bytes(g.comprovante.tam)+'</span></div>':'')+
+    (g.comprovanteKey?'<div class="calc"><b>Comprovante</b><span>Comprovante anexado ✓</span><div class="row wrap" style="gap:6px;margin-top:8px"><button class="btn sm" data-a="pgCompVer" data-id="'+id+'">Ver comprovante</button><label class="btn sm up">Trocar<input type="file" accept="image/jpeg,image/png,application/pdf" class="pg-comp-up" data-id="'+id+'" '+(canWrite()&&sb?'':'disabled')+'></label><button class="btn sm danger" data-a="pgCompTira" data-id="'+id+'" '+(canWrite()&&sb?'':'disabled')+'>Remover comprovante</button></div></div>':'')+
     (g.obs?'<p class="muted">'+esc(g.obs)+'</p>':'')+
     '<h3>Pedidos quitados</h3><div class="list">'+(g.pedidos.length?g.pedidos.map(function(pid){var p=byId(S.pedidos,pid);return p?liPedido(p):'';}).join(''):'<p class="small muted">Nenhum pedido quitado por inteiro.</p>')+'</div>'+
     ((g.parciais||[]).length?'<h3>Pago em parte</h3><div class="list">'+g.parciais.map(function(x){var p=byId(S.pedidos,x.id);return p?'<div class="calc"><b>#'+p.num+' · '+esc(p.paciente)+'</b><span>recebeu '+brl(x.v)+' · ainda falta '+brl(restante(p))+'</span></div>':'';}).join('')+'</div>':'')+
     '<button class="btn danger" data-a="delPagamento" data-id="'+id+'" '+w+'>Excluir pagamento</button><p class="small muted">Ao excluir, os pedidos voltam para "Entregue".</p>';
 }
+
+/* ---------- Comprovante do pagamento ----------
+   O arquivo (JPG, PNG ou PDF, até 10 MB) fica no bucket PRIVADO "comprovantes",
+   na pasta do próprio cadista (<user_id>/pagamentos/<pagamento>.<ext>).
+   A chave fica em pagamentos.comprovante_key e a abertura é por URL assinada de 5 minutos. */
+function pgCompAceito(file){return !!file&&/^((image\/(jpeg|png))|application\/pdf)$/.test(file.type);}
+function pgCompCaminho(file,pagId){var ext=(String(file.name).split('.').pop()||'').toLowerCase();if(!/^(jpg|jpeg|png|pdf)$/.test(ext))ext=file.type==='image/png'?'png':'jpg';return S.sessao.id+'/pagamentos/'+pagId+'.'+ext;}
+function pgCompSobe(file,pagId){return sb.storage.from('comprovantes').upload(pgCompCaminho(file,pagId),file,{contentType:file.type,upsert:true,cacheControl:'3600'});}
+function pgCompApaga(path){if(!path||!sb)return;try{sb.storage.from('comprovantes').remove([path]);}catch(e){}}
+function pgCompAbre(id){var g=byId(S.pagamentos,id);if(!g||!g.comprovanteKey||!sb)return;
+  toast('Abrindo o comprovante…');
+  sb.storage.from('comprovantes').createSignedUrl(g.comprovanteKey,300).then(function(r){var u=r&&r.data&&r.data.signedUrl;if(!u){toast('Não consegui abrir o comprovante.');return;}window.open(u,'_blank','noopener');},function(){toast('Não consegui abrir o comprovante.');});}
+function pgCompTroca(id,file){if(!guard()||!sb)return;var g=byId(S.pagamentos,id);if(!g)return;
+  if(!pgCompAceito(file)){toast('Comprovante: use JPG, PNG ou PDF.');return;}if(file.size>10*MB){toast('Comprovante maior que 10 MB.');return;}
+  toast('Enviando o comprovante…');var ant=g.comprovanteKey;
+  pgCompSobe(file,id).then(function(r){if(r&&r.error){toast('Não deu para salvar o comprovante: '+(r.error.message||'tente de novo.'));return;}
+    var nv=pgCompCaminho(file,id);g.comprovanteKey=nv;save();if(ant&&ant!==nv)pgCompApaga(ant);
+    renderSheet();render();toast('Comprovante atualizado.');},function(){toast('Não deu para salvar o comprovante. Confira a internet e tente de novo.');});}
 
 /* Pix */
 function pixKey(){
@@ -8314,6 +8333,8 @@ tselAbre:function(d,el){var l=el.parentNode.querySelector('.tsel-l');l.hidden=!l
   recebi:function(d){if(!guard())return;openSheet(fPagamento,d.id);},
   devAbre:function(d){ui.devAberta=ui.devAberta===d.id?null:d.id;render();},
   verPagamento:function(d){openSheet(fPagDet,d.id);},
+  pgCompVer:function(d){pgCompAbre(d.id);},
+  pgCompTira:function(d){if(!guard())return;var g=byId(S.pagamentos,d.id);if(!g||!g.comprovanteKey||!sb)return;var ant=g.comprovanteKey;g.comprovanteKey=null;save();pgCompApaga(ant);renderSheet();render();toast('Comprovante removido.');},
   delPagamento:function(d){if(!guard())return;excluirPagamento(byId(S.pagamentos,d.id));save();closeSheet();render();toast('Pagamento na lixeira. Pedidos voltaram para "Entregue".');},
   relProd:function(){openSheet(fRelProd,ui.cliProd||null);},
   relCli:function(d){ui.sheet.args=[d.id||null];renderSheet();},
@@ -8671,10 +8692,11 @@ var F={
   },
   pagamento:function(fd){
     if(!guard())return;var cid=fd.get('clienteId'),ids=fd.getAll('pedidos'),file=fd.get('comprovante');
-    var g={id:uid(),clienteId:cid,valor:parseFloat(fd.get('valor'))||0,data:fd.get('data'),forma:fd.get('forma'),obs:(fd.get('obs')||'').trim(),pedidos:ids,
-      comprovante:file&&file.size?{nome:file.name,tam:file.size}:null};
-    if(g.comprovante&&file.size>10*MB){toast('Comprovante maior que 10 MB.');return;}
+    if(file&&file.size&&!pgCompAceito(file)){toast('Comprovante: use JPG, PNG ou PDF.');return;}
+    if(file&&file.size>10*MB){toast('Comprovante maior que 10 MB.');return;}
+    var g={id:uid(),clienteId:cid,valor:parseFloat(fd.get('valor'))||0,data:fd.get('data'),forma:fd.get('forma'),obs:(fd.get('obs')||'').trim(),pedidos:ids,comprovanteKey:null};
     var peds=ids.map(function(i){return byId(S.pedidos,i);}).filter(Boolean),soma_=somaAb(peds),fm=document.querySelector('form[data-form="pagamento"]'),dsc=fm?pgDesconto(fm).d:0;
+    var fim=function(){
     /* recebeu menos que o total e não marcou desconto: pergunta se a diferença é desconto */
     if(!dsc&&peds.length&&g.valor<soma_-0.009){
       if(fd.get('dif')==='desc')dsc=Math.round((soma_-g.valor)*100)/100;
@@ -8689,7 +8711,10 @@ var F={
       g.obs=((g.obs?g.obs+' · ':'')+'Desconto de '+brl(dsc)+' (pedidos somavam '+brl(soma_)+')').slice(-140);soma_=Math.round((soma_-dsc)*100)/100;}
     peds.forEach(function(p){p.pago=g.data;p.pagamentoId=g.id;});
     S.pagamentos.push(g);save();closeSheet();render();
-    toast('Pagamento de '+brl(g.valor)+' registrado'+(peds.length?', '+peds.length+' pedido(s) pago(s)':'')+(dsc>0?' com desconto de '+brl(dsc):'')+(peds.length&&Math.abs(soma_-g.valor)>0.009?'. Atenção: diferença de '+brl(g.valor-soma_)+' para os pedidos.':'.'),4500);
+    toast('Pagamento de '+brl(g.valor)+' registrado'+(peds.length?', '+peds.length+' pedido(s) pago(s)':'')+(dsc>0?' com desconto de '+brl(dsc):'')+(peds.length&&Math.abs(soma_-g.valor)>0.009?'. Atenção: diferença de '+brl(g.valor-soma_)+' para os pedidos.':'.'),4500);};
+    if(!(file&&file.size&&sb)){fim();return;}
+    toast('Enviando o comprovante…');
+    pgCompSobe(file,g.id).then(function(r){if(r&&r.error){toast('Não deu para salvar o comprovante: '+(r.error.message||'tente de novo.'));return;}g.comprovanteKey=pgCompCaminho(file,g.id);fim();},function(){toast('Não deu para salvar o comprovante. Confira a internet e tente de novo.');});
   },
   pendencia:function(fd,f){
     if(!guard())return;var p=byId(S.pedidos,f.dataset.id),m=fd.getAll('motivo'),o=(fd.get('obs')||'').trim();
@@ -8803,6 +8828,7 @@ document.addEventListener('change',function(e){if(e.target&&e.target.id==='pp-cl
   if(e.target&&e.target.classList&&e.target.classList.contains('slot-up')&&e.target.files.length){var fs=[].slice.call(e.target.files);e.target.value='';enviaArquivo(e.target.dataset.id,fs,e.target.dataset.slot);}
   if(e.target&&e.target.classList&&e.target.classList.contains('sb-up')&&e.target.files.length){var f0=e.target.files[0],pid0=e.target.dataset.id;e.target.value='';sbEditor(f0,function(f){sbProcessa(pid0,f);});}
   if(e.target&&e.target.classList&&e.target.classList.contains('rd-sb-up')&&e.target.files.length){var f1=e.target.files[0],id1=e.target.dataset.id;e.target.value='';sbEditor(f1,function(f){rdSbCola(id1,f);});}
+  if(e.target&&e.target.classList&&e.target.classList.contains('pg-comp-up')&&e.target.files.length){var f2=e.target.files[0],id2=e.target.dataset.id;e.target.value='';pgCompTroca(id2,f2);}
   if(e.target&&e.target.id==='ed-t'&&ui.pdRede){var tt=tipo(e.target.value);if(tt&&/implante/.test(semAcento(tt.nome))){var cb=document.getElementById('ed-imp');if(cb&&!cb.checked){cb.checked=true;var bx=document.getElementById('ed-impbox');if(bx)bx.hidden=false;}}}
   if(e.target&&e.target.id==='pr-uf'){var ci=document.getElementById('pr-cidade');if(ci){ci.disabled=!e.target.value;ci.value='';ci.placeholder=e.target.value?'Comece a digitar…':'Escolha o estado primeiro';var sb2=document.getElementById('pr-sug');if(sb2){sb2.hidden=true;sb2.innerHTML='';}if(e.target.value)ci.focus();}}
   if(e.target.id==='pg-dtipo'){var fp=e.target.closest('form');if(fp)pgCalc(fp);return;}
