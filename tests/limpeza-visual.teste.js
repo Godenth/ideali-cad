@@ -56,7 +56,7 @@ async function confere(p, rotulo) {
   const v = await p.evaluate(() => {
     function card(num) { var ks = document.querySelectorAll('.kcard'); for (var i = 0; i < ks.length; i++) { if (ks[i].querySelector('.mono.small.muted') && ks[i].querySelector('.mono.small.muted').textContent.indexOf('#' + num) === 0) return ks[i]; } return null; }
     var c205 = card(205), c202 = card(202), c201 = card(201), c203 = card(203), c204 = card(204);
-    var maisTop = document.querySelector('.top-menu [data-a="tmMais"] .badge');
+    var maisTop = document.querySelector('.tnav [data-a="tab"][data-v="mais"] .badge');
     var maisBai = document.querySelector('.bnav [data-a="tab"][data-v="mais"] .badge');
     return {
       valChip: !!document.querySelector('[data-a="valuation"]'),
@@ -132,12 +132,12 @@ async function confere(p, rotulo) {
       }
       // Bolinha no "Mais" (sem número)
       const mb = await p.evaluate(() => { secNaoLidas = function () { return 53; }; render(); return {
-        top: document.querySelector('.top-menu [data-a="tmMais"] .badge'),
+        top: document.querySelector('.tnav [data-a="tab"][data-v="mais"] .badge'),
         bai: document.querySelector('.bnav [data-a="tab"][data-v="mais"] .badge') }; });
       const mbv = await p.evaluate(() => ({
-        top: (document.querySelector('.top-menu [data-a="tmMais"] .badge') || {}).textContent,
+        top: (document.querySelector('.tnav [data-a="tab"][data-v="mais"] .badge') || {}).textContent,
         bai: (document.querySelector('.bnav [data-a="tab"][data-v="mais"] .badge') || {}).textContent,
-        topEx: !!document.querySelector('.top-menu [data-a="tmMais"] .badge'),
+        topEx: !!document.querySelector('.tnav [data-a="tab"][data-v="mais"] .badge'),
         baiEx: !!document.querySelector('.bnav [data-a="tab"][data-v="mais"] .badge') }));
       if (CHECK) {
         ok(mbv.topEx && mbv.top.trim() === '', 'pc-' + rot + ': topo "Mais" tem bolinha sem número (mostrou "' + String(mbv.top).trim() + '")');
