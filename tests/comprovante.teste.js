@@ -233,7 +233,7 @@ let pg1 = null; // pagamento com comprovante do teste 1
       var s = document.querySelector('.sheet');
       return { txt: s ? s.textContent : '', ler: document.querySelectorAll('.pg-ler').length };
     });
-    ok(!/Comprovante/.test(det6.txt) && det6.ler === 0, 'sem arquivo: detalhe sem bloco "Comprovante" e sem 📎');
+    ok(!/Comprovante anexado/.test(det6.txt) && det6.ler === 0 && /Anexar comprovante/.test(det6.txt), 'sem arquivo: sem "anexado ✓" e sem 📎, mas com botão "Anexar comprovante"');
     ok(/40,00/.test(det6.txt) && /Pix/.test(det6.txt), 'sem arquivo: detalhe mostra valor e forma normalmente ("' + det6.txt.slice(0, 90).replace(/\s+/g, ' ') + '…")');
     await p1.evaluate(() => { if (ui.sheet) closeSheet(); });
   } catch (e) { R.push('FALHOU pc: ' + e.message); falhas++; }
