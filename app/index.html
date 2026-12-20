@@ -1534,6 +1534,13 @@ span.pd-it-t{cursor:default}
 @media (min-width:960px) and (prefers-reduced-motion:reduce){.lg-cap.on .lg-ping{animation:none}.lg-fumo i{animation:none;opacity:.6}}
 @media (max-width:959px){.lg-fumo{display:none}}
 .login h1{font-size:2rem}
+/* no estreito, logo em cima do título do cadastro (sem cortar nem estourar a largura) */
+@media (max-width:420px){
+  .login form .row{flex-wrap:wrap;row-gap:8px}
+  .login form .row .ideali-logo{flex:0 0 100%;justify-content:center}
+  .login form .check{display:block}
+  .login form .check input{vertical-align:middle;margin-right:8px}
+}
 
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.92rem;max-width:calc(100% - 32px);box-shadow:0 10px 30px -10px #0008}
 .proto{font-size:.75rem;color:var(--muted);text-align:center}
@@ -2050,7 +2057,7 @@ function somaAb(ps){return Math.round(ps.reduce(function(s,p){return s+restante(
 function limpezaAutomatica(){var t=today(),n=0;S.arquivos.forEach(function(a){var e=expira(a);if(e&&e<t&&!a.removido&&!a.deleted){a.removido=t;blobs.delete(a.id);n++;}});if(n)save();return n;}
 
 /* ===================== Estado da tela ===================== */
-var ui={per:monthOf(today()),tab:'dashboard',sub:null,mes:monthOf(today()),filtro:'todos',busca:'',sheet:null,drawer:false};
+var ui={per:monthOf(today()),tab:'dashboard',sub:null,mes:monthOf(today()),filtro:'todos',busca:'',sheet:null,drawer:false,waNao:false};
 try{var _vs=localStorage.getItem('idealicad_vista');if(_vs==='tabela')ui.vista='tabela';}catch(e){}
 function ic(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';}
 var ICON={
@@ -2112,12 +2119,12 @@ var TITULOS={caixa:'Caixa de entrada',painel:'Painel do dono',comp:'Componentes'
 /* ===================== Render principal ===================== */
 function render(){setTimeout(function(){if(window.vzPos)vzPos();if(window.decoAplica)decoAplica();},0);if(ui.tab!=='secretarios')ui.secRolado=null;
   var app=document.getElementById('app');document.body.classList.toggle('sem-anim',animOff());document.body.classList.toggle('na-conversa',ui.tab==='secretarios');setTimeout(rdDock,0);
-  if(!S.sessao){app.innerHTML=rLogin();return;}
+  if(!S.sessao){ui.loginCriar=/criar/.test(location.hash);app.innerHTML=rLogin();return;}
   if(S.carregando){app.innerHTML=rCarregando();return;}
   if(S.prospMembro&&!S.admin){app.innerHTML=rMembro();return;}
   if(ui.modoLab&&S.admin){app.innerHTML=rLabModo();return;}
   if(ui.equipe!=null&&eqIntroLista()[ui.equipe]){app.innerHTML=rEquipeIntro();return;}
-  if(precisaWhats()){app.innerHTML=rPedeWhats();return;}
+  if(precisaWhats()&&!ui.waNao){app.innerHTML=rPedeWhats();return;}
   if(ui.tour==null&&precisaBoas()){app.innerHTML=rBoasVindas();return;}
   if(ui.tour==null&&!EM_DEMO&&S.sessao&&ui.dadosOk&&!S.carregando&&!(S.prefs&&S.prefs.equipe==='ok')&&!ui.eqVisto&&!ui.sheet){ui.eqVisto=true;ui.equipe=0;app.innerHTML=rEquipeIntro();return;}
   var a=S.assinatura,w=canWrite(),chip;
@@ -2176,9 +2183,9 @@ function suporteHtml(c){var w='https://wa.me/'+SUPORTE.wa+'?text='+encodeURIComp
   return '<div class="suporte'+(c?' '+c:'')+'"><b>Suporte e dúvidas</b><span>Fale com a gente: <a href="'+w+'" target="_blank" rel="noopener">WhatsApp '+SUPORTE.waTxt+'</a> · <a href="mailto:'+SUPORTE.email+'">'+SUPORTE.email+'</a></span></div>';}
 function precisaWhats(){return !!(S.sessao&&ui.dadosOk&&!EM_DEMO&&!S.carregando&&S.perfil&&soDig(S.perfil.telefone||'').length<10);}
 function rPedeWhats(){return '<div class="login"><div class="lg-main"><form class="box card" data-form="whatsObrig" style="padding:24px;display:grid;gap:12px">'+logo(40)+
-  '<h2 style="margin:0">Falta só o seu WhatsApp</h2><p class="muted" style="margin:0">Ele é obrigatório para usar o Ideali CAD. Usamos para avisos importantes da sua conta e suporte. Não aparece para outros cadistas.</p>'+
+  '<h2 style="margin:0">Falta só o seu WhatsApp</h2><p class="muted" style="margin:0">Usamos para avisos importantes da sua conta e suporte. Não aparece para outros cadistas. Você também pode preencher depois em Configurações.</p>'+
   '<label class="fld"><span>WhatsApp (com DDD)</span><input name="tel" type="tel" required inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" pattern="[0-9()+ \\-]{10,20}"></label>'+
-  '<button class="btn pri block" type="submit">Salvar e continuar</button>'+suporteHtml()+'</form></div></div>';}
+  '<button class="btn pri block" type="submit">Salvar e continuar</button><button class="btn block sm" type="button" data-a="waDepois" style="background:transparent;border:0;color:var(--muted)">Agora não</button>'+suporteHtml()+'</form></div></div>';}
 function contaMenu(nome,lix){
   var it=[['config','Configurações'],['tabela','Tabela de preços'],['arquivos','Arquivos STL'],['lixeira','Lixeira']];if(S.admin)it.push(['admin','Administração']);
   return '<div class="dd conta dk"><button class="av'+(emCfg()?' on':'')+'" data-a="ddOpen" data-k="conta" title="Minha conta" aria-label="Minha conta" aria-expanded="'+(ui.ddOpen==='conta')+'">'+esc((nome[0]||'?').toUpperCase())+'</button>'+
@@ -2243,12 +2250,12 @@ function rLogin(){lgFoco();
     '<div class="row">'+logo(36)+'<h1>'+(criar?'Criar conta':'Entrar')+'</h1></div>'+
     '<p class="muted">'+(criar?'Crie sua conta. Sem cartão de crédito.':'Entre para ver seus pedidos.')+'</p>'+
     (ui.loginMsg?'<div class="banner">'+ui.loginMsg+'</div>':'')+
-    (criar?'<div class="lg-2"><label class="fld"><span>Nome</span><input id="lg-nome" name="nome" required maxlength="40" autocomplete="given-name"></label><label class="fld"><span>Sobrenome</span><input id="lg-sobrenome" name="sobrenome" required maxlength="40" autocomplete="family-name"></label></div>':'')+
+    (criar?'<label class="fld"><span>Nome completo</span><input id="lg-nome" name="nome" required maxlength="80" autocomplete="name" placeholder="Seu nome completo"></label>':'')+
     '<label class="fld"><span>E-mail</span><input id="lg-email" name="email" type="email" required autocomplete="'+(criar?'email':'username')+'" value="'+esc(ui.loginEmail||(criar?'':lgLembrado()))+'"></label>'+
-    (criar?'<label class="fld"><span>WhatsApp (com DDD)</span><input id="lg-tel" name="tel" type="tel" required inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" pattern="[0-9()+ \\-]{10,20}"><small>Obrigatório. Para avisos da sua conta e suporte.</small></label>':'')+
+    (criar?'<label class="fld"><span>WhatsApp (opcional) · para avisos e suporte</span><input id="lg-tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999"></label>':'')+
     '<label class="fld"><span>Senha</span><input id="lg-senha" name="senha" type="password" required minlength="'+(criar?8:6)+'" autocomplete="'+(criar?'new-password':'current-password')+'"><small>'+(criar?'Mínimo de 8 caracteres.':'')+'</small></label>'+
     (criar?'':'<label class="check lg-lembra"><input type="checkbox" name="lembrar" '+(lgLembrar()?'checked':'')+'> Lembrar meu e-mail e senha neste aparelho</label>')+
-    (criar?'<label class="check small"><input type="checkbox" required id="lg-termos"> Li e aceito os <a href="../termos.html" target="_blank" rel="noopener">termos de uso</a> e a <a href="../privacidade.html" target="_blank" rel="noopener">política de privacidade</a>.</label>':'')+
+    (criar?'<label class="check small"><input type="checkbox" required id="lg-termos"> Li e aceito os <a href="../termos.html" target="_blank" rel="noopener">termos de uso</a> e a <a href="../privacidade.html" target="_blank" rel="noopener">política de privacidade</a></label>':'')+
     '<button class="btn pri block" type="submit" '+(ui.loginBusy?'disabled':'')+'>'+(ui.loginBusy?'Aguarde…':criar?'Criar conta grátis':'Entrar')+'</button>'+
     '<div class="between small"><button type="button" class="btn sm" data-a="loginModo">'+(criar?'Já tenho conta':'Criar conta')+'</button>'+
     (criar?'':'<button type="button" class="btn sm" data-a="esqueci">Esqueci a senha</button>')+'</div>'+
@@ -3518,7 +3525,7 @@ function prSync(){if(!PR.ok||EM_DEMO)return;var dono=prDono(),vistos={},tarefas=
     else tarefas.push(sb.from('prospec_contatos').update({st:l.st||'seq',dados:d}).eq('id',l.id).then(function(r){if(r.error)throw r.error;PR.snap[l.id]=js;}));});
   Object.keys(PR.snap).forEach(function(id){if(!vistos[id]&&!S.prospMembro)tarefas.push(sb.from('prospec_contatos').delete().eq('id',id).then(function(r){if(r.error)throw r.error;delete PR.snap[id];}));});
   if(tarefas.length)Promise.all(tarefas).catch(function(e){toast('Não consegui salvar a prospecção: '+((e&&e.message)||e));});}
-function prQuem(){var n=S.prospMembro?((S.prospAcesso&&S.prospAcesso.nome)||''):(S.perfil&&S.perfil.nome)||'';return (String(n).trim().split(/\s+/)[0])||String(S.sessao&&S.sessao.email||'').split('@')[0];}
+function prQuem(){var n=S.prospMembro?((S.prospAcesso&&S.prospAcesso.nome)||''):(S.perfil&&S.perfil.nome)||'';return pulaTitulo(n)||String(S.sessao&&S.sessao.email||'').split('@')[0];}
 function prEnviadosHoje(quem){var t=today(),n=0;PR.lista.forEach(function(l){(l.hist||[]).forEach(function(h){if(h.d===t&&/^Enviou/.test(h.n)&&(!quem||h.por===quem))n++;});});return n;}
 function prPodeEnviar(){var n=prEnviadosHoje(S.sessao.id),lim=prLimite();if(n>=lim){toast('Limite de '+lim+' mensagens por dia atingido. Amanhã continua (protege o seu WhatsApp de bloqueio).',5000);return false;}return true;}
 function prDepoisEnvio(l,nome,txt){l.hist=l.hist||[];l.hist.push({d:today(),n:'Enviou: '+nome,txt:txt,por:S.sessao.id,quem:prQuem()});if(l.hist.length>30)l.hist.splice(0,l.hist.length-30);
@@ -3556,7 +3563,7 @@ function leadSeq(){return leadIdeali()?LEAD_SEQ_IDEALI:LEAD_SEQ;}
 function leadsDe(){S.prefs=S.prefs||{};if(leadIdeali()&&!(PR.erro&&!PR.ok&&!S.prospMembro)){prCarrega();return PR.lista;}var k=leadIdeali()?'leadsIdeali':'leads';if(!Array.isArray(S.prefs[k]))S.prefs[k]=[];return S.prefs[k];}
 function leadsAtivos(){return leadsDe().filter(function(l){return l.st==='seq';});}
 function leadsHoje(){var t=today();return leadsAtivos().filter(function(l){return !l.prox||l.prox<=t;});}
-function ldFill(t,l){var eu=((S.perfil.nome||'').trim().split(' ')[0])||'seu cadista',nome=String(l.nome||'').trim().split(/\s+/).filter(function(w){return w&&!/^(dra?|lab|cl[ií]nica)\.?$/i.test(w);})[0]||'tudo bem';return t.replace(/\{oi\}/g,saudTxt()).replace(/\{nome\}/g,nome).replace(/\{eu\}/g,eu);}
+function ldFill(t,l){var eu=pulaTitulo(S.perfil.nome)||'seu cadista',nome=String(l.nome||'').trim().split(/\s+/).filter(function(w){return w&&!/^(dra?|lab|cl[ií]nica)\.?$/i.test(w);})[0]||'tudo bem';return t.replace(/\{oi\}/g,saudTxt()).replace(/\{nome\}/g,nome).replace(/\{eu\}/g,eu);}
 function leadMsg(l){var SQ=leadSeq(),e=SQ[Math.min(l.etapa||0,SQ.length-1)];return ldFill(e.t,l);}
 function telNorm(v){var d=soDig(v);if(d.length>=12&&d.slice(0,2)==='55')d=d.slice(2);return d.length>=10&&d.length<=11?d:'';}
 function telFmt(d){return d.length===11?'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7):d.length===10?'('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6):d;}
@@ -4402,8 +4409,13 @@ function dashSimples(fat,rec,arec,nDev,G,prevPs,sparkM,el){var cm=monthOf(today(
       kpi(G?'Faturamento total':'Faturamento do mês',brl(fat),G?'':delta(fat,soma(prevPs)),spark(sparkM.map(fatMes)),'financeiro')+
       kpi('Recebido',brl(rec),'<span>'+(fat?Math.round(rec/fat*100):0)+'% do faturado</span>','','financeiro')+
       kpi('A receber',brl(soma(arec)),'<span>'+nDev+' cliente(s) · '+arec.length+' pedido(s)</span>','','financeiro')+med+'</div>';}
+function pulaTitulo(s){
+  var ws=String(s||'').trim().split(/\s+/);
+  if(ws[0]&&ws.length>1&&/^(dr|dra|dr\(a\)|lab|laboratorio|clinica)\.?$/i.test(ws[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')))ws.shift();
+  return ws[0]||'';
+}
 function primeiroNome(){
-  var n=(S.perfil.nome||'').trim().split(/\s+/)[0];
+  var n=pulaTitulo(S.perfil.nome);
   if(!n&&S.sessao&&S.sessao.email){n=S.sessao.email.split('@')[0].split(/[._\-0-9]/)[0];}
   return n?n.charAt(0).toUpperCase()+n.slice(1).toLowerCase():'';
 }
@@ -5891,7 +5903,7 @@ function bvProx(a){if(a.admin)return null;var e=bvEnv()[a.user_id]||{},d=bvDias(
   if(d>=2&&ped===0&&!e.p1)return 'p1';
   if(d>=5&&!e.duv)return 'duv';
   return null;}
-function bvFill(t,a){var nome=String(a.nome||'').trim().split(/\s+/)[0]||'tudo bem',fim=a.teste_ate?dmy(dia(a.teste_ate)):'';
+function bvFill(t,a){var nome=pulaTitulo(a.nome)||'tudo bem',fim=a.teste_ate?dmy(dia(a.teste_ate)):'';
   return t.replace(/\{oi\}/g,saudTxt()).replace(/\{nome\}/g,nome).replace(/\{fim\}/g,fim||'breve').replace(/\{teste\}/g,sitAss(a)==='teste'&&fim?'Seu teste grátis vai até '+fim+'. ':'');}
 function admBoas(){var L=(ui.admLista||[]).map(function(a){return {a:a,k:bvProx(a)};}).filter(function(x){return x.k;});
   L.sort(function(x,y){return String(y.a.cadastro||'').localeCompare(String(x.a.cadastro||''));});
@@ -7919,7 +7931,8 @@ impGrava:function(){impGrava();},
   sub:function(d){ui.sub=d.v||null;render();window.scrollTo(0,0);},
   filtro:function(d){ui.filtro=d.v;render();},
   mes:function(d){ui.mes=d.d==='1'?nextMonth(ui.mes):prevMonth(ui.mes);render();},
-  loginModo:function(){ui.loginCriar=!ui.loginCriar;render();},
+  waDepois:function(){ui.waNao=true;render();},
+  loginModo:function(){ui.loginCriar=!ui.loginCriar;if(ui.loginCriar)location.hash='#criar';else{try{history.replaceState(null,'',location.pathname);}catch(x){}}render();},
   esqueci:function(){var e=emailLimpo((document.getElementById('lg-email')||{}).value);if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('Digite seu e-mail no campo acima e toque de novo em "Esqueci a senha".');return;}
     sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split('#')[0].split('?')[0]}).then(function(r){ui.loginEmail=e;ui.loginMsg=r.error?'Não foi possível enviar agora. Tente de novo em alguns minutos.':'Se existir uma conta com <b>'+esc(e)+'</b>, enviamos um link para criar uma nova senha. Veja também o spam.';render();});},
   publicar:function(){if(!guard())return;ui.pubVer=null;openSheet(fPublicar);},
@@ -8133,7 +8146,7 @@ tselAbre:function(d,el){var l=el.parentNode.querySelector('.tsel-l');l.hidden=!l
     sb.functions.invoke('excluir-conta',{body:{confirmacao:'EXCLUIR'}}).then(function(r){if(r.error){toast('Não foi possível excluir agora. Tente de novo.');return;}sb.auth.signOut().then(function(){S=estadoVazio();ui.loginMsg='Sua conta e seus dados foram excluídos.';render();});});},'EXCLUIR');},
   reenviaConf:function(){var ce=ui.checaEmail;if(!ce)return;ui.loginBusy=true;ui.loginMsg='';render();
     sb.auth.resend({type:'signup',email:emailLimpo(ce.email),options:{emailRedirectTo:location.href.split('#')[0].split('?')[0]}}).then(function(r){ui.loginBusy=false;ui.loginMsg=r.error?msgAuth(r.error):'Enviamos de novo. Pode levar 1 minuto.';render();});},
-  jaConfirmei:function(){var ce=ui.checaEmail;ui.checaEmail=null;ui.loginCriar=false;ui.loginMsg='';if(ce)ui.loginEmail=emailLimpo(ce.email);render();},
+  jaConfirmei:function(){var ce=ui.checaEmail;ui.checaEmail=null;ui.loginCriar=false;ui.loginMsg='';try{history.replaceState(null,'',location.pathname);}catch(x){}if(ce)ui.loginEmail=emailLimpo(ce.email);render();},
   confirmar:function(d){if(d.dig){var v=(document.getElementById('cf-dig').value||'').trim().toUpperCase();if(v!==d.dig){toast('Digite '+d.dig+' para confirmar.');return;}}var f=ui.confirmAcao;ui.confirmAcao=null;if(f)f();},
   sair:function(){sb.auth.signOut().then(function(){S=estadoVazio();ui.rede=null;ui.tab='dashboard';ui.sub=null;ui._rotaTab=null;try{history.replaceState(null,'',location.pathname);}catch(e){}render();});},
   fechar:function(){closeSheet();},
@@ -8291,12 +8304,15 @@ var F={
     var email=emailLimpo(fd.get('email')),senha=String(fd.get('senha')||'');ui.loginEmail=email;ui.loginMsg='';ui.loginBusy=true;render();
     var fim=function(msg){ui.loginBusy=false;if(msg)ui.loginMsg=msg;render();};
     if(ui.loginCriar){
-      var pn=nomeProprio(String(fd.get('nome')||'').trim()),sn=nomeProprio(String(fd.get('sobrenome')||'').trim());
-      var tel=String(fd.get('tel')||'').trim();if(soDig(tel).length<10){ui.loginBusy=false;ui.loginMsg='Digite o seu WhatsApp com DDD.';render();return;}
-      sb.auth.signUp({email:email,password:senha,options:{data:{nome:(pn+' '+sn).trim(),telefone:tel},emailRedirectTo:location.href.split('#')[0].split('?')[0]}}).then(function(r){
+      var completo=nomeProprio(String(fd.get('nome')||'').trim());
+      var ps=completo.split(/\s+/).filter(Boolean), pn=ps[0]||'', sn=ps.slice(1).join(' ');
+      var tel=String(fd.get('tel')||'').trim();
+      if(tel&&soDig(tel).length<10){ui.loginBusy=false;ui.loginMsg='O WhatsApp precisa ter pelo menos 10 dígitos (com DDD). Se preferir, deixe em branco.';render();return;}
+      var dados={nome:(pn+' '+sn).trim()};if(tel)dados.telefone=tel;
+      sb.auth.signUp({email:email,password:senha,options:{data:dados,emailRedirectTo:location.href.split('#')[0].split('?')[0]}}).then(function(r){
         if(r.error)return fim(msgAuth(r.error));
         try{window.idealiEvento&&window.idealiEvento('CompleteRegistration');}catch(x){}try{window.idealiVisita&&window.idealiVisita('cadastro',false);}catch(x){}
-        if(!r.data.session){ui.loginCriar=false;ui.checaEmail={email:email,nome:pn};return fim();}
+        if(!r.data.session){ui.loginCriar=false;ui.checaEmail={email:email,nome:pn};try{history.replaceState(null,'',location.pathname);}catch(x){}return fim();}
         ui.loginBusy=false;});
     }else{
       var lembra=!!fd.get('lembrar');try{localStorage.setItem('idealicad_lembrar',lembra?'1':'0');if(lembra)localStorage.setItem('idealicad_email',email);else localStorage.removeItem('idealicad_email');}catch(x){}
@@ -8601,10 +8617,10 @@ var ROTAS=['caixa','painel','leads','dashboard','pedidos','clientes','financeiro
 function rotaLe(){var m=/^#\/([a-z]+)(?:\/([A-Za-z0-9_-]+))?$/.exec(location.hash||'');return m&&ROTAS.indexOf(m[1])>=0?{tab:m[1],sub:m[2]||null}:null;}
 function rotaSync(){if(!S.sessao||S.carregando||!ui.dadosOk||ui.tour!=null||ui.equipe!=null)return;var h='#/'+ui.tab+(ui.sub&&typeof ui.sub==='string'?'/'+ui.sub:'');if(location.hash===h){ui._rotaTab=ui.tab;return;}
   try{if(ui._rotaTab&&ui._rotaTab!==ui.tab)history.pushState(null,'',location.pathname+h);else history.replaceState(null,'',location.pathname+h);}catch(e){}ui._rotaTab=ui.tab;}
-window.addEventListener('popstate',function(){var r=rotaLe();if(!r||!S.sessao)return;ui.tab=r.tab;ui.sub=r.sub;ui._rotaTab=r.tab;if(ui.sheet)closeSheet();render();window.scrollTo(0,0);});
+window.addEventListener('popstate',function(){var r=rotaLe();if(!S.sessao){ui.loginCriar=/criar/.test(location.hash);render();return;}if(!r)return;ui.tab=r.tab;ui.sub=r.sub;ui._rotaTab=r.tab;if(ui.sheet)closeSheet();render();window.scrollTo(0,0);});
 function boot(){
   ui.rotaIni=rotaLe();
-  if(location.hash==='#criar'){ui.loginCriar=true;history.replaceState(null,'',location.pathname);}
+  if(location.hash==='#criar'){ui.loginCriar=true;}
   if(/error_code=otp_expired|error=access_denied/.test(location.hash)){ui.loginMsg='Esse link de confirmação expirou ou já foi usado. Entre com seu e-mail e senha; se pedir confirmação, crie a conta de novo para receber outro link.';history.replaceState(null,'',location.pathname);}
   if(!sb){document.getElementById('app').innerHTML='<div class="login"><div class="box card" style="padding:24px"><h1>Ideali CAD</h1><p>Não foi possível carregar o sistema. Verifique sua internet e recarregue a página.</p></div></div>';return;}
   sb.auth.onAuthStateChange(function(ev,session){
