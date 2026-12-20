@@ -92,8 +92,10 @@ body.sem-anim *{transition:none!important;animation:none!important}
 .tnav button:hover{color:var(--ink);background:var(--soft)}
 .tnav button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
 /* menu do topo em uma linha (rodada 3): logo + abas + ?/avatar; o que não couber entra no Mais */
-.top-menu{display:none;min-width:0;overflow:hidden;flex:0 1 auto;align-items:center;gap:10px}
+.top-menu{display:none;min-width:0;overflow:hidden;flex:0 1 auto;align-items:center;gap:16px}
 .top-menu .tm-it{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:10px;border:0;background:none;color:var(--muted);font-weight:500;white-space:nowrap;cursor:pointer;font-size:.9rem}
+.top-sep{display:none;flex:none;width:1px;height:24px;margin:0 16px;background:var(--ink);opacity:.12;border-radius:1px}
+@media (min-width:960px){.top-sep{display:block}}
 .top-menu .tm-it svg{width:17px;height:17px;flex:none}
 .top-menu .tm-it:hover{color:var(--ink);background:var(--soft)}
 .top-menu .tm-it.on{background:var(--accent-soft);color:var(--accent);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
@@ -2182,6 +2184,7 @@ function render(){setTimeout(function(){if(window.vzPos)vzPos();if(window.decoAp
   var top='<header class="top"><div class="top-in">'+
     '<button class="icon-btn menu-btn" data-a="drawer" aria-label="Abrir menu">'+ICON.menu+'</button>'+
     '<div class="brand dk">'+logo(28)+'</div>'+
+    '<span class="top-sep" aria-hidden="true"></span>'+
     '<h1 class="mb">'+titulo+'</h1>'+
     /* a busca do topo só aparece onde ela filtra a própria tela (Componentes; a de Pedidos ficou na linha de filtros) */
     (ui.tab==='comp'?'<input class="search dk" id="busca-top" type="search" autocomplete="off" placeholder="Buscar componente, tipo ou código…" value="'+esc(ui.compQ||'')+'">':'')+
