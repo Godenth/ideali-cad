@@ -2155,10 +2155,10 @@ function render(){setTimeout(function(){if(window.vzPos)vzPos();if(window.decoAp
     '<button class="icon-btn menu-btn" data-a="drawer" aria-label="Abrir menu">'+ICON.menu+'</button>'+
     '<div class="brand dk">'+logo(28)+'</div>'+
     '<h1 class="mb">'+titulo+'</h1><span class="spacer dk"></span>'+
-    /* a busca do topo só aparece onde ela filtra a própria tela (Pedidos e Componentes) */
-    (ui.tab==='pedidos'||ui.tab==='comp'?'<input class="search dk" id="busca-top" type="search" autocomplete="off" placeholder="'+(ui.tab==='comp'?'Buscar componente, tipo ou código…':'Buscar pedido, paciente, cliente…')+'" value="'+(ui.tab==='pedidos'?esc(ui.busca):esc(ui.compQ||''))+'">':'')+
-    (EM_DEMO?'':valChip())+'<span class="dk">'+chip+'</span><span id="syncSt" class="sync '+(ui.sync||'')+'">'+(ui.sync==='salvando'?'Salvando…':ui.sync==='erro'?'Erro ao salvar':ui.sync==='salvo'?'Salvo':'')+'</span>'+
-    (EM_DEMO?'':'<button class="icon-btn som-bt'+(SOM.tocando?' on':'')+'" data-a="somAbre" title="Som: Spotify ou YouTube" aria-label="Som: Spotify ou YouTube">🎧</button>')+(TUT[ui.tab]?'<button class="icon-btn tut-q '+tutQClasse(ui.tab)+'" data-a="tutVer" title="Como usar esta tela" aria-label="Como usar esta tela">?</button>':'')+'<button class="btn pri dk" data-a="novoPedido" '+(w?'':'disabled')+'>+ Novo pedido</button>'+
+    /* a busca do topo só aparece onde ela filtra a própria tela (Componentes; a de Pedidos ficou na linha de filtros) */
+    (ui.tab==='comp'?'<input class="search dk" id="busca-top" type="search" autocomplete="off" placeholder="Buscar componente, tipo ou código…" value="'+esc(ui.compQ||'')+'">':'')+
+    '<span class="dk">'+chip+'</span><span id="syncSt" class="sync '+(ui.sync||'')+'">'+(ui.sync==='salvando'?'Salvando…':ui.sync==='erro'?'Erro ao salvar':ui.sync==='salvo'?'Salvo':'')+'</span>'+
+    (TUT[ui.tab]?'<button class="icon-btn tut-q '+tutQClasse(ui.tab)+'" data-a="tutVer" title="Como usar esta tela" aria-label="Como usar esta tela">?</button>':'')+
     (EM_DEMO?'':pdBt())+contaMenu(nome,lix)+
     '<span class="menu-btn">'+chip.replace('Grátis no lançamento','Grátis')+'</span></div>'+
     '<nav class="tnav" aria-label="Menu principal"><div class="tnav-in">'+flat.map(function(it){
@@ -2190,6 +2190,7 @@ function contaMenu(nome,lix){
   var it=[['config','Configurações'],['tabela','Tabela de preços'],['arquivos','Arquivos STL'],['lixeira','Lixeira']];if(S.admin)it.push(['admin','Administração']);
   return '<div class="dd conta dk"><button class="av'+(emCfg()?' on':'')+'" data-a="ddOpen" data-k="conta" title="Minha conta" aria-label="Minha conta" aria-expanded="'+(ui.ddOpen==='conta')+'">'+esc((nome[0]||'?').toUpperCase())+'</button>'+
     (ui.ddOpen==='conta'?'<div class="dd-menu" role="menu"><div class="conta-h"><b>'+esc(S.perfil.nome||S.sessao.email||'Minha conta')+'</b><span>'+esc(S.sessao.email||'')+'</span></div>'+
+      (S.admin?'<button role="menuitem" data-a="valuation"><span class="ci"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg> Valuation</span></button>':'')+
       it.map(function(x){return '<button role="menuitem" class="'+(ui.tab===x[0]?'on':'')+'" data-a="contaIr" data-v="'+x[0]+'"><span class="ci">'+ICON[x[0]]+x[1]+'</span>'+(x[0]==='lixeira'&&lix?'<span class="muted mono small">'+lix+'</span>':'')+'</button>';}).join('')+
       '<hr><a role="menuitem" class="dd-sup" href="https://wa.me/'+SUPORTE.wa+'?text='+encodeURIComponent('Olá! Preciso de ajuda com o Ideali CAD.')+'" target="_blank" rel="noopener"><span class="ci">💬 Suporte e dúvidas</span></a><button role="menuitem" data-a="sair"><span class="ci">'+ICON.sair+'Sair</span></button></div>':'')+'</div>';
 }
@@ -4615,11 +4616,10 @@ function rPedidos(){
   var arq=ps.filter(function(p){return p.status==='arquivado';});
   var abertos=ps.filter(aberto),atr=abertos.filter(function(p){return atrasado(p);}).length,rec=somaAb(aReceber());
   var head_='<div class="between wrap"><div class="row wrap">'+
-      '<input class="search so-cel" id="busca" type="search" autocomplete="off" placeholder="Buscar paciente, cliente, dente ou nº" value="'+esc(ui.busca)+'" style="width:min(280px,100%)">'+(ui.busca.trim()?'<button class="btn sm pri" data-a="buscaLimpa" title="Limpar a busca e mostrar todos os pedidos">✕ Limpar busca</button>':'')+
-      '<button class="btn sm pri" data-a="ppAbre" title="Cole o print da conversa do WhatsApp e a Ana preenche o pedido">📷 Pedido pelo print</button>'+
-      '<span class="btn sm" style="cursor:default">Atrasados '+atr+'</span>'+
-      '<button class="btn sm" data-a="tab" data-v="financeiro">A receber '+brl(rec)+'</button></div>'+
-      '<div class="row wrap"><button class="btn sm" data-a="relProd">Relatório PDF</button>'+dd('cliProd')+(ui.cliProd?'<button class="btn sm" data-a="limpaCliProd" aria-label="Mostrar todos os clientes">✕ Limpar</button>':'')+dd('filtro')+dd('vista')+'</div></div>';
+      '<input class="search" id="busca" type="search" autocomplete="off" placeholder="Buscar paciente, cliente, dente ou nº" value="'+esc(ui.busca)+'" style="width:min(280px,100%)">'+(ui.busca.trim()?'<button class="btn sm pri" data-a="buscaLimpa" title="Limpar a busca e mostrar todos os pedidos">✕ Limpar busca</button>':'')+
+      '</div>'+
+      '<div class="row wrap">'+dd('cliProd')+(ui.cliProd?'<button class="btn sm" data-a="limpaCliProd" aria-label="Mostrar todos os clientes">✕ Limpar</button>':'')+dd('filtro')+dd('vista')+
+      '<span class="dd"><button class="btn pri" data-a="ddOpen" data-k="np" aria-haspopup="menu" aria-expanded="'+(ui.ddOpen==='np')+'">+ Novo pedido ▾</button>'+(ui.ddOpen==='np'?'<div class="dd-menu" role="menu" style="left:auto;right:0;min-width:230px"><button role="menuitem" data-a="npManual"><span class="ci">📄 Manual — preencher aqui</span></button><button role="menuitem" data-a="npPrint"><span class="ci">📷 Pelo print — a Ana preenche</span></button></div>':'')+'</span></div></div>';
   if(ui.filtro==='canc'){var cc=cancelados().filter(function(p){return !ui.cliProd||p.clienteId===ui.cliProd;}).sort(function(a,b){return (b.cancelado||'').localeCompare(a.cancelado||'');});
     return head_+'<section class="card stack"><div><h2>Cancelados</h2><p class="small muted">Não contam nas metas, no valuation, no "a receber" nem nas análises. Dá para reativar quando quiser.</p></div>'+
       (cc.length?'<div class="list">'+cc.map(function(p){var c=cliente(p.clienteId),t=tipoPed(p);return '<div class="li li-arq"><button class="t" data-a="verPedido" data-id="'+p.id+'" style="border:0;background:none;text-align:left;cursor:pointer;padding:0;flex:1 1 220px;min-width:0"><b>#'+p.num+' '+esc(t?t.nome:'')+' · '+esc(p.paciente)+'</b><span>'+esc(c?c.nome:'')+' · cancelado '+dmy(p.cancelado)+(p.cancMotivo?' · '+esc(p.cancMotivo):'')+'</span></button><span class="row"><span class="mono small">'+brl(p.valor)+'</span><button class="btn sm" data-a="pedReativa" data-id="'+p.id+'" '+(canWrite()?'':'disabled')+'>↩ Reativar</button></span></div>';}).join('')+'</div>':'<p class="empty">Nenhum pedido cancelado.</p>')+'</section>';}
@@ -5527,8 +5527,7 @@ function rdDock(){var el=document.getElementById('rd-dock');
   if(!el){el=document.createElement('div');el.id='rd-dock';document.body.appendChild(el);}
   var R=redeIni(),D=R.dock||(R.dock={open:false,conv:null}),cs=rdConversas(R),tot=cs.reduce(function(s,c){return s+(c.aberto?c.n:0);},0);
   var inp=document.getElementById('rd-msg-in'),foco=inp&&document.activeElement===inp;if(inp)D.rasc=inp.value;
-  var fab='<button class="rd-fab'+(D.open?' on':'')+'" data-a="rdDock" aria-label="'+(D.open?'Fechar conversas':'Abrir conversas dos pedidos')+'">'+(D.open?'<span style="font-size:26px;line-height:1">×</span>':ICO_CHAT)+(tot&&!D.open?'<span class="n">'+tot+'</span>':'')+'</button>';
-  if(!D.open){el.innerHTML=fab;return;}
+  if(!D.open){el.innerHTML='';return;}
   var c=D.conv&&rdConvDe(R,D.conv),pan;
   if(c&&c.aberto){var q=c.quem,pn=esc(q.nome.split(' ')[0]);
     pan='<div class="rd-ph"><button class="rd-ib" data-a="rdDockVolta" aria-label="Voltar para a lista">‹</button><button class="rd-de" data-a="rdPerfil" data-id="'+q.id+'">'+avRede(q,36)+'</button><div class="t"><b>'+c.cod+' · '+esc(c.trab)+'</b><span>'+(c.lado==='env'?'com ':'de ')+'<button class="rd-de" data-a="rdPerfil" data-id="'+q.id+'">'+esc(q.nome)+'</button> · '+(RD_ST[c.st]||'')+'</span></div><button class="rd-ib" data-a="rdDock" aria-label="Fechar">×</button></div>'+
@@ -5538,7 +5537,7 @@ function rdDock(){var el=document.getElementById('rd-dock');
     (cs.length?cs.map(function(c){var q=c.quem;
       if(!c.aberto)return '<div class="rd-ci trava">'+'<span class="rd-cav">'+ICO_CADEADO+'</span><span class="t"><b>'+c.cod+' · '+esc(c.trab)+'</b><span>O chat abre quando alguém aceitar este pedido.</span></span></div>';
       var u=c.ult;return '<button class="rd-ci" data-a="rdDockConv" data-id="'+c.id+'">'+avRede(q,40)+'<span class="t"><b>'+c.cod+' · '+esc(c.trab)+'</b><span>'+esc(q.nome.split(' ')[0])+(u?': '+(u.de==='eu'?'Você: ':'')+esc(u.t):'')+'</span></span>'+(c.n?'<span class="n">'+c.n+'</span>':'<span class="h">'+(u&&u.h||'')+'</span>')+'</button>';}).join(''):'<p class="small muted" style="padding:16px">Nenhum pedido delegado ainda.</p>')+'</div>';}
-  el.innerHTML=fab+'<section class="rd-pan" role="dialog" aria-label="Conversas dos pedidos">'+pan+'</section>';
+  el.innerHTML='<section class="rd-pan" role="dialog" aria-label="Conversas dos pedidos">'+pan+'</section>';
   var ms=document.getElementById('rd-msgs');if(ms)ms.scrollTop=ms.scrollHeight;
   var ni=document.getElementById('rd-msg-in');if(ni&&D.rasc){ni.value=D.rasc;}if(ni&&foco)ni.focus();
 }
@@ -7692,7 +7691,9 @@ impGrava:function(){impGrava();},
   passeioTg:function(d,el){S.prefs=S.prefs||{};S.prefs.passeio=el.checked?null:'off';if(el.checked){var L=libEstado();L.passeio=L.passeio||today();}save();if(!el.checked)passeioTira();toast(el.checked?'A equipe vai aparecer de vez em quando.':'A equipe não vai mais passear pelas telas.');},
   novaConta:function(){ui.novaConta=true;ui.tour=null;ui.equipe=null;closeSheet();render();window.scrollTo(0,0);},
   tourIr:function(d){if(d.v==='fim'){fimTour();return;}var i=(ui.tour||0)+(d.v==='voltar'?-1:1);if(i<0)i=0;if(i>=TOUR.length){fimTour();return;}vaiTour(i);},
-  valuation:function(){openSheet(fValuation);},
+  valuation:function(){ui.ddOpen=null;openSheet(fValuation);},
+  npManual:function(){ui.ddOpen=null;A.novoPedido();},
+  npPrint:function(){ui.ddOpen=null;A.ppAbre();},
   memDel:function(d){var m=memDe();if(d.v&&m.c[d.v])m.c[d.v]=m.c[d.v].filter(function(n){return n.id!==d.id;});else m.g=m.g.filter(function(n){return n.id!==d.id;});save();
     Object.keys(ui.iaConv||{}).forEach(function(k){(ui.iaConv[k]||[]).forEach(function(b){if(b.lst)b.lst=b.lst.filter(function(x){return !(x.bt&&x.bt.a==='memDel'&&x.bt.id===d.id);});});});toast('Apagado da memória.');render();},
   capCopia:function(d){try{navigator.clipboard.writeText(d.v);toast('Link copiado! Cole no destino do seu anúncio.');}catch(e){prompt('Copie o link:',d.v);}},

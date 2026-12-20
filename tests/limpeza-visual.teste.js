@@ -24,7 +24,7 @@ function rowPedido(o) {
 }
 
 const hoje = new Date();
-const dia = d => d.toISOString().slice(0, 10);
+const dia = d => d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
 const menos = n => { const d = new Date(hoje); d.setDate(d.getDate() - n); return dia(d); };
 const mais = n => { const d = new Date(hoje); d.setDate(d.getDate() + n); return dia(d); };
 
@@ -80,9 +80,8 @@ async function confere(p, rotulo) {
   });
   if (!CHECK) return v;
   if (rotulo.indexOf('master') >= 0) {
-    ok(v.valChip === true, rotulo + ': Valuation renderizado para a conta master');
-    var celular = rotulo.indexOf('cel-') === 0;
-    ok(celular ? v.valDisp === 'none' : v.valDisp !== 'none', rotulo + ': Valuation ' + (celular ? 'escondido no celular' : 'visível no PC'));
+    // na rodada 2 o Valuation saiu do topo: vira item do menu do avatar (só PC)
+    ok(v.valChip === false, rotulo + ': sem Valuation no topo (agora é item do menu)');
   }
   else ok(!v.valChip, rotulo + ': usuário comum sem Valuation');
   if (rotulo.indexOf('comum') >= 0) ok(!v.inove, rotulo + ': nada da Inove na tela');
@@ -114,6 +113,15 @@ async function confere(p, rotulo) {
       await abre(p, admin);
       await p.screenshot({ path: path.join(saida, 'lv-' + STAGE + '-pc-' + rot + '.png'), fullPage: true });
       const v = await confere(p, 'pc-' + rot);
+      // Valuation virou item do menu do avatar (rodada 2): master vê, comum não
+      if (CHECK) {
+        await p.evaluate(() => { try { dicasVistas()[UPD.id] = 1; } catch (e) { } try { if (ui.sheet) closeSheet(); } catch (e) { } var u = document.getElementById('upd'); if (u && u.parentNode) u.parentNode.removeChild(u); A.ddOpen({ k: 'conta' }); });
+        await p.waitForTimeout(200);
+        const m = await p.evaluate(() => { var e = document.querySelector('.dd.conta .dd-menu [data-a="valuation"]'); return { tem: !!e, vis: e && e.offsetParent !== null }; });
+        if (admin) ok(m.tem && m.vis, 'pc-master: Valuation no menu do avatar (visível)');
+        else ok(!m.tem, 'pc-comum: sem Valuation no menu do avatar');
+        await p.evaluate(() => { ui.ddOpen = null; render(); });
+      }
       // "Salvo" some em 2s (saves reais desligados durante a checagem)
       const s = await p.evaluate(() => { agendaSync = function () {}; save = function () {}; clearTimeout(ui.syncT); marcaSync('salvo'); return (document.getElementById('syncSt') || {}).textContent; });
       await p.waitForTimeout(2300);
