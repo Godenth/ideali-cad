@@ -4306,6 +4306,7 @@ function rBoasVindas(){var nome=primeiroNome(),cores=['var(--p1)','var(--p2)','v
     (semNome?'<div class="bv-nome"><label class="fld"><span>Nome</span><input id="bv-nome" maxlength="40" autocomplete="given-name"></label><label class="fld"><span>Sobrenome</span><input id="bv-sobrenome" maxlength="40" autocomplete="family-name"></label></div>':'')+
     '<div class="bv-l">'+it(ICON.pedidos,'Pedidos e prazos','Tudo o que entra, em que etapa está e o que vence.')+it(ICON.financeiro,'Cobrança com Pix','Quem deve, quanto, e o PDF de cobrança pronto.')+it(ICON.analises,'Saúde do negócio','Metas, sinais de alerta e agentes de IA que avisam.')+'</div>'+
     '<div class="bv-acts"><button class="btn pri block" data-a="boasIr" data-v="tour">Conhecer o sistema</button><button class="btn block" data-a="boasIr" data-v="pular">Pular e começar a usar</button></div>'+
+    ((S.sessao&&S.sessao.email)?'<p class="small muted" style="text-align:center;margin:14px 0 0;opacity:.75">Você entrou como '+esc(S.sessao.email)+'</p><div class="row" style="justify-content:center;gap:8px;margin-top:8px"><button class="btn sm" data-a="boasLogin">Já tenho conta</button><button class="btn sm" data-a="boasSair">Sair / trocar de conta</button></div>':'')+
   '</div></div>';}
 function tourCard(){var i=ui.tour,st=TOUR[i],n=TOUR.length,ult=i===n-1;
   return '<div class="tour-scrim" aria-hidden="true"></div><div class="tour-card" role="dialog" aria-label="Tour do sistema"><div class="tour-top"><span class="n">'+(i+1)+' de '+n+'</span>'+(st[0]!=='config'?'<span class="tag">Exemplo com dados fictícios</span>':'')+'<button class="sk" data-a="tourIr" data-v="fim">Pular tour</button></div>'+
@@ -4313,7 +4314,8 @@ function tourCard(){var i=ui.tour,st=TOUR[i],n=TOUR.length,ult=i===n-1;
     '<div class="tour-nav"><div class="tour-dots">'+TOUR.map(function(x,j){return '<b class="'+(j===i?'on':'')+'"></b>';}).join('')+'</div><span class="row" style="gap:6px">'+(i?'<button class="btn sm" data-a="tourIr" data-v="voltar">Voltar</button>':'')+
     '<button class="btn sm pri" data-a="tourIr" data-v="'+(ult?'fim':'prox')+'">'+(ult?'Concluir':'Próximo')+'</button></span></div></div>';}
 function vaiTour(i){ui.tour=i;ui.tab=TOUR[i][0];ui.secAg=null;ui.sub=null;ui.msgs=false;ui.drawer=false;ui.ddOpen=null;closeSheet();render();window.scrollTo(0,0);}
-function fimTour(){ui.tour=null;S.prefs=S.prefs||{};if(!ui.novaConta)S.prefs.boas='ok';ui.novaConta=false;ui.tab='dashboard';save();ui.equipe=0;render();window.scrollTo(0,0);}
+function fimTour(){ui.tour=null;S.prefs=S.prefs||{};S.prefs.boas='ok';ui.novaConta=false;ui.tab='dashboard';save();ui.equipe=0;render();window.scrollTo(0,0);}
+function boasTroca(){ui.novaConta=null;ui.tour=null;ui.equipe=null;sb.auth.signOut().then(function(){S=estadoVazio();ui.loginCriar=false;ui.loginMsg='Entre com o e-mail e a senha da sua conta.';try{history.replaceState(null,'',location.pathname);}catch(e){}render();window.scrollTo(0,0);});}
 /* ---------- Apresentação da equipe (depois das boas-vindas e do tour, um personagem por vez) ---------- */
 function eqIntroLista(){if(EM_DEMO||libEstado().all)return EQ_INTRO;return [{id:'ven',h:'feliz',fala:'Oi! Eu sou a Ana, das vendas. 💛',txt:'Por enquanto sou só eu, cuidando dos seus pedidos e prazos. Conforme seu negócio cresce, eu vou contratando o resto da equipe: financeiro, marketing, gerente e análise de dados. Bora começar? 😉'}];}
 var EQ_INTRO=[
@@ -7677,8 +7679,12 @@ impGrava:function(){impGrava();},
   secOk:function(d){try{localStorage.setItem('idealicad_sec_'+d.k+'_'+today(),'1');}catch(e){}if(document.querySelector('.sheet'))renderSheet();render();},
   secAbrir:function(){openSheet(fSecretario);},
   boasIr:function(d){var n=document.getElementById('bv-nome'),sn=document.getElementById('bv-sobrenome');
-    if(n){var a=nomeProprio((n.value||'').trim()),b=nomeProprio(((sn&&sn.value)||'').trim());if(!a){toast('Digite seu nome.');n.focus();return;}S.perfil.nome=(a+' '+b).trim();save();}
+    if(n){var a=nomeProprio((n.value||'').trim()),b=nomeProprio(((sn&&sn.value)||'').trim());
+      if(a){S.perfil.nome=(a+' '+b).trim();save();}
+      else if(d.v!=='pular'){toast('Digite seu nome.');n.focus();return;}}
     if(d.v==='tour')vaiTour(0);else fimTour();},
+  boasLogin:function(){boasTroca();},
+  boasSair:function(){boasTroca();},
   eqIr:function(d){if(d.v==='rever'){ui.equipe=0;closeSheet();render();window.scrollTo(0,0);return;}if(d.v==='fim'){fimEquipe();return;}var i=(ui.equipe||0)+(d.v==='voltar'?-1:1);if(i<0)i=0;if(i>=eqIntroLista().length){fimEquipe();return;}ui.equipe=i;render();window.scrollTo(0,0);},
   decoTg:function(d,el){S.prefs=S.prefs||{};S.prefs.deco=el.checked?null:'off';if(el.checked){var L=libEstado();L.passeio=L.passeio||today();}save();decoAplica();},
   passeioTg:function(d,el){S.prefs=S.prefs||{};S.prefs.passeio=el.checked?null:'off';if(el.checked){var L=libEstado();L.passeio=L.passeio||today();}save();if(!el.checked)passeioTira();toast(el.checked?'A equipe vai aparecer de vez em quando.':'A equipe não vai mais passear pelas telas.');},
