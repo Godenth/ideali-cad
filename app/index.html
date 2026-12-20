@@ -2189,7 +2189,7 @@ function rPedeWhats(){return '<div class="login"><div class="lg-main"><form clas
 function contaMenu(nome,lix){
   var it=[['config','Configurações'],['tabela','Tabela de preços'],['arquivos','Arquivos STL'],['lixeira','Lixeira']];if(S.admin)it.push(['admin','Administração']);
   return '<div class="dd conta dk"><button class="av'+(emCfg()?' on':'')+'" data-a="ddOpen" data-k="conta" title="Minha conta" aria-label="Minha conta" aria-expanded="'+(ui.ddOpen==='conta')+'">'+esc((nome[0]||'?').toUpperCase())+'</button>'+
-    (ui.ddOpen==='conta'?'<div class="dd-menu" role="menu"><div class="conta-h"><b>'+esc(S.perfil.nome||'Minha conta')+'</b><span>'+esc(S.sessao.email||'')+'</span></div>'+
+    (ui.ddOpen==='conta'?'<div class="dd-menu" role="menu"><div class="conta-h"><b>'+esc(S.perfil.nome||S.sessao.email||'Minha conta')+'</b><span>'+esc(S.sessao.email||'')+'</span></div>'+
       it.map(function(x){return '<button role="menuitem" class="'+(ui.tab===x[0]?'on':'')+'" data-a="contaIr" data-v="'+x[0]+'"><span class="ci">'+ICON[x[0]]+x[1]+'</span>'+(x[0]==='lixeira'&&lix?'<span class="muted mono small">'+lix+'</span>':'')+'</button>';}).join('')+
       '<hr><a role="menuitem" class="dd-sup" href="https://wa.me/'+SUPORTE.wa+'?text='+encodeURIComponent('Olá! Preciso de ajuda com o Ideali CAD.')+'" target="_blank" rel="noopener"><span class="ci">💬 Suporte e dúvidas</span></a><button role="menuitem" data-a="sair"><span class="ci">'+ICON.sair+'Sair</span></button></div>':'')+'</div>';
 }
@@ -3449,7 +3449,7 @@ function bolha(m){var ok=secOkHoje(m.k),hr=m.k?recHora(m.k):'';
 /* IA dos agentes: conversa livre. As contas continuam no app; a IA (servidor "agente") só conversa sobre estes dados. */
 function iaContexto(id,q){var t=today(),L=[],P=alive(S.pedidos),ab=P.filter(aberto),F={ger:msgsGer,ven:msgsVen,fin:msgsFin,mkt:msgsMkt,dad:msgsDad},ms=[];
   try{ms=F[id]();}catch(e){}
-  L.push('Hoje: '+DIAS[new Date(t+'T12:00:00').getDay()]+', '+dmy(t)+'. Cadista: '+((S.perfil.nome||'').trim()||'sem nome')+'.');
+  L.push('Hoje: '+DIAS[new Date(t+'T12:00:00').getDay()]+', '+dmy(t)+'. Cadista: '+nomeConta()+'.');
   var mes=monthOf(t),fat=P.filter(function(p){return p.recebido&&monthOf(p.recebido)===mes;}).reduce(function(s,p){return s+(+p.valor||0);},0),meta=null;try{meta=metaDe(mes);}catch(e){}
   L.push('Faturamento do mês até agora: '+brl(fat)+(meta&&meta.fat?' (meta '+brl(meta.fat)+')':' (sem meta cadastrada)')+'. Pedidos em produção: '+ab.length+'. Atrasados: '+ab.filter(function(p){return atrasado(p,t);}).length+'.');
   try{var hm=[],m0=mes;for(var q=0;q<12;q++){var pp=P.filter(function(x){return x.recebido&&monthOf(x.recebido)===m0;});if(pp.length||q<3)hm.push(capMes(m0)+': '+brl(soma(pp))+' ('+plural(pp.length,'pedido','pedidos')+', '+plural(elems(pp),'elemento','elementos')+')');m0=prevMonth(m0);}
@@ -3563,7 +3563,7 @@ function leadSeq(){return leadIdeali()?LEAD_SEQ_IDEALI:LEAD_SEQ;}
 function leadsDe(){S.prefs=S.prefs||{};if(leadIdeali()&&!(PR.erro&&!PR.ok&&!S.prospMembro)){prCarrega();return PR.lista;}var k=leadIdeali()?'leadsIdeali':'leads';if(!Array.isArray(S.prefs[k]))S.prefs[k]=[];return S.prefs[k];}
 function leadsAtivos(){return leadsDe().filter(function(l){return l.st==='seq';});}
 function leadsHoje(){var t=today();return leadsAtivos().filter(function(l){return !l.prox||l.prox<=t;});}
-function ldFill(t,l){var eu=pulaTitulo(S.perfil.nome)||'seu cadista',nome=String(l.nome||'').trim().split(/\s+/).filter(function(w){return w&&!/^(dra?|lab|cl[ií]nica)\.?$/i.test(w);})[0]||'tudo bem';return t.replace(/\{oi\}/g,saudTxt()).replace(/\{nome\}/g,nome).replace(/\{eu\}/g,eu);}
+function ldFill(t,l){var eu=primeiroNome()||'seu cadista',nome=String(l.nome||'').trim().split(/\s+/).filter(function(w){return w&&!/^(dra?|lab|cl[ií]nica)\.?$/i.test(w);})[0]||'tudo bem';return t.replace(/\{oi\}/g,saudTxt()).replace(/\{nome\}/g,nome).replace(/\{eu\}/g,eu);}
 function leadMsg(l){var SQ=leadSeq(),e=SQ[Math.min(l.etapa||0,SQ.length-1)];return ldFill(e.t,l);}
 function telNorm(v){var d=soDig(v);if(d.length>=12&&d.slice(0,2)==='55')d=d.slice(2);return d.length>=10&&d.length<=11?d:'';}
 function telFmt(d){return d.length===11?'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7):d.length===10?'('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6):d;}
@@ -4026,7 +4026,7 @@ function cliStatsLst(s){var L=[];
   if(s.tipos.length)L.push({t:'Mais pede: '+s.tipos.join(', '),s:''});
   if(s.dev)L.push({t:'Deve '+brl(s.dev),s:'Trabalhos entregues e ainda não pagos'});
   return L;}
-function cliStatsTxt(s){var c=s.c;return ['Cliente: '+nomeCurtoCli(c)+' ('+(c.tipo==='laboratorio'?'laboratório':'dentista')+')','Cadista: '+((S.perfil.nome||'').trim()||'sem nome'),'PADRÃO: '+cliPadraoTxt(s)+(s.pico?' Maior volume num mês: '+s.pico+' pedidos.':'')]
+function cliStatsTxt(s){var c=s.c;return ['Cliente: '+nomeCurtoCli(c)+' ('+(c.tipo==='laboratorio'?'laboratório':'dentista')+')','Cadista: '+nomeConta(),'PADRÃO: '+cliPadraoTxt(s)+(s.pico?' Maior volume num mês: '+s.pico+' pedidos.':'')]
   .concat(cliStatsLst(s).slice(1).map(function(x){return x.t+(x.s?' — '+x.s:'');})).concat(s.ultimos.length?['Últimos trabalhos: '+s.ultimos.join('; ')]:[]).concat([memTxtCli(c.id),(function(){var w=memTxtGeral();return w.indexOf('O QUE JÁ FUNCIONOU')>=0?w.slice(w.indexOf('O QUE JÁ FUNCIONOU')):'';})()].filter(Boolean)).join('\n');}
 function iaQuem(g,c,pergunta,L,vazio){if(!L.length){iaDiz(g,{t:vazio});return;}
   iaDiz(g,{t:pergunta,chips:L.slice(0,14).map(function(o){return {a:'iaCmd',g:g,v:c,x:o.c.id,l:nomeCurtoCli(o.c)+(o.s?' · '+o.s:''),chip:1};})});}
@@ -4421,6 +4421,8 @@ function primeiroNome(){
   if(!n&&S.sessao&&S.sessao.email){n=S.sessao.email.split('@')[0].split(/[._\-0-9]/)[0];}
   return n?n.charAt(0).toUpperCase()+n.slice(1).toLowerCase():'';
 }
+function nomeConta(){var n=(S.perfil.nome||'').trim();return n||((S.sessao&&S.sessao.email)||'');}
+function euConta(){return nomeConta()||'seu cadista';}
 function saudacao(){
   var h=new Date().getHours();
   var raios=[0,45,90,135,180,225,270,315].map(function(a){var r=a*Math.PI/180;return '<line x1="'+(24+Math.cos(r)*13.5).toFixed(1)+'" y1="'+(24+Math.sin(r)*13.5).toFixed(1)+'" x2="'+(24+Math.cos(r)*18.5).toFixed(1)+'" y2="'+(24+Math.sin(r)*18.5).toFixed(1)+'"/>';}).join('');
@@ -5092,7 +5094,7 @@ function proximosEventos(dias){var t=today(),fim=addDays(t,dias),y=+t.slice(0,4)
   return eventosAno(y).concat(eventosAno(y+1)).filter(function(e){return e.d>=t&&e.d<=fim;}).sort(function(a,b){return a.d<b.d?-1:1;});}
 function saudTxt(){var h=new Date().getHours();return h>=5&&h<12?'Bom dia':h>=12&&h<18?'Boa tarde':'Boa noite';}
 function nomeContato(c){var n=(c.pnome||c.nome||'').trim().split(/\s+/)[0]||'';return n.replace(/^(Dra?\.?|Lab\.?)$/i,'')||n;}
-function preenche(t,x){x=x||{};var eu=(S.perfil.nome||'').trim()||'seu cadista';
+function preenche(t,x){x=x||{};var eu=euConta();
   var ev=x.ev,dsem=ev?DIAS[new Date(ev.d+'T12:00:00').getDay()]:'',ano=ev?+ev.d.slice(0,4):new Date().getFullYear();
   if(ev&&ev.id==='anonovo')ano=ano-1;
   var r={nome:x.nome||'',eu:eu,saudacao:saudTxt(),feriado:ev?ev.nome:'',data:ev?dmy(ev.d).slice(0,5):'',diaSemana:dsem,vespera:ev?dmy(addDays(ev.d,-1)).slice(0,5):'',ano:ano,anoSeg:ano+1};
@@ -5105,7 +5107,7 @@ function tabelaTexto(){var ts=alive(S.tipos).filter(function(t){return t.ativo&&
   if(tb.prazo)s+='\nPrazo médio: '+tb.prazo+'.';
   if(tb.pagamento)s+='\nPagamento: '+tb.pagamento+'.';
   if(tb.info)s+='\n\n'+tb.info;
-  return s+'\n\nQualquer dúvida, é só chamar! — '+((S.perfil.nome||'').trim()||'seu cadista');
+  return s+'\n\nQualquer dúvida, é só chamar! — '+euConta();
 }
 function waLink(texto,tel){var d=soDig(tel);if(d&&d.length>=10&&d.length<=11)d='55'+d;else if(!(d&&/^55\d{10,11}$/.test(d)))d='';return 'https://wa.me/'+d+'?text='+encodeURIComponent(texto);}
 /* Mensagens próprias do cadista: ficam salvas no perfil (preferências) e aparecem primeiro */
@@ -5330,7 +5332,7 @@ function rLabModo(){var L=labIni(),P=L.pedidos,f=L.filtro||'abertos';
     '<header class="lm-top"><div class="row" style="gap:10px">'+logo(28)+'<span class="tag a">Laboratório · prévia</span></div><button class="btn sm" data-a="labModo" data-v="0">← Voltar para minha conta de cadista</button></header>'+
     '<main class="lm-main">'+
       '<p class="lm-aviso">Prévia: é assim que um <b>laboratório ou clínica</b> vai ver o sistema. Dados de exemplo, nada é salvo.</p>'+
-      '<section class="lm-hero"><div><h1>Olá, '+esc(L.perfil.resp.split(' ')[0])+'</h1><p class="muted">'+esc(L.perfil.nome)+(acao.length?' · <b>'+acao.length+' trabalho(s) precisam de você</b>':' · tudo em dia')+'</p></div></section>'+
+      '<section class="lm-hero"><div><h1>Olá, '+esc(((L.perfil.resp||((S.sessao&&S.sessao.email)||'')).split(' ')[0]))+'</h1><p class="muted">'+esc(L.perfil.nome)+(acao.length?' · <b>'+acao.length+' trabalho(s) precisam de você</b>':' · tudo em dia')+'</p></div></section>'+
       '<nav class="lm-tabs">'+[['publicar','📢 Publicar trabalho'],['meus','📋 Meus trabalhos'+(acao.length?' <b>'+acao.length+'</b>':'')]].map(function(a){return '<button class="'+((L.aba||'meus')===a[0]?'on':'')+'" data-a="labAba" data-v="'+a[0]+'">'+a[1]+'</button>';}).join('')+'</nav>'+
       ((L.aba||'meus')==='publicar'?labPublicar(L):labMeus(L,lst,f))+
     '</main></div>';}
@@ -5385,7 +5387,7 @@ function labPainel(L,nRev,nProp,nPag){var P=L.pedidos,m=monthOf(today());
   var gasto=P.filter(function(p){return (p.st==='pago'||p.st==='aprovado')&&monthOf(p.criado)===m;}).reduce(function(a,p){return a+p.valor;},0);
   var ab=P.filter(function(p){return p.st!=='pago';}).length;
   var acao=P.filter(function(p){return p.st==='revisao'||(p.st==='busca'&&p.props&&p.props.length)||p.st==='aprovado';});
-  return '<section class="card rd-eu"><div class="between wrap"><div><h2>Olá, '+esc(L.perfil.resp.split(' ')[0])+'</h2><p class="small muted">'+esc(L.perfil.nome)+' · '+esc(L.perfil.cidade)+'</p></div><button class="btn pri" data-a="labTab" data-v="novo">+ Pedir um projeto</button></div></section>'+
+  return '<section class="card rd-eu"><div class="between wrap"><div><h2>Olá, '+esc(((L.perfil.resp||((S.sessao&&S.sessao.email)||'')).split(' ')[0]))+'</h2><p class="small muted">'+esc(L.perfil.nome)+' · '+esc(L.perfil.cidade)+'</p></div><button class="btn pri" data-a="labTab" data-v="novo">+ Pedir um projeto</button></div></section>'+
     '<div class="dash">'+kpi('Em andamento',ab,'<span>pedidos com cadistas</span>')+kpi('Para você revisar',nRev,'<span>projetos entregues</span>')+kpi('Propostas',nProp,'<span>pedido(s) com cadista interessado</span>')+kpi('Gasto no mês',brl(gasto),'<span>projetos aprovados</span>')+'</div>'+
     '<section class="card stack"><h2>Precisa de você</h2>'+(acao.length?'<div class="list">'+acao.map(function(p){var c=labCad(p.cad);
       var o=p.st==='revisao'?'Projeto entregue por '+esc(c.nome)+': revise e aprove':p.st==='aprovado'?'Aprovado: pague '+brl(p.valor)+' no Pix de '+esc(c.nome):p.props.length+' cadista(s) querem fazer: escolha um';
@@ -6803,10 +6805,10 @@ function norm(s,n){return (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replac
 function emv(id,v){return id+pad(v.length)+v;}
 function crc16(s){var c=0xFFFF;for(var i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(var j=0;j<8;j++){c=(c&0x8000)?((c<<1)^0x1021):(c<<1);c&=0xFFFF;}}return c.toString(16).toUpperCase().padStart(4,'0');}
 /* Na mensagem vai a chave Pix cadastrada (mais fácil de copiar no celular); o QR Code e o copia e cola ficam no PDF e na tela */
-function pixTxt(){var k=String(S.perfil.chave||'').trim();if(!k)return '';var n=String(S.perfil.recebedor||S.perfil.nome||'').trim();return 'Chave Pix: '+k+(n?'\nNome: '+n:'');}
+function pixTxt(){var k=String(S.perfil.chave||'').trim();if(!k)return '';var n=String(S.perfil.recebedor||'').trim()||nomeConta();return 'Chave Pix: '+k+(n?'\nNome: '+n:'');}
 function brcode(valor,txid){
   var p=emv('00','01')+emv('26',emv('00','br.gov.bcb.pix')+emv('01',pixKey()))+emv('52','0000')+emv('53','986')+
-    (valor>0?emv('54',valor.toFixed(2)):'')+emv('58','BR')+emv('59',norm(S.perfil.recebedor||S.perfil.nome,25)||'RECEBEDOR')+
+    (valor>0?emv('54',valor.toFixed(2)):'')+emv('58','BR')+emv('59',norm(S.perfil.recebedor||nomeConta(),25)||'RECEBEDOR')+
     emv('60',norm(S.perfil.cidade,15)||'BRASIL')+emv('62',emv('05',txid||'***'))+'6304';
   return p+crc16(p);
 }
@@ -6821,7 +6823,7 @@ function fPix(cid){
     '<div class="qrbox" id="px-qr" aria-label="QR Code Pix"></div>'+
     '<div class="code" id="px-code"></div>'+
     '<div class="row wrap"><button class="btn pri" data-a="copiar" data-t="code">Copiar código Pix</button><button class="btn" data-a="copiar" data-t="msg">Copiar mensagem com extrato</button></div>'+
-    '<p class="small muted">Recebedor: '+esc(norm(S.perfil.recebedor||S.perfil.nome,25))+' · chave '+esc(pixKey())+'. Confira os dados antes de enviar.</p>';
+    '<p class="small muted">Recebedor: '+esc(norm(S.perfil.recebedor||nomeConta(),25))+' · chave '+esc(pixKey())+'. Confira os dados antes de enviar.</p>';
 }
 /* ---------- Gerar cobrança (relatório em PDF com Pix) ---------- */
 function fCobranca(cid){
@@ -6900,7 +6902,7 @@ async function geraPdfCobranca(cid,soGerar){
     if(qr)doc.addImage(qr,'PNG',M+4,y+4,50,50);
     var tx=M+60;doc.setTextColor.apply(doc,tinta);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('Pague com Pix',tx,y+10);
     doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor.apply(doc,cinza);
-    doc.text(pdfTxt('Recebedor: '+norm(S.perfil.recebedor||S.perfil.nome,25)),tx,y+17);doc.text(pdfTxt('Chave: '+pixKey()),tx,y+22);
+    doc.text(pdfTxt('Recebedor: '+norm(S.perfil.recebedor||nomeConta(),25)),tx,y+17);doc.text(pdfTxt('Chave: '+pixKey()),tx,y+22);
     doc.setTextColor.apply(doc,tinta);doc.text('Pix copia e cola:',tx,y+29);doc.setFont('courier','normal');doc.setFontSize(8);doc.text(lines,tx,y+34);doc.setFont('helvetica','normal');
   }else{doc.setFontSize(10);doc.setTextColor.apply(doc,cinza);doc.text('Combine a forma de pagamento com o cadista.',M,y);}
   var n=doc.getNumberOfPages();for(var i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(160,156,180);doc.text('Gerado pelo Ideali CAD · página '+i+' de '+n,W/2,292,{align:'center'});}
@@ -7004,7 +7006,7 @@ async function geraPdfExtrato(cid,soGerar){
     if(y+48>285){doc.addPage();y=20;}
     doc.setDrawColor.apply(doc,roxo);doc.setLineWidth(.4);doc.roundedRect(M,y,W-2*M,44,3,3,'S');if(qr)doc.addImage(qr,'PNG',M+4,y+4,36,36);
     var tx=M+46;doc.setTextColor.apply(doc,tinta);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('Pague o saldo com Pix: '+brl(vv),tx,y+10);
-    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor.apply(doc,cinza);doc.text(pdfTxt('Recebedor: '+norm(S.perfil.recebedor||S.perfil.nome,25)+' · Chave: '+pixKey()),tx,y+17);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor.apply(doc,cinza);doc.text(pdfTxt('Recebedor: '+norm(S.perfil.recebedor||nomeConta(),25)+' · Chave: '+pixKey()),tx,y+17);
     doc.setFont('courier','normal');doc.setFontSize(7.5);doc.setTextColor.apply(doc,tinta);doc.text(doc.splitTextToSize(code,W-2*M-50),tx,y+24);doc.setFont('helvetica','normal');}
   var n=doc.getNumberOfPages();for(var i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(160,156,180);doc.text('Extrato gerado pelo Ideali CAD · página '+i+' de '+n,W/2,292,{align:'center'});}
   var nomeArq='extrato_'+norm(c?c.nome:'cliente',30).replace(/\s+/g,'_').toLowerCase()+'_'+P.de.slice(0,7)+'.pdf';
@@ -7042,7 +7044,7 @@ function drChips(cid){if(!cid)return '';var L=dentistasDe(cid);
     '<button type="button" class="btn sm" data-a="drNovo">+ Cadastrar dentista</button>';}
 function drPinta(){var b=document.getElementById('pd-drs'),c=document.getElementById('pd-cli');if(b)b.innerHTML=drChips(c?c.value:'');}
 /* nome que sai nos PDFs: "Laboratório X · Fulano" (ou só o nome da pessoa) */
-function quemPdf(){var l=String((S.prefs||{}).labNome||'').trim(),n=S.perfil.nome||'';return l?(n&&n!==l?l+' · '+n:l):(n||'Cadista');}
+function quemPdf(){var l=String((S.prefs||{}).labNome||'').trim(),n=S.perfil.nome||'';return l?(n&&n!==l?l+' · '+n:l):(nomeConta()||'Cadista');}
 function pdfLogo(doc,x,y,maxW,maxH,dir){var L=S.perfil&&S.perfil.logo;if(!L)return 0;try{var pr=doc.getImageProperties(L),r=pr.width/pr.height,h=maxH-3,w=h*r;if(w>maxW-3){w=maxW-3;h=w/r;}
   var bw=w+3,bh=h+3,bx=dir==='r'?x-bw:x;doc.setFillColor(255,255,255);doc.roundedRect(bx,y,bw,bh,2,2,'F');doc.addImage(L,/png/i.test(L.slice(0,30))?'PNG':'JPEG',bx+1.5,y+1.5,w,h);return bw;}catch(e){return 0;}}
 async function salvaPdf(doc,nomeArq,titulo,texto){var blob=doc.output('blob'),file=null;try{file=new File([blob],nomeArq,{type:'application/pdf'});}catch(e){}
@@ -7173,7 +7175,7 @@ function waArqFileDe(a){return vzBlob(a.id).then(function(bl){return bl.slice(0,
     return Promise.all(ns.map(function(n){return z.files[n].async('blob').then(function(b){return new File([b],n.split('/').pop(),{type:/\.html?$/i.test(n)?'text/html':'application/octet-stream'});});}));});});});}
 function arqDoTipo(a,tipo){var c=catArq(a);return tipo==='tudo'?(c==='html'||c==='fres'):c===tipo;}
 function waMoverPara(p,tipo){return tipo==='html'?(p.status==='entrada'||p.status==='pendente'?'aprovacao':''):(p.status!=='finalizado'&&p.status!=='arquivado'?'finalizado':'');}
-function waArqTexto(p,tipo,link){var c=cliente(p.clienteId),n=nomeSaud(c),tp=tipoPed(p),eu=(S.perfil.nome||'').trim()||'seu cadista',caso=(p.paciente?p.paciente+' ':'')+'#'+p.num+(tp?' ('+tp.nome+')':'');
+function waArqTexto(p,tipo,link){var c=cliente(p.clienteId),n=nomeSaud(c),tp=tipoPed(p),eu=euConta(),caso=(p.paciente?p.paciente+' ':'')+'#'+p.num+(tp?' ('+tp.nome+')':'');
   var oi=saudTxt()+(n?', '+n:'')+'!';
   if(tipo==='tudo'){var its=itensDe(p),gr={};its.forEach(function(i){var tt=byId(S.tipos,i.t),t=(tt&&tt.nome)||(tp?tp.nome:'Trabalho');(gr[t]=gr[t]||[]).push(i.d);});
     var lin=['Pedido #'+p.num+(p.paciente?' · Paciente: '+p.paciente:'')];if(p.dentista)lin.push('Dentista: '+p.dentista);

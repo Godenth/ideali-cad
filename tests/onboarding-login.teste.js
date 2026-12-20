@@ -253,6 +253,42 @@ function patchPersiste(){
       await ctx.close();
     }
 
+    /* ===== Caso 5: conta sem nome — nomeConta/euConta/quemPdf/pixTxt e menu da conta mostram o e-mail ===== */
+    {
+      const { ctx, pg } = await novoCtx();
+      escuta(pg, 'c5');
+      await abrir(pg, { usuario: { id: 'u2', email: 'presa@teste.com' }, db: dbPresa() });
+      await pg.waitForFunction(temTexto('Seja bem-vindo'), null, { timeout: 15000 });
+      await pg.click('[data-a="boasIr"][data-v="pular"]');
+      await pg.waitForSelector('[data-a="eqIr"][data-v="fim"]', { timeout: 10000 });
+      await pg.click('[data-a="eqIr"][data-v="fim"]');
+      await pg.waitForFunction(() => window.S && S.sessao && window.ui && ui.dadosOk, null, { timeout: 15000 });
+      await pg.waitForTimeout(600);
+      await fecharTut(pg);
+      await pg.evaluate(() => { ui.ddOpen = 'conta'; render(); }); // abre o menu da conta (o botão fica fora da dobra no celular)
+      await pg.waitForTimeout(300);
+      const c5 = await pg.evaluate(() => {
+        S.perfil.chave = 'presatestecom@satsbank'; // chave falsa só para montar o texto/QR do Pix
+        var h = document.querySelector('.conta-h');
+        return {
+          nomeConta: typeof nomeConta === 'function' ? nomeConta() : '(sem fn)',
+          euConta: typeof euConta === 'function' ? euConta() : '(sem fn)',
+          quemPdf: typeof quemPdf === 'function' ? quemPdf() : '(sem fn)',
+          pixTxt: typeof pixTxt === 'function' ? pixTxt() : '(sem fn)',
+          brcode: typeof brcode === 'function' ? brcode(10, 't') : '(sem fn)',
+          menuTxt: h ? h.textContent : ''
+        };
+      });
+      const EM = 'presa@teste.com';
+      marca('5-nomeconta-email', c5.nomeConta === EM && c5.euConta === EM, 'nomeConta="' + c5.nomeConta + '" euConta="' + c5.euConta + '"');
+      marca('5-quempdf-email', c5.quemPdf === EM, 'quemPdf="' + c5.quemPdf + '"');
+      marca('5-pix-email', c5.pixTxt.indexOf(EM) >= 0 && c5.pixTxt.indexOf('RECEBEDOR') < 0, 'pixTxt="' + c5.pixTxt.replace(/\n/g, ' | ') + '"');
+      marca('5-brcode-email', c5.brcode.indexOf('PRESATESTECOM') >= 0 && c5.brcode.indexOf('RECEBEDOR') < 0, 'brcode usa o e-mail normalizado');
+      marca('5-menu-email', c5.menuTxt.indexOf(EM) >= 0, 'conta-h="' + c5.menuTxt.trim().replace(/\s+/g, ' ') + '"');
+      await pg.screenshot({ path: saida('fix-5-cel-conta-email.png'), fullPage: true });
+      await ctx.close();
+    }
+
     for (const k in erros){
       if (erros[k].length){ falhou = true; marca('erros-console-' + k, false, erros[k].slice(0, 3).join(' | ')); }
       else marca('erros-console-' + k, true, '');
