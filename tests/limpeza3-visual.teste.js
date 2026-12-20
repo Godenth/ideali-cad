@@ -165,9 +165,8 @@ async function confereClientes(p, rot, largura) {
       contador: (document.body.innerText || '').match(/\d+ cliente\(s\)/),
       perNaLinha: linha ? !!linha.querySelector('[data-a="ddOpen"][data-k="per"]') : false,
       busca: linha ? !!linha.querySelector('#cli-busca') : false,
-      msg: vis(document.querySelector('.cli-msg')),
-      novo: vis(document.querySelector('[data-a="novoCliente"]')),
-      msgLg: msgLg ? getComputedStyle(msgLg).display !== 'none' : null
+      msg: !!document.querySelector('.top-menu .tm-grp [data-a="msgAbrir"]'),
+      novo: !!document.querySelector('.top-menu .tm-grp [data-a="novoCliente"]')
     };
   });
   if (!CHECK) return v;
@@ -176,9 +175,7 @@ async function confereClientes(p, rot, largura) {
   ok(!v.contador, rot + ': sem linha "N cliente(s)"');
   ok(v.perNaLinha, rot + ': Período compacto na linha');
   ok(v.busca, rot + ': busca na linha');
-  ok(v.msg && v.novo, rot + ': Mensagens e + Cadastrar cliente visíveis');
-  if (largura === 1366) ok(v.msgLg === false, rot + ': em 1366 "Mensagens" vira só ícone');
-  if (largura === 1920) ok(v.msgLg === true, rot + ': em 1920 "Mensagens" mantém o texto');
+  ok(v.msg && v.novo, rot + ': Mensagens e + Cadastrar cliente no submenu');
   return v;
 }
 
@@ -195,7 +192,7 @@ async function confereFinanceiro(p, rot) {
       texto: (document.body.innerText || '').indexOf('Cobranças, extratos e pagamentos') >= 0,
       btExtrato: vis(document.querySelector('[data-a="extrato"]:not(.li *)')) && !!(topo && topo.querySelector('[data-a="extrato"]')),
       btCobranca: !!(topo && topo.querySelector('[data-a="cobranca"]')),
-      novoPag: vis(document.querySelector('[data-a="novoPagamento"]')),
+      novoPag: !!document.querySelector('.top-menu .tm-grp [data-a="novoPagamento"]'),
       pagLabel: ((document.querySelector('[data-a="novoPagamento"]') || {}).innerText || '').trim(),
       perNaLinha: topo ? !!topo.querySelector('[data-a="ddOpen"][data-k="per"]') : false,
       titulo: topo ? /^Financeiro/.test((topo.querySelector('h2') || {}).innerText || '') : false,
@@ -207,7 +204,7 @@ async function confereFinanceiro(p, rot) {
   if (!CHECK) return v;
   ok(!v.texto, rot + ': sem o texto "Cobranças, extratos e pagamentos de <mês>"');
   ok(!v.btExtrato && !v.btCobranca, rot + ': sem botões "Extrato do cliente" e "Gerar cobrança" no topo');
-  ok(v.novoPag && v.pagLabel === '+ Pagamento', rot + ': botão "+ Pagamento" no lugar (mostrou "' + v.pagLabel + '")');
+  ok(v.novoPag && v.pagLabel === '+ Registrar pagamento', rot + ': botão "+ Registrar pagamento" no lugar (mostrou "' + v.pagLabel + '")');
   ok(v.titulo && v.perNaLinha, rot + ': [Financeiro] [Período ▾] em uma linha');
   ok(v.devBtnTopo === false, rot + ': sem "Gerar cobrança" no título de Quem está devendo');
   ok(v.lin >= 1 && v.b3 && v.b3.cob && v.b3.rec && v.b3.ext, rot + ': cada devedor tem Cobrar, Recebi ✓ e Extrato');
