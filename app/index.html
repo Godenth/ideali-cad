@@ -129,6 +129,29 @@ body.sem-anim *{transition:none!important;animation:none!important}
 @media (min-width:960px) and (max-width:1399px){.cli-msg .lg{display:none}}
 .cli-msg .ci-ic{display:inline-flex}
 
+.cli-abas{overflow-x:auto;scrollbar-width:none}
+.cli-abas::-webkit-scrollbar{display:none}
+.cli-abas button{white-space:nowrap}
+.cli-precos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
+@media (max-width:959px){.cli-precos{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
+.painel-link .card{padding:14px 16px}
+.painel-link h2{font-size:1.05rem;margin:0}
+.dd-menu button.vermelho{color:var(--urgent)}
+.dd-menu button.vermelho:hover{background:color-mix(in srgb,var(--urgent) 10%,transparent)}
+/* sanfona de Quem está devendo (Financeiro) */
+.li-dev{border-radius:12px}
+.li-dev .dev-head{cursor:pointer}
+.li-dev .dev-head:hover{background:var(--soft)}
+.li-dev .dev-head.aberta{background:var(--soft)}
+.li-dev .dev-head .t>span{display:block}
+.li-dev .dev-corpo{padding:12px 14px 14px;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;background:color-mix(in srgb,var(--soft) 35%,transparent)}
+.li-dev .dev-b h3{margin:0 0 8px;font-size:.95rem}
+.li-dev .dev-b .li{padding:8px 6px}
+@media (max-width:959px){
+  .li-dev .dev-head{flex-wrap:wrap;row-gap:6px}
+  .li-dev .dev-corpo{grid-template-columns:1fr}
+}
+
 /* Dashboard */
 .cid-uf{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:12px;align-items:start}
 .tp-grid{display:grid;gap:16px;align-items:start}@media (min-width:1100px){.tp-grid{grid-template-columns:minmax(0,1fr) 380px}}
@@ -4651,7 +4674,26 @@ function liPedido(p){
 }
 function devedores(){var m={};aReceber().forEach(function(p){m[p.clienteId]=(m[p.clienteId]||0)+restante(p);});
   return Object.keys(m).map(function(k){return {c:cliente(k),v:m[k],n:aReceber(k).length};}).filter(function(x){return x.c;}).sort(function(a,b){return b.v-a.v;});}
-function liDevedor(d){return '<div class="li" style="cursor:default;flex-wrap:wrap;row-gap:6px"><span class="t" style="flex:1;min-width:170px"><b>'+esc(d.c.nome)+'</b><span>'+d.n+' pedido(s) entregue(s) sem pagamento</span></span><span class="row" style="gap:6px"><span class="mono">'+brl(d.v)+'</span><button class="btn sm pri" data-a="cobranca" data-id="'+d.c.id+'" title="Gerar cobrança deste cliente (PDF com Pix)">Cobrar</button><button class="btn sm" data-a="recebi" data-id="'+d.c.id+'" title="Registrar pagamento — já vem com o valor em aberto preenchido">Recebi ✓</button><button class="btn sm" data-a="extrato" data-id="'+d.c.id+'" title="Extrato deste cliente">Extrato</button></span></div>';}
+function liDevedor(d){
+  var ab=ui.devAberta===d.c.id;
+  var np=aReceber(d.c.id);
+  var pgs=alive(S.pagamentos).filter(function(g){return g.clienteId===d.c.id;}).sort(function(a,b){return b.data<a.data?-1:1;}).slice(0,10);
+  return '<div class="li-dev">'+
+    '<div class="li dev-head'+(ab?' aberta':'')+'" data-a="devAbre" data-id="'+d.c.id+'" role="button" tabindex="0" aria-expanded="'+ab+'">'+
+      '<span class="t" style="flex:1;min-width:170px"><b>'+esc(d.c.nome)+'</b><span>'+d.n+' pedido(s) entregue(s) sem pagamento '+(ab?'▾':'▸')+'</span></span>'+
+      '<span class="row" style="gap:6px"><span class="mono">'+brl(d.v)+'</span>'+
+      '<button class="btn sm pri" data-a="cobranca" data-id="'+d.c.id+'" title="Gerar cobrança deste cliente (PDF com Pix)">Cobrar</button>'+
+      '<button class="btn sm" data-a="recebi" data-id="'+d.c.id+'" title="Registrar pagamento — já vem com o cliente e o valor em aberto preenchidos">Registrar pagamento</button>'+
+      '<button class="btn sm" data-a="extrato" data-id="'+d.c.id+'" title="Extrato deste cliente">Extrato</button></span></div>'+
+    (ab?'<div class="dev-corpo">'+
+      '<div class="dev-b"><h3>Pedidos não pagos</h3>'+(np.length?'<div class="list">'+np.map(liPedDev).join('')+'</div>':'<p class="empty">Nada em aberto.</p>')+'</div>'+
+      '<div class="dev-b"><h3>Pagamentos registrados (últimos 10)</h3>'+(pgs.length?'<div class="list">'+pgs.map(liPagCli).join('')+'</div>':'<p class="empty">Nenhum pagamento.</p>')+'</div>'+
+      '</div>':'')+
+    '</div>';
+}
+function liPedDev(p){var t2=tipoPed(p);
+  return '<button class="li" data-a="verPedido" data-id="'+p.id+'"><span class="t" style="flex:1;min-width:0"><b><span class="mono muted">#'+p.num+'</span> '+esc(p.paciente)+'</b><span>'+esc(t2?t2.nome:'—')+' · '+elTxt(p.elementos)+(p.entregue?' · entrega '+dm(p.entregue):' · recebido '+dm(p.recebido))+'</span></span><span class="row" style="gap:6px"><span class="mono">'+brl(restante(p))+'</span></span></button>';
+}
 
 /* ---------- Produção (kanban) ---------- */
 function rPedidos(){
@@ -4870,21 +4912,55 @@ function fJuntar(id){var c=cliente(id);if(!c)return head('Juntar cadastros')+'<p
       '<button class="btn pri block" data-a="juntaOk" data-id="'+id+'" data-v="'+o.id+'">Juntar os dois</button><button class="btn sm" style="margin-top:8px" data-a="juntaTroca" data-id="'+id+'" data-v="'+o.id+'">↔ Manter “'+esc(o.nome)+'” em vez deste</button>':'');}
 function rCliente(id){
   var c=cliente(id); if(!c){ui.sub=null;return rClientes();}
+  var t=today(),mesAtual=monthOf(t);
   var ps=alive(S.pedidos).filter(function(p){return p.clienteId===id;}).sort(function(a,b){return b.recebido<a.recebido?-1:1;});
-  var ab=somaAb(aReceber(id)), mes=totalMes(id,monthOf(today())), f=faixaDe(totalMes(id,prevMonth(monthOf(today()))));
-  return '<div class="row"><button class="icon-btn" data-a="voltarClientes" aria-label="Voltar">‹</button><div style="flex:1;min-width:0"><h1>'+esc(c.nome)+'</h1><p class="small muted" style="margin:2px 0 0">'+TIPO_CLI[c.tipo]+(c.empresa&&pessoaCli(c)?' · '+esc(pessoaCli(c)):'')+(c.cidade||c.uf?' · '+cidUF(c):'')+(c.doc?' · '+(c.doc.length===11?'CPF ':'CNPJ ')+fmtDoc(c.doc):'')+(c.telefone?' · '+esc(c.telefone):'')+'</p></div></div>'+
-    '<div class="grid2"><div class="stat" style="cursor:default"><span class="lbl">A receber</span><span class="v" style="color:'+(ab?'var(--urgent)':'inherit')+'">'+brl(ab)+'</span></div>'+
-    '<div class="stat" style="cursor:default"><span class="lbl">Este mês</span><span class="v">'+brl(mes)+'</span></div></div>'+
-    (f?'<div class="banner"><span>Este cliente tem <b>'+f.pct+'% de desconto</b> nos pedidos deste mês pelo volume do mês passado.</span></div>':'')+
-    '<div class="row wrap"><button class="btn pri" data-a="pix" data-id="'+id+'">Cobrar por Pix</button><button class="btn'+pisca('extrato')+'" data-a="extrato" data-id="'+id+'">Extrato</button><button class="btn" data-a="editCliente" data-id="'+id+'" '+(canWrite()?'':'disabled')+'>Editar</button><button class="btn" data-a="juntaAbre" data-id="'+id+'" '+(canWrite()?'':'disabled')+'>Juntar duplicado</button><button class="btn danger" data-a="delCliente" data-id="'+id+'" '+(canWrite()?'':'disabled')+'>Excluir</button></div>'+
-    secLinkCli(c)+
-    '<section class="card stack"><div><h2>Tabela de preços</h2><p class="small muted">Deixe em branco para usar o valor padrão do tipo de trabalho.</p></div>'+
-    '<form data-form="precos" data-id="'+id+'" class="stack">'+alive(S.tipos).filter(function(t){return t.ativo;}).map(function(t){
-      var pr=S.precos.filter(function(p){return p.clienteId===id&&p.tipoId===t.id&&!p.deleted;})[0];
-      return '<label class="fld"><span>'+esc(t.nome)+' · '+formaTxt(t)+'</span><input id="pr-'+t.id+'" name="'+t.id+'" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Padrão: '+brl(t.valor)+'" value="'+(pr&&pr.valor!==''?pr.valor:'')+'" '+(canWrite()?'':'disabled')+'></label>';
-    }).join('')+'<button class="btn pri" type="submit" '+(canWrite()?'':'disabled')+'>Salvar preços</button></form></section>'+
-    '<section class="card stack"><h2>Pedidos</h2>'+(ps.length?'<div class="list">'+ps.slice(0,30).map(liPedido).join('')+'</div>':'<p class="empty">Nenhum pedido ainda.</p>')+'</section>'+
-    (c.obs?'<section class="card"><h3>Observações</h3><p class="muted" style="margin-top:6px">'+esc(c.obs)+'</p></section>':'');
+  var ab=somaAb(aReceber(id)), mes=totalMes(id,mesAtual), f=faixaDe(totalMes(id,prevMonth(mesAtual)));
+  var pgs=alive(S.pagamentos).filter(function(g){return g.clienteId===id;}).sort(function(a,b){return b.data<a.data?-1:1;});
+  var pagoAno=pgs.filter(function(g){return g.data&&g.data.slice(0,4)===t.slice(0,4);}).reduce(function(s,g){return s+(+g.valor||0);},0);
+  var psMes=ps.filter(function(p){return p.recebido&&monthOf(p.recebido)===mesAtual;}).length;
+  var st=statsCli(id),ult=st.dias===null?'sem pedidos ainda':st.dias===0?'último pedido hoje':'último pedido há '+st.dias+' dia(s)';
+  var aba=ui.cliAbaP||'ped';
+  var cab='<div class="between wrap" style="gap:10px"><div class="row" style="gap:8px;align-items:center;min-width:0;flex:1">'+
+    '<button class="icon-btn" data-a="voltarClientes" aria-label="Voltar">‹</button>'+
+    '<div class="row" style="gap:4px;align-items:center;min-width:0;flex-wrap:wrap"><h1 style="margin:0;white-space:nowrap">'+esc(c.nome)+'</h1><span class="muted small">'+TIPO_CLI[c.tipo]+(c.uf?' · '+esc(c.uf):'')+(c.telefone?' · '+esc(telFmt(c.telefone)):'')+'</span></div>'+
+    '<button class="icon-btn" data-a="cliWa" data-id="'+id+'" title="'+(c.telefone?'Abrir WhatsApp para '+esc(c.telefone):'Sem WhatsApp cadastrado')+'" aria-label="WhatsApp" '+(c.telefone?'':'disabled')+'>💬</button></div>'+
+    '<span class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm pri" data-a="pix" data-id="'+id+'">Cobrar por Pix</button><button class="btn sm'+pisca('extrato')+'" data-a="extrato" data-id="'+id+'">Extrato</button>'+
+    '<span class="dd"><button class="icon-btn" data-a="ddOpen" data-k="climenu" aria-label="Mais ações" aria-haspopup="menu" aria-expanded="'+(ui.ddOpen==='climenu')+'">⋯</button>'+(ui.ddOpen==='climenu'?'<div class="dd-menu" role="menu" style="left:auto;right:0;min-width:200px">'+
+      '<button role="menuitem" data-a="editCliente" data-id="'+id+'" '+(canWrite()?'':'disabled')+'><span class="ci">✎ Editar</span></button>'+
+      '<button role="menuitem" data-a="juntaAbre" data-id="'+id+'" '+(canWrite()?'':'disabled')+'><span class="ci">👥 Juntar duplicado</span></button>'+
+      '<button role="menuitem" class="vermelho" data-a="delCliente" data-id="'+id+'" '+(canWrite()?'':'disabled')+'><span class="ci">🗑 Excluir</span></button></div>':'')+'</span></span></div>';
+  var cards='<div class="dash" style="gap:12px">'+
+    kpi('A receber','<span style="color:'+(ab>0?'var(--urgent)':'inherit')+'">'+brl(ab)+'</span>','<span>'+(ab?'valor finalizado(s) não pago(s)':'nada em aberto')+'</span>')+
+    kpi('Este mês',brl(mes),'<span>pedidos recebidos no mês</span>')+
+    kpi('Pago no ano',brl(pagoAno),'<span>'+pgs.filter(function(g){return g.data&&g.data.slice(0,4)===t.slice(0,4);}).length+' pagamento(s) no ano</span>')+
+    kpi('Pedidos no mês',psMes,'<span>'+ult+'</span>')+'</div>';
+  var abas='<nav class="seg cli-abas" aria-label="Seções do cliente">'+[['ped','Pedidos'],['pag','Pagamentos'],['tab','Tabela de preços'],['link','Link']].map(function(a){return '<button type="button" class="'+(aba===a[0]?'on':'')+'" data-a="cliPainel" data-v="'+a[0]+'">'+a[1]+'</button>';}).join('')+'</nav>';
+  var corpo='';
+  if(aba==='ped'){
+    var pf=ui.cliPedF||'todos';
+    var pl=ps.filter(function(p){if(!inPer(p.recebido))return false;if(pf==='aberto')return !p.pago;if(pf==='pago')return !!p.pago;return true;});
+    corpo=(f?'<div class="banner"><span>Este cliente tem <b>'+f.pct+'% de desconto</b> nos pedidos deste mês pelo volume do mês passado.</span></div>':'')+
+      '<div class="between wrap" style="gap:10px"><span class="seg">'+[['todos','Todos'],['aberto','Em aberto'],['pago','Pagos']].map(function(x){return '<button type="button" class="'+(pf===x[0]?'on':'')+'" data-a="cliPedF" data-v="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</span>'+dd('per')+'</div>'+
+      (pl.length?'<div class="card"><div class="list">'+pl.map(liPedCli).join('')+'</div></div>':'<p class="empty">Nenhum pedido neste filtro.</p>')+
+      (c.obs?'<section class="card"><h3>Observações</h3><p class="muted" style="margin-top:6px">'+esc(c.obs)+'</p></section>':'');
+  }else if(aba==='pag'){
+    corpo='<section class="card stack">'+(pgs.length?'<div class="list">'+pgs.map(liPagCli).join('')+'</div>':'<p class="empty">Nenhum pagamento registrado.</p>')+'</section>';
+  }else if(aba==='tab'){
+    corpo='<section class="card stack"><div><h2>Tabela de preços</h2><p class="small muted">Deixe em branco para usar o valor padrão do tipo de trabalho.</p></div>'+
+      '<form data-form="precos" data-id="'+id+'" class="stack"><div class="cli-precos">'+alive(S.tipos).filter(function(t){return t.ativo;}).map(function(t2){
+        var pr=S.precos.filter(function(p){return p.clienteId===id&&p.tipoId===t2.id&&!p.deleted;})[0];
+        return '<label class="fld"><span>'+esc(t2.nome)+' · '+formaTxt(t2)+'</span><input id="pr-'+t2.id+'" name="'+t2.id+'" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Padrão: '+brl(t2.valor)+'" value="'+(pr&&pr.valor!==''?pr.valor:'')+'" '+(canWrite()?'':'disabled')+'></label>';
+      }).join('')+'</div><button class="btn pri" type="submit" '+(canWrite()?'':'disabled')+'>Salvar preços</button></form></section>';
+  }else corpo='<div class="painel-link">'+secLinkCli(c)+'</div>';
+  return '<div class="stack" style="gap:12px">'+cab+cards+abas+corpo+'</div>';
+}
+function liPedCli(p){var t2=tipoPed(p);
+  return '<button class="li" data-a="verPedido" data-id="'+p.id+'"><span class="t" style="flex:1;min-width:0"><b><span class="mono muted">#'+p.num+'</span> '+esc(p.paciente)+'</b><span>'+esc(t2?t2.nome:'—')+' · '+elTxt(p.elementos)+'</span></span>'+
+    '<span class="row" style="gap:6px"><span class="tb-st st-'+p.status+'">'+stLabel(p.status)+'</span><span class="mono">'+brl(p.valor)+'</span><span class="tag '+(p.pago?'ok':aberto(p)?'w':'u')+'">'+(p.pago?'Pago':aberto(p)?'Em produção':'Em aberto')+'</span></span></button>';
+}
+function liPagCli(g){
+  var q=(g.pedidos||[]).map(function(pid){var p2=byId(S.pedidos,pid);return p2?'#'+p2.num:null;}).filter(Boolean).join(', ');
+  return '<button class="li" data-a="verPagamento" data-id="'+g.id+'"><span class="t" style="flex:1;min-width:0"><b>'+dmy(g.data)+' · '+brl(g.valor)+'</b><span>'+formaNome(g.forma)+(q?' · quitou '+esc(q):'')+(g.comprovante?' · 📎 '+esc(g.comprovante.nome):'')+'</span></span><span class="mono" style="color:var(--ok)">'+brl(g.valor)+'</span></button>';
 }
 
 /* ---------- Link de acompanhamento para o cliente ---------- */
@@ -6829,7 +6905,7 @@ function fPagamento(cid,preIds){
     '<label class="check" style="justify-content:flex-start;gap:8px"><input type="radio" name="dif" value="aberto" checked> <span><b>Ficam em aberto</b> para receber depois</span></label>'+
     '<label class="check" style="justify-content:flex-start;gap:8px"><input type="radio" name="dif" value="desc"> <span>Foi <b>desconto</b> (os pedidos ficam quitados)</span></label></div>'+
     '<label class="fld"><span>Forma</span><select id="pg-forma" name="forma"><option value="pix">Pix</option><option value="transferencia">Transferência</option><option value="dinheiro">Dinheiro</option><option value="cartao">Cartão</option></select></label>'+
-    '<label class="fld"><span>Comprovante (imagem ou PDF)</span><input id="pg-comp" name="comprovante" type="file" accept="image/*,application/pdf"></label>'+
+    '<label class="fld"><span>Comprovante (imagem ou PDF) <i class="muted" style="font-style:normal;font-weight:400">· o comprovante ainda não fica salvo</i></span><input id="pg-comp" name="comprovante" type="file" accept="image/*,application/pdf"></label>'+
     '<label class="fld"><span>Observações</span><input id="pg-obs" name="obs" maxlength="200"></label>'+
     '<button class="btn pri block" type="submit">Registrar</button></form>';
 }
@@ -8125,6 +8201,9 @@ tselAbre:function(d,el){var l=el.parentNode.querySelector('.tsel-l');l.hidden=!l
   delPedido:function(d){if(!guard())return;var p=byId(S.pedidos,d.id);if(p.pagamentoId&&byId(S.pagamentos,p.pagamentoId)&&!byId(S.pagamentos,p.pagamentoId).deleted){toast('Exclua antes o pagamento ligado a este pedido.');return;}softDel(p);save();closeSheet();render();toast('Pedido #'+p.num+' foi para a lixeira.');},
   novoCliente:function(){if(!guard())return;openSheet(fCliente);},
   editCliente:function(d){if(!guard())return;openSheet(fCliente,d.id);},
+  cliPainel:function(d){ui.cliAbaP=d.v;render();},
+  cliPedF:function(d){ui.cliPedF=d.v;render();},
+  cliWa:function(d){var c2=cliente(d.id);if(!c2)return;var tel=telNorm(c2.telefone);if(!tel){toast('Este cliente não tem WhatsApp cadastrado.');return;}window.open(waLink('Olá, '+nomeContato(c2)+'!',tel),'_blank','noopener');},
   verCliente:function(d){ui.msgs=false;ui.tab='clientes';ui.sub=d.id;ui.drawer=false;closeSheet();render();window.scrollTo(0,0);},
   voltarClientes:function(){ui.sub=null;render();},
   juntaAbre:function(d){if(!guard())return;ui.juntaCom=d.v||null;openSheet(fJuntar,d.id);},
@@ -8137,6 +8216,7 @@ tselAbre:function(d,el){var l=el.parentNode.querySelector('.tsel-l');l.hidden=!l
   delTipo:function(d){if(!guard())return;softDel(tipo(d.id));save();closeSheet();render();toast('Tipo de trabalho foi para a lixeira.');},
   novoPagamento:function(){if(!guard())return;openSheet(fPagamento,null);},
   recebi:function(d){if(!guard())return;openSheet(fPagamento,d.id);},
+  devAbre:function(d){ui.devAberta=ui.devAberta===d.id?null:d.id;render();},
   verPagamento:function(d){openSheet(fPagDet,d.id);},
   delPagamento:function(d){if(!guard())return;excluirPagamento(byId(S.pagamentos,d.id));save();closeSheet();render();toast('Pagamento na lixeira. Pedidos voltaram para "Entregue".');},
   relProd:function(){openSheet(fRelProd,ui.cliProd||null);},
