@@ -65,7 +65,7 @@ async function fluxos(p, rot) {
   // abre o menu do botÃ£o novo
   await p.evaluate(() => { A.ddOpen({ k: 'np' }); });
   await p.waitForTimeout(150);
-  const menu = await p.evaluate(() => { var m = document.querySelector('.dd-menu[role="menu"]'); return m ? m.textContent : ''; });
+  const menu = await p.evaluate(() => { var w = document.querySelector('[data-a="ddOpen"][data-k="np"]'); var m = w ? w.parentNode.querySelector('.dd-menu') : null; return m ? m.textContent : ''; });
   ok(/Manual/.test(menu) && /Pelo print/.test(menu), rot + ': menu do + Novo pedido tem Manual e Pelo print');
 
   // 1) fluxo manual
