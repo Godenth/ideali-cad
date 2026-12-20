@@ -1847,6 +1847,14 @@ body.pd-trava{overflow:hidden}
 .pag .btn[disabled]{opacity:.45;cursor:default}
 .pg-ler{font-size:.82rem;color:var(--accent);cursor:pointer;user-select:none;white-space:nowrap}.pg-ler:hover{text-decoration:underline}
 </style>
+<style>
+/* Mais: ferramentas ainda bloqueadas aparecem esmaecidas no fim do submenu ("Chegando pra você") */
+.tm-bq-t{padding:7px 12px 3px;font-size:.72rem;font-weight:600;color:var(--muted);opacity:.85}
+.top-menu .dd-menu button.tm-bq{opacity:.55;color:var(--muted)}
+.top-menu .dd-menu button.tm-bq:hover{opacity:.85;color:var(--ink)}
+.menu-cel .tm-bq-t{padding:8px 12px 2px;font-size:.72rem;font-weight:600;color:var(--muted)}
+.menu-cel button.tm-bq{opacity:.55}
+</style>
 
 <div id="app"></div>
 <div id="sheet"></div>
@@ -2146,7 +2154,8 @@ var ICON={
   admin:ic('<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'),
   painel:ic('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
   lab:ic('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/>'),
-  rede:ic('<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.8 7.2 6.3 15.8M13.2 7.2l4.5 8.6M7.5 18h9"/>')
+  rede:ic('<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.8 7.2 6.3 15.8M13.2 7.2l4.5 8.6M7.5 18h9"/>'),
+  mais:ic('<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>')
 };
 var MENU=[
   ['Principal',[['dashboard','Início'],['pedidos','Produção'],['clientes','Clientes'],['financeiro','Financeiro']]],
@@ -2263,18 +2272,26 @@ function topoCompacta(){
 }
 /* ===================== Menu do topo com submenus =====================
    Grupos: clicar no nome abre a página principal; hover abre o submenu (150ms) e fecha (300ms);
-   teclado: ↓/Enter navegam, Esc fecha. Itens bloqueados ("Chegando pra você") não aparecem. */
+   teclado: ↓/Enter navegam, Esc fecha. Ferramentas ainda bloqueadas ficam esmaecidas no fim do Mais ("Chegando pra você"). */
 var TM_G=[
-  {t:'dashboard',l:'Início',it:[['dashboard','Resumo (hoje)'],['secretarios','Equipe de IA']]},
-  {t:'pedidos',l:'Produção',it:[['pedidos','Kanban','vista:kanban'],['pedidos','Lista','vista:tabela'],['pedidos','Atrasados','filtro:atr'],['pedidos','Pendências','filtro:pend'],['pedidos','Arquivados','vista:arq'],['caixa','Caixa de entrada'],['visu','Visualizador 3D'],['comp','Componentes'],'NP']},
-  {t:'clientes',l:'Clientes',it:[['clientes','Todos'],['clientes','Inativos','ord:inativos'],'MSGS',['tabela','Tabelas de preço'],['leads','Leads'],['ranking','Ranking'],['rede','Rede'],'NC']},
-  {t:'financeiro',l:'Financeiro',it:[['financeiro','Visão geral'],['extratos','Extratos'],['devendo','Quem está devendo'],['metas','Metas'],['analises','Análises'],'PG']}
+  {t:'dashboard',l:'Início',it:[['dashboard','Resumo (hoje)']]},
+  {t:'pedidos',l:'Produção',it:[['pedidos','Kanban','vista:kanban'],['pedidos','Lista','vista:tabela'],['pedidos','Atrasados','filtro:atr'],['pedidos','Pendências','filtro:pend'],['pedidos','Arquivados','vista:arq'],['caixa','Caixa de entrada'],'NP']},
+  {t:'clientes',l:'Clientes',it:[['clientes','Todos'],['clientes','Inativos','ord:inativos'],['tabela','Tabelas de preço'],['leads','Leads'],['ranking','Ranking'],['rede','Rede'],'NC']},
+  {t:'financeiro',l:'Financeiro',it:[['financeiro','Visão geral'],['extratos','Extratos'],['devendo','Quem está devendo'],['metas','Metas'],['analises','Análises'],'PG']},
+  {t:'mais',l:'Mais',it:[['visu','Visualizador 3D'],['comp','Componentes'],['secretarios','Equipe de IA'],'MSGS',['tut','Tutoriais'],'BLOQ']}
 ];
+var TM_BLOQ=['leads','metas','analises','ranking','rede'];
+function tmBloqHtml(){
+  var b=TM_BLOQ.filter(function(k){return !libOk(k);});if(!b.length)return '';
+  var lb={};MENU[1][1].forEach(function(x){lb[x[0]]=x[1];});
+  return '<hr><div class="tm-bq-t">Chegando pra você 🔒</div>'+b.map(function(k){return '<button role="menuitem" class="tm-bq" data-a="libVer" data-v="'+k+'">'+esc(lb[k]||k)+' 🔒</button>';}).join('');
+}
 function tmSd(id,lbl){var SD=null;try{SD=saudeAtual();}catch(x){}if(id==='analises'&&SD)return {c:' sd sd-'+SD.nivel,st:' style="--sd:'+SD.cor+'" title="Saúde do negócio: '+SD.nota+'/100"',l:SD.nome};return {c:'',st:'',l:lbl};}
 function tmLinha(g){
   return g.it.filter(function(it){return typeof it==='string'||((it[0]!=='admin'&&it[0]!=='painel')||S.admin)&&libOk(it[0]);}).map(function(it){
     if(it==='NP')return '<hr><button role="menuitem" class="esp" data-a="npManual">+ Novo pedido (manual)</button><button role="menuitem" data-a="npPrint">📷 Pelo print — a Ana preenche</button>';
     if(it==='MSGS')return '<button role="menuitem" data-a="msgAbrir">💬 Mensagens prontas</button>';
+    if(it==='BLOQ')return tmBloqHtml();
     if(it==='NC')return '<hr><button role="menuitem" class="esp" data-a="novoCliente">+ Cadastrar cliente</button>';
     if(it==='PG')return '<hr><button role="menuitem" class="esp" data-a="novoPagamento">+ Registrar pagamento</button>';
     if(it==='CI')return '<hr><button role="menuitem" data-a="conselhoIdeali">🧠 Conselho Ideali</button>';
@@ -2288,7 +2305,7 @@ function tmTopo(urg,NL){
   var on=function(g){return g.t===ui.tab||g.it.some(function(it){return typeof it!=='string'&&it[0]===ui.tab;});};
   return '<nav class="top-menu dk" aria-label="Menu principal">'+G.map(function(g){
     var linhas=tmLinha(g);if(!linhas)return '';
-    return '<span class="tm-grp'+(g.dir?' dir':'')+'"><button class="tm-it'+(on(g)?' on':'')+'" data-a="tab" data-v="'+g.t+'" aria-haspopup="menu" aria-expanded="false">'+ICON[g.t]+'<span>'+g.l+'</span>'+(g.t==='pedidos'&&urg?'<span class="badge">'+urg+'</span>':'')+(g.t==='dashboard'&&NL?'<span class="badge" style="background:var(--ok)">'+NL+'</span>':'')+'</button><div class="dd-menu" role="menu">'+linhas+'</div></span>';
+    return '<span class="tm-grp'+(g.dir?' dir':'')+'"><button class="tm-it'+(on(g)?' on':'')+'" data-a="tab" data-v="'+g.t+'" aria-haspopup="menu" aria-expanded="false">'+ICON[g.t]+'<span>'+g.l+'</span>'+(g.t==='pedidos'&&urg?'<span class="badge">'+urg+'</span>':'')+(g.t==='mais'&&NL?'<span class="badge" style="background:var(--ok)">'+NL+'</span>':'')+'</button><div class="dd-menu" role="menu">'+linhas+'</div></span>';
   }).join('')+'</nav>';
 }
 function menuTopo(){
@@ -2299,7 +2316,7 @@ function menuTopo(){
   var fechaTodos=function(exc){[].forEach.call(document.querySelectorAll('.tm-grp.open'),function(g){if(g!==exc)fecha(g);});};
   document.addEventListener('mouseover',function(e){var g=grpDe(e);if(!g)return;if(g._t){clearTimeout(g._t);g._t=null;}if(g.classList.contains('open'))return;g._t=setTimeout(function(){g._t=null;if(g.matches(':hover'))abre(g);},150);});
   document.addEventListener('mouseout',function(e){var g=grpDe(e);if(!g)return;if(g._t){clearTimeout(g._t);}g._t=setTimeout(function(){g._t=null;if(!g.matches(':hover'))fecha(g);},300);});
-  document.addEventListener('focusin',function(e){var g=grpDe(e);if(g&&!g.classList.contains('open'))abre(g);});
+  document.addEventListener('focusin',function(e){var g=grpDe(e);if(g&&!g.classList.contains('open')&&!(e.relatedTarget&&g.contains(e.relatedTarget)))abre(g);});
   document.addEventListener('focusout',function(e){var g=grpDe(e);if(g&&!g.contains(e.relatedTarget))setTimeout(function(){if(!g.contains(document.activeElement))fecha(g);},0);});
   document.addEventListener('click',function(e){if(!(e.target.closest&&e.target.closest('.tm-grp')))fechaTodos();},true);
   document.addEventListener('keydown',function(e){
