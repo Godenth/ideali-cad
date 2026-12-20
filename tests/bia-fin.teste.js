@@ -80,8 +80,13 @@ async function abre(p, rota, fix){
   await preparar(p, fix);
   await p.goto('http://localhost:' + PORTA + '/app/' + rota, { waitUntil: 'networkidle' });
   await p.waitForFunction('window.S && S.sessao && window.ui && ui.dadosOk', null, { timeout: 15000 });
-  // primeira entrada do usuario mostra a apresentacao da equipe: pula para ver a tela
-  await p.evaluate(() => { ui.equipe = null; ui.passeio = null; render(); });
+  // primeira entrada do usuario mostra a apresentacao da equipe e os recados do dia: pula para ver a tela
+  await p.evaluate(() => {
+    try { localStorage.setItem('idealicad_sec_dia', today()); } catch (e) {}
+    ui.equipe = null; ui.passeio = null; if (S.prefs) S.prefs.secAuto = false; render();
+  });
+  await p.waitForTimeout(900);
+  await p.evaluate(() => { try { if (ui.sheet) { ui.sheet = null; closeSheet(); } } catch (e) {} const f = document.getElementById('festa'); if (f) f.remove(); });
   await p.waitForTimeout(400);
 }
 
@@ -104,7 +109,9 @@ async function abre(p, rota, fix){
     const finHoje = await p.evaluate(() => { S.pedidos.forEach(x => { x.recebido = '2025-09-28'; }); render(); return 1; });
     const antigo = await p.evaluate(() => [].slice.call(document.querySelectorAll('.kcard')).filter(x => /criado \d\d\/\d\d\/\d\d\d\d/.test(x.textContent)).length);
     checa((cel ? 'cel' : 'pc') + ': ano aparece quando diferente do atual', antigo > 0);
-    await p.evaluate(() => { S.pedidos.forEach(x => { x.recebido = new Date().toISOString().slice(0, 10); }); render(); });
+    await p.evaluate(() => { S.pedidos.forEach(x => { x.recebido = new Date().toISOString().slice(0, 10); }); render(); const e = document.getElementById('toast'); if (e) e.hidden = true; });
+    await p.waitForTimeout(3200);
+    await p.evaluate(() => { const e = document.getElementById('toast'); if (e) e.hidden = true; const f = document.getElementById('festa'); if (f) f.remove(); });
     await p.screenshot({ path: path.join(__dirname, 'saida', cel ? 'bia-kanban-cel.png' : 'bia-kanban-pc.png'), fullPage: cel });
     await c.close();
   }
@@ -147,6 +154,9 @@ async function abre(p, rota, fix){
     checa((cel ? 'cel' : 'pc') + ': nome do cadista vem do perfil', r.nomeCadista);
     checa((cel ? 'cel' : 'pc') + ': botoes Copiar / WhatsApp / Registrar pagamento / Extrato por cliente', r.copiar === 3 && r.pagamento === 3 && r.extrato === 3);
     checa((cel ? 'cel' : 'pc') + ': janela nao flutuante (nao cobre os botoes)', r.pos === 'static');
+    // print com a mensagem sugerida (antes de trocar)
+    await p.evaluate(() => { const e = document.getElementById('toast'); if (e) e.hidden = true; });
+    await p.screenshot({ path: path.join(__dirname, 'saida', cel ? 'bia-fin-cel.png' : 'bia-fin-pc.png'), fullPage: true });
     // mensagem sugerida pela idade: Fernando (40d) = Firme, Azenha (22d) = 2o aviso, Paula (10d) = Gentil
     const sug = await p.evaluate(() => ({ a: ui.biaMsg['c1'], b: ui.biaMsg['c2'], c: ui.biaMsg['c3'] }));
     checa((cel ? 'cel' : 'pc') + ': mensagem sugerida pela idade da divida', sug.a === 'firme' && sug.b === 'aviso' && sug.c === 'gentil');
@@ -165,7 +175,6 @@ async function abre(p, rota, fix){
       });
       checa('cel: botao do pagamento visivel e sem cobrir a navegacao', vis.dentro && vis.nav);
     }
-    await p.screenshot({ path: path.join(__dirname, 'saida', cel ? 'bia-fin-cel.png' : 'bia-fin-pc.png'), fullPage: cel ? true : false });
     // registrar pagamento "ao vivo": Paula paga tudo -> sai da lista sem recarregar
     const vivo = await p.evaluate(async () => {
       const ids = S.pedidos.filter(x => x.clienteId === 'c3' && x.status === 'finalizado').map(x => x.id);
@@ -186,7 +195,8 @@ async function abre(p, rota, fix){
     await p.evaluate(() => { const f = document.getElementById('festa'); if (f) f.remove(); });
     const vivo2 = await p.evaluate(() => ({ tx: document.getElementById('bia-fin-txt').textContent, nomes: [].slice.call(document.querySelectorAll('#bia-fin .li b')).map(x => x.textContent).join('|') }));
     checa((cel ? 'cel' : 'pc') + ': janela atualiza ao vivo depois do pagamento', vivo2.tx.indexOf('a receber de 2 clientes') >= 0 && vivo2.nomes.indexOf('Paula') < 0);
-    await p.screenshot({ path: path.join(__dirname, 'saida', cel ? 'bia-fin-pag-cel.png' : 'bia-fin-pag-pc.png'), fullPage: cel });
+    await p.evaluate(() => { const e = document.getElementById('toast'); if (e) e.hidden = true; });
+    await p.screenshot({ path: path.join(__dirname, 'saida', cel ? 'bia-fin-pag-cel.png' : 'bia-fin-pag-pc.png'), fullPage: true });
     // fechar: some e nao volta no mesmo dia
     await p.click('#bia-fin [data-a="biaFinFechar"]');
     const fechou = await p.evaluate(() => !document.getElementById('bia-fin') && localStorage.getItem('ideali_biafin') === new Date().toISOString().slice(0, 10));
