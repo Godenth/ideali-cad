@@ -1848,6 +1848,12 @@ body.pd-trava{overflow:hidden}
 .pg-ler{font-size:.82rem;color:var(--accent);cursor:pointer;user-select:none;white-space:nowrap}.pg-ler:hover{text-decoration:underline}
 </style>
 <style>
+/* Chat da Bia em Quem está devendo: mesmo visual da página Agentes de IA */
+.bia-zap{min-height:430px}
+.bia-zap .zap-b{max-height:min(60vh,540px)}
+.bia-zap .zap-ch .btn{flex:none}
+.bia-lista .ia-li{align-items:center}
+@media (max-width:820px){.bia-zap{min-height:0}.bia-zap .zchar,.bia-zap .zfala{display:none}.bia-zap .zap-b{padding-right:16px;padding-bottom:8px;max-height:min(60vh,520px)}}
 /* Vendido x Recebido: barra do vendido em tom mais claro que a do recebido */
 .chart .venda{fill:color-mix(in srgb,var(--accent) 40%,var(--surface))}
 .chart .leg{display:flex;gap:14px;align-items:center;font:500 11px var(--f-body);color:var(--muted)}
@@ -4796,9 +4802,14 @@ function biaFinAnim(){var el=document.getElementById('bia-fin-txt');if(!el){if(u
   if(ui.biaFinTimer)clearTimeout(ui.biaFinTimer);
   ui.biaFinPos=Math.min(tx.length,pos+3);el.textContent=tx.slice(0,ui.biaFinPos);
   ui.biaFinTimer=setTimeout(biaFinAnim,28);}
-function biaMsgTxt(cid,nivel,dias){var c=cliente(cid),ps=aReceber(cid),eu=(S.perfil.nome||'').trim();
-  var linhas=ps.map(function(p){return '• #'+p.num+' '+p.paciente+' — dentes '+elTxt(p.elementos)+' — '+brl(restante(p));}).join('\n');
-  var tot=brl(somaAb(ps)),oi='Olá, '+nomeCurtoCli(c)+'!'+(eu?' Aqui é '+eu+', do laboratório.':' Aqui é o laboratório.');
+function biaTrim(s){return String(s==null?'':s).replace(/\s*\.\s*$/,'').replace(/\s{2,}/g,' ').trim();}
+function biaNome(c){return biaTrim(c?nomeCurtoCli(c):'Cliente');}
+function biaDentesTxt(p){var e=(p&&p.elementos)||[];if(e.length)return (e.length===1?'dente ':'dentes ')+e.join(', ');return plural(((p&&p.itens)||[]).length,'elemento','elementos');}
+function biaItens(){var t=today();return devedores().map(function(d){var ps=aReceber(d.c.id);var de=ps.map(function(p){return p.entregue||p.recebido||p.criado;}).filter(Boolean).sort()[0];
+  return {c:d.c,v:d.v,n:ps.length,dias:de?daysBetween(de,t):null,de:de,ps:ps};}).filter(function(x){return x.ps.length;}).sort(function(a,b){return (a.de||'')<(b.de||'')?-1:(a.de||'')>(b.de||'')?1:0;});}
+function biaMsgTxt(cid,nivel,dias){var c=cliente(cid),ps=aReceber(cid),eu=biaTrim(S.perfil.nome);
+  var linhas=ps.map(function(p){return '• #'+p.num+' '+String(p.paciente||'').replace(/\s{2,}/g,' ').trim()+' — '+biaDentesTxt(p)+' — '+brl(restante(p));}).join('\n');
+  var tot=brl(somaAb(ps)),oi='Olá, '+biaNome(c)+'!'+(eu?' Aqui é '+eu+', do laboratório.':' Aqui é o laboratório.');
   var corpos={
     gentil:oi+' Tudo bem?\n\nPassando só para lembrar que temos '+plural(ps.length,'trabalho','trabalhos')+' pronto(s) e sem pagamento:\n'+linhas+'\n\nTotal em aberto: '+tot+'. Se já pagou, desconsidere esta mensagem — obrigado!',
     aviso:oi+' Segundo aviso sobre o pagamento:\n'+linhas+'\n\nTotal: '+tot+' — em aberto há '+(dias==null?'alguns dias':dias+' dia(s)')+'. Consegue combinar o pagamento hoje?',
@@ -4809,49 +4820,50 @@ function biaMsgTxt(cid,nivel,dias){var c=cliente(cid),ps=aReceber(cid),eu=(S.per
   return corpo;}
 function biaFinSec(dev){
   if(!dev||!dev.length)return '';
-  if(biaFinFechouHoje())return '<div class="between" style="gap:10px;margin-top:10px"><span class="small muted">A Bia resume quem está devendo.</span><button class="btn sm" data-a="biaFinAbrir" title="Abrir o resumo da Bia">💬 Abrir a Bia</button></div>';
-  var t=today();
-  var itens=dev.map(function(d){var ps=aReceber(d.c.id);var de=ps.map(function(p){return p.entregue||p.recebido||p.criado;}).filter(Boolean).sort()[0];
-    return {c:d.c,v:d.v,n:ps.length,dias:de?daysBetween(de,t):null,de:de,ps:ps};}).filter(function(x){return x.ps.length;});
+  if(biaFinFechouHoje())return '<div class="between" style="gap:10px;margin-top:10px"><span class="small muted">A Bia cuida das cobranças com você.</span><button class="btn sm" data-a="biaFinAbrir" title="Abrir o chat da Bia">💬 Falar com a Bia</button></div>';
+  var itens=biaItens();
   if(!itens.length)return '';
-  itens.sort(function(a,b){return (a.de||'')<(b.de||'')?-1:(a.de||'')>(b.de||'')?1:0;});
-  var mais=itens[0],tot=somaAb(aReceber());
+  var g=SECS.filter(function(x){return x.id==='fin';})[0]||{},mais=itens[0],tot=somaAb(aReceber());
   var resumo='Você tem '+brl(tot)+' a receber de '+plural(itens.length,'cliente','clientes')+'.';
-  if(mais.dias!=null)resumo+=' O mais atrasado é '+mais.c.nome+': '+brl(mais.v)+' há '+mais.dias+' dia'+(mais.dias===1?'':'s')+'.';
+  if(mais.dias!=null)resumo+=' O mais atrasado é '+biaNome(mais.c)+', há '+mais.dias+' dia'+(mais.dias===1?'':'s')+'.';
   var chaveTab=(ui.per||'geral');
   if(ui.biaFinTabChave!==chaveTab){ui.biaFinTabChave=chaveTab;ui.biaFinPos=0;}
-  var ag=SECS.filter(function(x){return x.id==='fin';})[0]||{};
-  var bloco='<section class="card stack" id="bia-fin" style="border:1px solid '+(ag.cor||'#1E8A5A')+'55">'+
-    '<div class="between"><div class="row" style="gap:10px;min-width:0">'+
-      '<img src="'+(ag.foto||'equipe/bia-av-contente.webp')+'" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover">'+
-      '<div style="min-width:0"><b>'+(ag.nome||'Bia')+' · '+(ag.cargo||'Financeiro')+'</b><p class="small muted" style="margin:0">Resumo de quem está devendo</p></div></div>' +
-      '<span class="row" style="gap:6px"><button class="btn sm" data-a="biaFinFalar">🔊 Ouvir</button><button class="btn sm" data-a="biaFinFechar">Fechar</button></span></div>' +
-    '<p id="bia-fin-txt" class="small" data-tx="'+esc(resumo)+'" style="margin:2px 0 0;min-height:2.4em;white-space:pre-wrap"></p>' +
-    '<div class="list">';
-  bloco+=itens.map(function(x){
-    var dias=x.dias,cor=dias==null?'#1E8A5A':(dias>30?'#C0392B':dias>15?'#D98A06':'#1E8A5A');
-    var pg=alive(S.pagamentos).filter(function(g){return g.clienteId===x.c.id&&!g.deleted;}).sort(function(a,b){return b.data<a.data?-1:1;})[0];
-    ui.biaMsg=ui.biaMsg||{};
-    var sug=dias==null?'gentil':(dias>30?'firme':dias>15?'aviso':'gentil');
-    if(!ui.biaMsg[x.c.id])ui.biaMsg[x.c.id]=sug;
-    var nivel=ui.biaMsg[x.c.id],tel=(x.c.telefone||'').trim(),w=canWrite();
-    function sel(n){return '<button class="btn sm'+(nivel===n?' pri':'')+'" data-a="biaMsgSel" data-id="'+x.c.id+'" data-v="'+n+'">'+(n==='gentil'?'Gentil':n==='aviso'?'2º aviso':'Firme')+'</button>';}
-    return '<div class="li" style="cursor:default;flex-wrap:wrap">'+
-      '<span class="t"><b>'+esc(x.c.nome)+'</b><span>'+plural(x.n,'pedido','pedidos')+' em aberto · '+(pg?'último pagamento '+dmy(pg.data):'sem pagamento registrado')+'</span></span>' +
-      '<span class="row" style="gap:6px"><span class="mono">'+brl(x.v)+'</span><span class="tag" style="background:'+cor+'22;color:'+cor+'">'+(dias==null?'—':dias+' dia(s)')+'</span></span>' +
-      '<span class="row" style="gap:4px">'+sel('gentil')+sel('aviso')+sel('firme')+'</span>' +
-      '<span style="white-space:pre-wrap;font-size:.86rem;border-radius:8px;padding:8px;background:color-mix(in srgb,currentColor 6%,transparent)">'+esc(biaMsgTxt(x.c.id,nivel,dias))+'</span>' +
-      '<span class="row" style="gap:6px;flex-wrap:wrap">'+
-        '<button class="btn sm" data-a="biaMsgCopia" data-id="'+x.c.id+'" data-v="'+nivel+'">Copiar mensagem</button>' +
-        (tel?'<button class="btn sm pri" data-a="biaMsgWa" data-id="'+x.c.id+'" data-v="'+nivel+'">Abrir no WhatsApp</button>' : '<button class="btn sm" disabled>Abrir no WhatsApp</button><span class="small muted">Cadastre o WhatsApp do cliente</span>') +
-        '<button class="btn sm pri" data-a="biaPagar" data-id="'+x.c.id+'" '+(w?'':'disabled')+'>Registrar pagamento</button>' +
-        '<button class="btn sm" data-a="extrato" data-id="'+x.c.id+'">Extrato</button>' +
-      '</span></div>';
-  }).join('');
-  bloco+='</div>';
-  if(!((S.perfil.chave||'').trim()))bloco+='<p class="small" style="color:var(--warn)">⚠️ Cadastre sua chave Pix em Configurações.</p>';
-  bloco+='</section>';
-  return bloco;
+  ui.biaMsg=ui.biaMsg||{};
+  itens.forEach(function(x){var sug=x.dias==null?'gentil':(x.dias>30?'firme':x.dias>15?'aviso':'gentil');if(!ui.biaMsg[x.c.id])ui.biaMsg[x.c.id]=sug;});
+  var pos=+ui.biaFinPos||0,digitando=pos<resumo.length;
+  var fala='<div class="zb ia-ag bia-fala"><small>'+esc(g.nome||'Bia')+'</small><p id="bia-fin-txt" data-tx="'+esc(resumo)+'">'+esc(resumo.slice(0,pos))+'</p></div>';
+  var lista='<div class="zb ia-ag bia-lista"'+(digitando?' style="animation:zentra .5s .8s cubic-bezier(.2,.8,.3,1.2) both"':'')+'><small>'+esc(g.nome||'Bia')+'</small>'+
+    '<div class="ia-lst">'+itens.map(function(x){
+      var cor=x.dias==null?'var(--ok)':(x.dias>30?'var(--urgent)':x.dias>15?'var(--warn)':'var(--ok)');
+      return '<div class="ia-li"><span><b>'+esc(biaNome(x.c))+'</b><small>'+brl(x.v)+' · <span style="color:'+cor+';font-weight:700">'+(x.dias==null?'—':x.dias+' dia(s)')+'</span></small></span>'+
+        '<button type="button" class="btn sm pri" data-a="biaCobrar" data-id="'+x.c.id+'">Cobrar</button></div>';
+    }).join('')+'</div></div>';
+  var cob='';
+  if(ui.biaCobrar&&itens.filter(function(x){return x.c.id===ui.biaCobrar.cid;}).length){var cc=cliente(ui.biaCobrar.cid),nv=ui.biaMsg[cc.id]||'gentil',dias=ui.biaCobrar.dias;
+    var chips=['gentil','aviso','firme'].map(function(n){return '<button type="button" class="btn sm'+(nv===n?' pri':'')+' ia-chip" data-a="biaMsgSel" data-id="'+cc.id+'" data-v="'+n+'">'+(n==='gentil'?'Gentil':n==='aviso'?'2º aviso':'Firme')+'</button>';}).join('');
+    var tel=(cc.telefone||'').trim(),w=canWrite();
+    var atos='<button type="button" class="btn sm" data-a="biaMsgCopia" data-id="'+cc.id+'" data-v="'+nv+'">Copiar</button>'+
+      (tel?'<button type="button" class="btn sm pri" data-a="biaMsgWa" data-id="'+cc.id+'" data-v="'+nv+'">WhatsApp</button>':'<button type="button" class="btn sm" disabled title="Cadastre o WhatsApp do cliente">WhatsApp</button>')+
+      '<button type="button" class="btn sm pri" data-a="biaPagar" data-id="'+cc.id+'" '+(w?'':'disabled')+'>Registrar pagamento</button>'+
+      '<button type="button" class="btn sm" data-a="extrato" data-id="'+cc.id+'">Extrato</button>';
+    cob='<div class="zb ia-ag bia-cob" style="--zc:'+(g.cor||'#1E8A5A')+'"><small>'+esc(g.nome||'Bia')+' · mensagem pronta</small>'+
+      '<div class="msg-card zfrase"><div class="msg-txt">'+esc(biaMsgTxt(cc.id,nv,dias))+'</div><div class="msg-acts"><span class="row" style="gap:4px">'+chips+'</span><span class="row" style="gap:6px">'+atos+'</span></div></div></div>';
+  }
+  var h='focada';
+  var charHtml='<div class="zfala'+(digitando?' entra':'')+'">'+esc((HUMOR_FALA||{})[h]||'')+'</div><img class="zchar'+(digitando?' entra':'')+'" data-g="fin" src="'+corpoDe(g,h)+'" alt="" aria-hidden="true">';
+  var cmds='<div class="ia-cmds" role="group" aria-label="Atalhos da Bia">'+
+    '<button type="button" class="ia-cmd" data-a="biaHoje">Quem cobrar hoje</button>'+
+    '<button type="button" class="ia-cmd" data-a="biaMes">Resumo do mês</button>'+
+    '<button type="button" class="ia-cmd" data-a="novoPagamento">Registrar pagamento</button>'+
+    '<button type="button" class="ia-cmd" data-a="biaFinFalar">🔊 Ouvir</button></div>'+
+    iaForm({id:'fin'});
+  return '<section class="card bia-fin-card" id="bia-fin" style="--zc:'+(g.cor||'#1E8A5A')+'">'+
+    '<div class="zap-c com-char bia-zap">'+
+      '<div class="zap-ch">'+avSec(g,1)+'<span class="tx"><b>'+esc(g.nome||'Bia')+' · '+esc(g.cargo||'Financeiro')+'</b><span>Resumo de quem está devendo</span></span>'+
+        '<span class="row" style="gap:6px;margin-left:auto"><button class="btn sm" data-a="biaFinFechar">Fechar</button></span></div>'+
+      '<div class="zap-b" id="zap-b" style="max-height:min(60vh,540px);min-height:0">'+fala+lista+cob+iaBolhas('fin')+'</div>'+
+      cmds+charHtml+
+    '</div></section>';
 }
 function liDevedor(d){
   var ab=ui.devAberta===d.c.id;
@@ -8439,9 +8451,20 @@ tselAbre:function(d,el){var l=el.parentNode.querySelector('.tsel-l');l.hidden=!l
   biaFinFalar:function(){biaFinFala();},
   biaFinFechar:function(){biaFinFechar();},
   biaFinAbrir:function(){try{localStorage.removeItem(BIA_FIN_CHAVE);}catch(e){}ui.biaFinPos=0;render();},
+  biaCobrar:function(d){var it=biaItens().filter(function(x){return x.c.id===d.id;})[0];if(!it)return;ui.biaCobrar={cid:d.id,dias:it.dias};iaEu('fin','Cobrar '+biaNome(it.c));render();},
+  biaHoje:function(){var alvo=biaItens().filter(function(x){return x.dias==null||x.dias>30;});
+    iaEu('fin','Quem cobrar hoje?');
+    if(!alvo.length)iaDiz('fin',{t:'Ninguém com mais de 30 dias em aberto hoje. 👍'});
+    else iaDiz('fin',{t:'Estes estão há mais de 30 dias sem pagar:',lst:alvo.map(function(x){return {t:biaNome(x.c),s:brl(x.v)+' · '+x.dias+' dia(s)',bt:{a:'biaCobrar',id:x.c.id,l:'Cobrar',pri:1}};})});
+    render();},
+  biaMes:function(){var m=monthOf(today());
+    var fat=soma(alive(S.pedidos).filter(function(pp){return monthOf(pp.recebido)===m;}));
+    var rec=alive(S.pagamentos).filter(function(gg){return monthOf(gg.data)===m;}).reduce(function(s2,g2){return s2+(+g2.valor||0);},0);
+    var ab=somaAb(aReceber());
+    iaEu('fin','Resumo do mês');iaDiz('fin',{t:'Este mês: faturado '+brl(fat)+' · recebido '+brl(rec)+' · a receber em aberto '+brl(ab)+'.'});render();},
   biaMsgSel:function(d){ui.biaMsg=ui.biaMsg||{};ui.biaMsg[d.id]=d.v;render();},
-  biaMsgCopia:function(d){var tt=biaMsgTxt(d.id,d.v);try{navigator.clipboard.writeText(tt).then(function(){toast('Mensagem copiada. Cole no WhatsApp.');},function(){openSheet(fTexto,'Mensagem',tt);});}catch(x){openSheet(fTexto,'Mensagem',tt);}},
-  biaMsgWa:function(d){var c=cliente(d.id);window.open(waLink(biaMsgTxt(d.id,d.v),c&&c.telefone),'_blank','noopener');},
+  biaMsgCopia:function(d){var tt=biaMsgTxt(d.id,d.v,ui.biaCobrar?ui.biaCobrar.dias:null);try{navigator.clipboard.writeText(tt).then(function(){toast('Mensagem copiada. Cole no WhatsApp.');},function(){openSheet(fTexto,'Mensagem',tt);});}catch(x){openSheet(fTexto,'Mensagem',tt);}},
+  biaMsgWa:function(d){var c=cliente(d.id);window.open(waLink(biaMsgTxt(d.id,d.v,ui.biaCobrar?ui.biaCobrar.dias:null),c&&c.telefone),'_blank','noopener');},
   biaPagar:function(d){openSheet(fPagamento,d.id);},
   recebi:function(d){if(!guard())return;openSheet(fPagamento,d.id);},
   devAbre:function(d){ui.devAberta=ui.devAberta===d.id?null:d.id;render();},
