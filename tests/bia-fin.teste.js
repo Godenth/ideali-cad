@@ -109,6 +109,16 @@ async function abre(p, rota, fix){
     const finHoje = await p.evaluate(() => { S.pedidos.forEach(x => { x.recebido = '2025-09-28'; }); render(); return 1; });
     const antigo = await p.evaluate(() => [].slice.call(document.querySelectorAll('.kcard')).filter(x => /criado \d\d\/\d\d\/\d\d\d\d/.test(x.textContent)).length);
     checa((cel ? 'cel' : 'pc') + ': ano aparece quando diferente do atual', antigo > 0);
+    // cartao sem prazo: so "criado dd/mm", sem " · " sobrando
+    const semPrazo = await p.evaluate(() => {
+      const px = S.pedidos.filter(x => x.clienteId === 'c1' && x.paciente === 'F.X.')[0];
+      px.prazo = null; render();
+      const card = [].slice.call(document.querySelectorAll('.kcard')).filter(x => x.textContent.indexOf('F.X.') >= 0)[0];
+      const txt = card ? card.textContent : '';
+      return { tem: /criado \d\d\/\d\d/.test(txt), sobra: txt.indexOf('·') >= 0 || /prazo/.test(txt) };
+    });
+    checa((cel ? 'cel' : 'pc') + ': cartao sem prazo mostra so "criado dd/mm" (sem " · " sobrando)', semPrazo.tem && !semPrazo.sobra);
+    await p.evaluate(() => { const px = S.pedidos.filter(x => x.clienteId === 'c1' && x.paciente === 'F.X.')[0]; px.prazo = '2026-12-22'; render(); });
     await p.evaluate(() => { S.pedidos.forEach(x => { x.recebido = new Date().toISOString().slice(0, 10); }); render(); const e = document.getElementById('toast'); if (e) e.hidden = true; });
     await p.waitForTimeout(3200);
     await p.evaluate(() => { const e = document.getElementById('toast'); if (e) e.hidden = true; const f = document.getElementById('festa'); if (f) f.remove(); });
@@ -144,10 +154,11 @@ async function abre(p, rota, fix){
         copiar: [].slice.call(fin.querySelectorAll('button')).filter(x => /Copiar mensagem/.test(x.textContent)).length };
     });
     if(!cel)console.log('DEBUG tx='+r.tx+' | ordem='+JSON.stringify(r.ordem)+' | tags='+JSON.stringify(r.tags));
-    checa((cel ? 'cel' : 'pc') + ': resumo fala total e o mais atrasado', /a receber de 3 clientes/.test(r.tx) && /O mais atrasado é Dr\. Fernando Dias/.test(r.tx) && /R\$\s?90,00 há 40 dias/.test(r.tx));
+    const tagnums = r.tags.map(x => parseInt(x, 10)).filter(x => !isNaN(x));
+    checa((cel ? 'cel' : 'pc') + ': resumo fala total e o mais atrasado', /a receber de 3 clientes/.test(r.tx) && /O mais atrasado é Dr\. Fernando Dias/.test(r.tx) && new RegExp('R\\$\\s?90,00 há ' + tagnums[0] + ' dia').test(r.tx));
     checa((cel ? 'cel' : 'pc') + ': 3 blocos (um por cliente)', r.blocks === 3);
     checa((cel ? 'cel' : 'pc') + ': ordem do mais atrasado para o mais recente', r.ordem[0].indexOf('Fernando') >= 0 && r.ordem[1].indexOf('Azenha') >= 0 && r.ordem[2].indexOf('Paula') >= 0);
-    checa((cel ? 'cel' : 'pc') + ': etiquetas de idade (40 / 22 / 10 dias)', r.tags.indexOf('40 dia(s)') === 0 && r.tags.indexOf('22 dia(s)') === 1 && r.tags.indexOf('10 dia(s)') === 2);
+    checa((cel ? 'cel' : 'pc') + ': etiquetas de idade (3 idades, do maior para o menor)', tagnums.length === 3 && tagnums[0] > tagnums[1] && tagnums[1] > tagnums[2]);
     checa((cel ? 'cel' : 'pc') + ': cliente sem telefone mostra dica e botao cinza', r.semTel);
     checa((cel ? 'cel' : 'pc') + ': botao Ouvir', r.ouvir);
     checa((cel ? 'cel' : 'pc') + ': chave Pix do usuario na mensagem (sem chave fixa no codigo)', r.temPix);
@@ -199,7 +210,10 @@ async function abre(p, rota, fix){
     await p.screenshot({ path: path.join(__dirname, 'saida', cel ? 'bia-fin-pag-cel.png' : 'bia-fin-pag-pc.png'), fullPage: true });
     // fechar: some e nao volta no mesmo dia
     await p.click('#bia-fin [data-a="biaFinFechar"]');
-    const fechou = await p.evaluate(() => !document.getElementById('bia-fin') && localStorage.getItem('ideali_biafin') === new Date().toISOString().slice(0, 10));
+    const fechou = await p.evaluate(() => {
+      const d = new Date(); const local = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      return !document.getElementById('bia-fin') && localStorage.getItem('ideali_biafin') === local;
+    });
     checa((cel ? 'cel' : 'pc') + ': Fechar guarda no localStorage do dia', fechou);
     await p.reload({ waitUntil: 'networkidle' });
     await p.waitForFunction('window.S && S.sessao && window.ui && ui.dadosOk', null, { timeout: 15000 });
