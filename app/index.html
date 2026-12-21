@@ -2197,7 +2197,7 @@ function emCfg(){return CFG.indexOf(ui.tab)>=0;}
   var TITULOS={caixa:'Caixa de entrada',painel:'Painel do dono',comp:'Componentes',leads:'Leads',mais:'Mais',visu:'Visualizador 3D',secretarios:'Equipe de IA',lab:'Laboratório',metas:'Metas',analises:'Análises',rede:'Rede',admin:'Administração',dashboard:'Início',pedidos:'Produção',clientes:'Clientes',financeiro:'Financeiro',ranking:'Ranking de clientes',arquivos:'Configurações',tipos:'Tipos de trabalho',lixeira:'Configurações',tabela:'Configurações',config:'Configurações',extratos:'Extratos',devendo:'Quem está devendo'};
 
 /* ===================== Render principal ===================== */
-function render(){setTimeout(function(){if(window.vzPos)vzPos();if(window.decoAplica)decoAplica();if(ui.tab==='financeiro'&&typeof biaFinAnim==='function')biaFinAnim();},0);if(ui.tab!=='secretarios')ui.secRolado=null;
+function render(){setTimeout(function(){if(window.vzPos)vzPos();if(window.decoAplica)decoAplica();if((ui.tab==='financeiro'||ui.tab==='devendo')&&typeof biaFinAnim==='function')biaFinAnim();},0);if(ui.tab!=='secretarios')ui.secRolado=null;
   var app=document.getElementById('app');document.body.classList.toggle('sem-anim',animOff());document.body.classList.toggle('na-conversa',ui.tab==='secretarios');setTimeout(rdDock,0);
   if(!S.sessao){ui.loginCriar=/criar/.test(location.hash);app.innerHTML=rLogin();return;}
   if(S.carregando){app.innerHTML=rCarregando();return;}
@@ -5237,7 +5237,7 @@ function rFinanceiro(){
 function rDevendo(){
   var dev=devedores();
   return '<div class="between wrap" style="gap:10px"><div class="row wrap" style="gap:8px;align-items:center"><h2 style="margin:0">Quem está devendo</h2><span class="small muted">Pedidos finalizados ou enviados e ainda não pagos, de todos os meses.</span></div></div>'+
-    '<section class="card stack">'+(dev.length?'<div class="list">'+dev.map(liDevedor).join('')+'</div><div class="between"><b>Total a receber</b><span class="mono"><b>'+brl(somaAb(aReceber()))+'</b></span></div>':'<p class="empty">Ninguém devendo. 🎉</p>')+'</section>';
+    '<section class="card stack">'+(dev.length?'<div class="list">'+dev.map(liDevedor).join('')+'</div><div class="between"><b>Total a receber</b><span class="mono"><b>'+brl(somaAb(aReceber()))+'</b></span></div>':'<p class="empty">Ninguém devendo. 🎉</p>')+'</section>'+biaFinSec(dev);
 }
 /* Extratos: lista simples por cliente + últimos pagamentos; o extrato completo abre na folha que já existe */
 function rExtratos(){

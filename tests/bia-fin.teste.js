@@ -77,16 +77,19 @@ let falhas = [];
 function checa(nome, cond){ console.log((cond ? 'ok  ' : 'FALHOU  ') + nome); if (!cond) falhas.push(nome); }
 
 async function abre(p, rota, fix){
+  const alvoTab = rota.replace('#/', '');
   await preparar(p, fix);
   await p.goto('http://localhost:' + PORTA + '/app/' + rota, { waitUntil: 'networkidle' });
   await p.waitForFunction('window.S && S.sessao && window.ui && ui.dadosOk', null, { timeout: 15000 });
   // primeira entrada do usuario mostra a apresentacao da equipe e os recados do dia: pula para ver a tela
-  await p.evaluate(() => {
+  await p.evaluate(alvo => {
     try { localStorage.setItem('idealicad_sec_dia', today()); } catch (e) {}
-    ui.equipe = null; ui.passeio = null; if (S.prefs) S.prefs.secAuto = false; render();
-  });
+    ui.equipe = null; ui.passeio = null; if (S.prefs) S.prefs.secAuto = false; ui.sheet = null; try { closeSheet(); } catch (e) {}
+    if (alvo && alvo !== 'financeiro' && alvo !== 'pedidos') { ui.tab = alvo; ui.sub = null; }
+    render();
+  }, alvoTab);
   await p.waitForTimeout(900);
-  await p.evaluate(() => { try { if (ui.sheet) { ui.sheet = null; closeSheet(); } } catch (e) {} const f = document.getElementById('festa'); if (f) f.remove(); });
+  await p.evaluate(() => { try { if (ui.sheet) { ui.sheet = null; closeSheet(); } } catch (e) {} const f = document.getElementById('festa'); if (f) f.remove(); ui.tut = null; const t0 = document.getElementById('tut'); if (t0) t0.remove(); });
   await p.waitForTimeout(400);
 }
 
@@ -247,6 +250,32 @@ async function abre(p, rota, fix){
     await pm.screenshot({ path: path.join(__dirname, 'saida', 'bia-fin-master.png') });
   }
   await cm.close();
+
+  // ---------- D) tela #/devendo: janela tambem aparece, embaixo do Total a receber ----------
+  for (const cel of [false, true]) {
+    const cd = await b.newContext({ viewport: cel ? { width: 390, height: 844 } : { width: 1366, height: 850 }, hasTouch: cel, isMobile: cel });
+    const pd = await cd.newPage();
+    await abre(pd, '#/devendo', semente());
+    const tem = await pd.waitForSelector('#bia-fin', { timeout: 8000 }).then(() => true).catch(() => false);
+    checa((cel ? 'cel' : 'pc') + ' devendo: janela da Bia aparece', tem);
+    if (tem) {
+      await pd.waitForFunction(() => { const e = document.getElementById('bia-fin-txt'); return e && e.textContent === e.getAttribute('data-tx'); }, null, { timeout: 10000 });
+      const dev = await pd.evaluate(() => {
+        const fin = document.getElementById('bia-fin');
+        const cards = [].slice.call(document.querySelectorAll('section.card'));
+        const devCard = cards.filter(x => /Total a receber/.test(x.textContent))[0];
+        const dep = (a, b) => !!(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+        const mr = fin.getBoundingClientRect();
+        return { depois: devCard ? dep(devCard, fin) : false, tx: document.getElementById('bia-fin-txt').textContent,
+          visivel: mr.top >= 0 && mr.height > 0 };
+      });
+      checa((cel ? 'cel' : 'pc') + ' devendo: embaixo do Total a receber', dev.depois);
+      checa((cel ? 'cel' : 'pc') + ' devendo: resumo digitando', /a receber de 3 clientes/.test(dev.tx));
+      checa((cel ? 'cel' : 'pc') + ' devendo: janela visivel', dev.visivel);
+      await pd.screenshot({ path: path.join(__dirname, 'saida', cel ? 'bia-devendo-cel.png' : 'bia-devendo-pc.png'), fullPage: true });
+    }
+    await cd.close();
+  }
 
   await b.close();
   srv.close();

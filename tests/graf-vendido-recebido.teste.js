@@ -37,7 +37,7 @@ s.listen(PORTA, async () => {
   await p.waitForFunction('window.S && S.sessao && window.ui && ui.dadosOk', null, { timeout: 15000 });
   await p.evaluate(() => { try { localStorage.setItem('idealicad_sec_dia', today()); } catch (e) {} ui.equipe = null; ui.passeio = null; if (S.prefs) S.prefs.secAuto = false; ui.sheet = null; try { closeSheet(); } catch (e) {} render(); });
   await p.waitForTimeout(1100);
-  await p.evaluate(() => { ui.sheet = null; try { closeSheet(); } catch (e) {} const f = document.getElementById('festa'); if (f) f.remove(); });
+  await p.evaluate(() => { ui.sheet = null; try { closeSheet(); } catch (e) {} const f = document.getElementById('festa'); if (f) f.remove(); ui.tut = null; const t0 = document.getElementById('tut'); if (t0) t0.remove(); });
   await p.waitForTimeout(300);
   const r = await p.evaluate(() => {
     const cards = [].slice.call(document.querySelectorAll('.card'));
