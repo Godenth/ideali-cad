@@ -124,28 +124,33 @@ function semente(){
 
     // caso 1: ordem topo (Período -> lista -> painel) e sem card de mensagens
     const c1 = await p.evaluate(() => {
-      const dd = document.querySelector('.dd-btn'), li = document.getElementById('cli-lista'), dh = document.querySelector('.dash');
+      const dds = [].slice.call(document.querySelectorAll('#cli-lista .dd-btn'));
+      const ddPer = document.querySelector('#cli-lista .dd-btn[data-k="per"]');
+      const li = document.getElementById('cli-lista'), dh = document.querySelector('.dash');
+      const cab = document.querySelector('#cli-lista .between');
+      const cards = document.querySelector('#cli-lista .card');
       const dep = (a, b) => !!(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       return {
-        tem: !!dd && !!li && !!dh, ordem: dep(dd, li) && dep(li, dh),
-        rotulo: dd ? dd.textContent : '', cta: !!document.querySelector('.msg-cta'),
+        tem: dds.length === 3 && !!ddPer && !!li && !!dh, ordem: dep(cab, cards) && dep(cards, dh),
+        ks: dds.map(x => x.getAttribute('data-k')).join(','), rotulo: ddPer ? ddPer.textContent : '',
+        cta: !!document.querySelector('.msg-cta'),
         textoCta: document.getElementById('app').textContent.indexOf('Mensagens prontas para o WhatsApp')
       };
     });
-    marca('1-topo-ordem', c1.tem && c1.ordem && c1.rotulo.indexOf('Período') >= 0, 'ordem Período→lista→painel');
+    marca('1-topo-ordem', c1.tem && c1.ordem && c1.ks === 'cliTipo,cliOrd,per' && c1.rotulo.indexOf('Período') >= 0, 'ordem filtros→lista→painel, dropdowns ' + c1.ks);
     marca('1-sem-msg-cta', !c1.cta && c1.textoCta < 0, 'sem .msg-cta "Mensagens prontas para o WhatsApp"');
     await p.screenshot({ path: saida('cli-1-pc-topo-desktop.png') });
 
-    // caso 2: página 1 com 17 clientes
+    // caso 2: página 1 com 17 clientes (contador agora é o número no título "Clientes 17")
     const c2 = await p.evaluate(() => {
       const lis = document.querySelectorAll('.card .list .li');
-      const contador = (document.querySelector('#cli-lista .small.muted') || {}).textContent || '';
+      const h2 = (document.querySelector('#cli-lista h2') || {}).textContent || '';
       const nums = [].slice.call(document.querySelectorAll('.pag .btn')).filter(b => /^\d+$/.test(b.textContent.trim()));
       const pri = document.querySelector('.pag .btn.pri'), prev = document.querySelector('.pag .btn[data-v="prev"]');
-      return { n: lis.length, contador: contador.trim(), nums: nums.map(b => b.textContent.trim()),
+      return { n: lis.length, contador: h2.trim(), nums: nums.map(b => b.textContent.trim()),
         pri: pri ? pri.textContent.trim() : '', prevOff: prev ? prev.disabled : null };
     });
-    marca('2-pagina1', c2.n === 10 && c2.contador === '17 cliente(s)' && c2.nums.join(',') === '1,2' && c2.pri === '1' && c2.prevOff === true,
+    marca('2-pagina1', c2.n === 10 && c2.contador === 'Clientes 17' && c2.nums.join(',') === '1,2' && c2.pri === '1' && c2.prevOff === true,
       'n=' + c2.n + ' contador="' + c2.contador + '" páginas=' + c2.nums.join(',') + ' pri=' + c2.pri + ' prevOff=' + c2.prevOff);
     await p.screenshot({ path: saida('cli-2-pc-pagina1-desktop.png') });
 
@@ -166,10 +171,10 @@ function semente(){
     await p.click('[data-a="ddPick"][data-k="cliTipo"][data-v="dentista"]');
     await p.waitForTimeout(350);
     const c4 = await p.evaluate(() => {
-      const contador = (document.querySelector('#cli-lista .small.muted') || {}).textContent || '';
-      return { pag: !!document.querySelector('.pag'), contador: contador.trim() };
+      const h2 = (document.querySelector('#cli-lista h2') || {}).textContent || '';
+      return { pag: !!document.querySelector('.pag'), contador: h2.trim() };
     });
-    marca('4-filtro-tipo', !c4.pag && c4.contador === '6 cliente(s)', 'contador="' + c4.contador + '" pag=' + c4.pag);
+    marca('4-filtro-tipo', !c4.pag && c4.contador === 'Clientes 6', 'contador="' + c4.contador + '" pag=' + c4.pag);
     await p.screenshot({ path: saida('cli-4-pc-filtro-tipo-desktop.png') });
 
     // caso 5: busca "Ana" volta para a página 1
@@ -200,7 +205,7 @@ function semente(){
     await p.waitForTimeout(400);
     const c6 = await p.evaluate(() => {
       const pri = document.querySelector('.pag .btn.pri'), prev = document.querySelector('.pag .btn[data-v="prev"]');
-      const dh = document.querySelector('.dash'), ddBtn = document.querySelector('.dd-btn');
+      const dh = document.querySelector('.dash'), ddBtn = document.querySelector('#cli-lista .dd-btn[data-k="per"]');
       return { pri: pri ? pri.textContent.trim() : '', prevOff: prev ? prev.disabled : null,
         perLabel: ddBtn ? ddBtn.textContent : '', painel: dh ? dh.textContent : '', painelNov: dh ? dh.textContent.indexOf('em nov') >= 0 : false };
     });
@@ -219,15 +224,19 @@ function semente(){
     pm.on('pageerror', e => errsM.push(String(e)));
     await tela(pm);
 
-    // caso 7: ordem no celular e paginação sem estourar a largura
+    // caso 7: ordem no celular (filtros→lista→painel), paginação e botões sem estourar a largura
     const c7 = await pm.evaluate(() => {
-      const dd = document.querySelector('.dd-btn'), li = document.getElementById('cli-lista'), dh = document.querySelector('.dash');
+      const cab = document.querySelector('#cli-lista .between'), cards = document.querySelector('#cli-lista .card');
+      const li = document.getElementById('cli-lista'), dh = document.querySelector('.dash');
       const dep = (a, b) => !!(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       const fora = [].slice.call(document.querySelectorAll('.pag .btn')).filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > 390; }).length;
-      return { ordem: dep(dd, li) && dep(li, dh), fora: fora, sw: document.documentElement.scrollWidth, pag: document.querySelectorAll('.pag .btn').length };
+      const msg = document.querySelector('#cli-lista [data-a="msgAbrir"]');
+      const mr = msg ? msg.getBoundingClientRect() : null;
+      const msgOk = !!mr && mr.left >= 0 && mr.right <= 390 && (() => { try { const el = document.elementFromPoint(Math.round(mr.left + mr.width / 2), Math.round(mr.top + mr.height / 2)); return !!el && (el === msg || msg.contains(el)); } catch (e) { return false; } })();
+      return { ordem: dep(cab, cards) && dep(cards, dh), fora: fora, sw: document.documentElement.scrollWidth, pag: document.querySelectorAll('.pag .btn').length, msgOk: msgOk };
     });
-    marca('7-cel-topo', c7.ordem && c7.fora === 0 && c7.sw <= 390,
-      'ordem=' + c7.ordem + ' botões fora da tela=' + c7.fora + ' scrollWidth=' + c7.sw + ' (pag=' + c7.pag + ')');
+    marca('7-cel-topo', c7.ordem && c7.fora === 0 && c7.sw <= 390 && c7.msgOk,
+      'ordem=' + c7.ordem + ' botões fora da tela=' + c7.fora + ' scrollWidth=' + c7.sw + ' (pag=' + c7.pag + ') mensagens visível e clicável=' + c7.msgOk);
     await pm.screenshot({ path: saida('cli-7-cel-topo.png') });
 
     // caso 8: 💬 Mensagens abre e fecha
