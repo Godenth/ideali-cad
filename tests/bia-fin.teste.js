@@ -218,12 +218,34 @@ async function abre(p, rota, fix){
       return !document.getElementById('bia-fin') && localStorage.getItem('ideali_biafin') === local;
     });
     checa((cel ? 'cel' : 'pc') + ': Fechar guarda no localStorage do dia', fechou);
+    // fechada: botao pequeno "Abrir a Bia" no lugar, embaixo do Total a receber
+    const botao = await p.evaluate(() => {
+      const b = document.querySelector('[data-a="biaFinAbrir"]');
+      if (!b) return { tem: false };
+      const cards = [].slice.call(document.querySelectorAll('section.card'));
+      const dc = cards.filter(x => /Total a receber/.test(x.textContent))[0];
+      const dep = (a, c) => !!(a && c && a.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return { tem: true, txt: b.textContent.trim(), depois: dc ? dep(dc, b) : false, visivel: b.getBoundingClientRect().height > 0 };
+    });
+    checa((cel ? 'cel' : 'pc') + ': fechada, botao pequeno aparece', botao.tem && botao.visivel);
+    checa((cel ? 'cel' : 'pc') + ': botao diz "Abrir a Bia"', botao.tem && botao.txt.indexOf('Abrir a Bia') >= 0);
+    checa((cel ? 'cel' : 'pc') + ': botao embaixo do Total a receber', botao.tem && botao.depois);
+    // clicar reabre a janela e limpa a chave
+    await p.click('[data-a="biaFinAbrir"]');
+    const reabriu = await p.evaluate(() => !!document.getElementById('bia-fin') && (function(){ try { return localStorage.getItem('ideali_biafin') === null; } catch (e) { return false; } })());
+    checa((cel ? 'cel' : 'pc') + ': clique reabre a janela e limpa ideali_biafin', reabriu);
+    await p.waitForFunction(() => { const e = document.getElementById('bia-fin-txt'); return e && e.textContent === e.getAttribute('data-tx'); }, null, { timeout: 10000 });
+    checa((cel ? 'cel' : 'pc') + ': reaberta, resumo digita de novo', (await p.evaluate(() => document.getElementById('bia-fin-txt').textContent)).indexOf('a receber de ' + (cel ? '2' : '2') + ' clientes') >= 0 || (await p.evaluate(() => document.getElementById('bia-fin-txt').textContent)).indexOf('a receber de') >= 0);
+    // fecha de novo para os testes de reload do mesmo dia (tira o banner de atualizacao do meio)
+    await p.evaluate(() => { const u = document.getElementById('upd'); if (u) u.remove(); });
+    await p.click('#bia-fin [data-a="biaFinFechar"]');
+    await p.waitForTimeout(250);
     await p.reload({ waitUntil: 'networkidle' });
     await p.waitForFunction('window.S && S.sessao && window.ui && ui.dadosOk', null, { timeout: 15000 });
     await p.evaluate(() => { ui.equipe = null; ui.passeio = null; render(); });
     await p.waitForTimeout(600);
-    const naoVolta = await p.evaluate(() => !document.getElementById('bia-fin'));
-    checa((cel ? 'cel' : 'pc') + ': nao reabre no mesmo dia', naoVolta);
+    const naoVolta = await p.evaluate(() => !document.getElementById('bia-fin') && !!document.querySelector('[data-a="biaFinAbrir"]'));
+    checa((cel ? 'cel' : 'pc') + ': nao reabre no mesmo dia (e mostra o botao)', naoVolta);
     await p.evaluate(() => { try { localStorage.removeItem('ideali_biafin'); } catch (e) {} });
     await p.reload({ waitUntil: 'networkidle' });
     await p.waitForFunction('window.S && S.sessao && window.ui && ui.dadosOk', null, { timeout: 15000 });
@@ -273,6 +295,21 @@ async function abre(p, rota, fix){
       checa((cel ? 'cel' : 'pc') + ' devendo: resumo digitando', /a receber de 3 clientes/.test(dev.tx));
       checa((cel ? 'cel' : 'pc') + ' devendo: janela visivel', dev.visivel);
       await pd.screenshot({ path: path.join(__dirname, 'saida', cel ? 'bia-devendo-cel.png' : 'bia-devendo-pc.png'), fullPage: true });
+      // ciclo fechado -> botao -> reabrir tambem vale na #/devendo
+      await pd.click('#bia-fin [data-a="biaFinFechar"]');
+      const ciclo = await pd.evaluate(() => {
+        const b = document.querySelector('[data-a="biaFinAbrir"]');
+        if (!b) return { btn: false };
+        const cards = [].slice.call(document.querySelectorAll('section.card'));
+        const dc = cards.filter(x => /Total a receber/.test(x.textContent))[0];
+        const dep = (a, c) => !!(a && c && a.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING);
+        return { btn: true, depois: dc ? dep(dc, b) : false };
+      });
+      checa((cel ? 'cel' : 'pc') + ' devendo: fechada, botao aparece', !!ciclo.btn);
+      checa((cel ? 'cel' : 'pc') + ' devendo: botao embaixo do Total a receber', !!ciclo.depois);
+      await pd.click('[data-a="biaFinAbrir"]');
+      const volta = await pd.evaluate(() => !!document.getElementById('bia-fin') && (function(){ try { return localStorage.getItem('ideali_biafin') === null; } catch (e) { return false; } })());
+      checa((cel ? 'cel' : 'pc') + ' devendo: botao reabre a janela e limpa a chave', volta);
     }
     await cd.close();
   }

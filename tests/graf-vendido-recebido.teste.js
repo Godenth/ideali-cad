@@ -38,6 +38,8 @@ s.listen(PORTA, async () => {
   await p.evaluate(() => { try { localStorage.setItem('idealicad_sec_dia', today()); } catch (e) {} ui.equipe = null; ui.passeio = null; if (S.prefs) S.prefs.secAuto = false; ui.sheet = null; try { closeSheet(); } catch (e) {} render(); });
   await p.waitForTimeout(1100);
   await p.evaluate(() => { ui.sheet = null; try { closeSheet(); } catch (e) {} const f = document.getElementById('festa'); if (f) f.remove(); ui.tut = null; const t0 = document.getElementById('tut'); if (t0) t0.remove(); });
+  await p.waitForFunction(() => document.body.textContent.indexOf('Vendido x Recebido por mês') >= 0, null, { timeout: 10000 });
+  await p.waitForTimeout(300);
   await p.waitForTimeout(300);
   const r = await p.evaluate(() => {
     const cards = [].slice.call(document.querySelectorAll('.card'));

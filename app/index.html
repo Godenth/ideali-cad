@@ -4808,7 +4808,8 @@ function biaMsgTxt(cid,nivel,dias){var c=cliente(cid),ps=aReceber(cid),eu=(S.per
   if(chave)corpo+='\n\nPagamento via Pix:\nChave: '+chave+(rec?'\nRecebedor: '+rec:'');
   return corpo;}
 function biaFinSec(dev){
-  if(!dev||!dev.length||biaFinFechouHoje())return '';
+  if(!dev||!dev.length)return '';
+  if(biaFinFechouHoje())return '<div class="between" style="gap:10px;margin-top:10px"><span class="small muted">A Bia resume quem está devendo.</span><button class="btn sm" data-a="biaFinAbrir" title="Abrir o resumo da Bia">💬 Abrir a Bia</button></div>';
   var t=today();
   var itens=dev.map(function(d){var ps=aReceber(d.c.id);var de=ps.map(function(p){return p.entregue||p.recebido||p.criado;}).filter(Boolean).sort()[0];
     return {c:d.c,v:d.v,n:ps.length,dias:de?daysBetween(de,t):null,de:de,ps:ps};}).filter(function(x){return x.ps.length;});
@@ -8437,6 +8438,7 @@ tselAbre:function(d,el){var l=el.parentNode.querySelector('.tsel-l');l.hidden=!l
   novoPagamento:function(d){if(!guard())return;openSheet(fPagamento,(d&&d.id)||null);},
   biaFinFalar:function(){biaFinFala();},
   biaFinFechar:function(){biaFinFechar();},
+  biaFinAbrir:function(){try{localStorage.removeItem(BIA_FIN_CHAVE);}catch(e){}ui.biaFinPos=0;render();},
   biaMsgSel:function(d){ui.biaMsg=ui.biaMsg||{};ui.biaMsg[d.id]=d.v;render();},
   biaMsgCopia:function(d){var tt=biaMsgTxt(d.id,d.v);try{navigator.clipboard.writeText(tt).then(function(){toast('Mensagem copiada. Cole no WhatsApp.');},function(){openSheet(fTexto,'Mensagem',tt);});}catch(x){openSheet(fTexto,'Mensagem',tt);}},
   biaMsgWa:function(d){var c=cliente(d.id);window.open(waLink(biaMsgTxt(d.id,d.v),c&&c.telefone),'_blank','noopener');},
