@@ -4126,10 +4126,12 @@ function iaBolhas(id){var L=(ui.iaConv&&ui.iaConv[id])||[],g=SECS.filter(functio
 function iaForm(g){var ph={ger:'Pergunte ao Sr. Otávio sobre as metas…',ven:'Pergunte à Ana sobre pedidos e prazos…',fin:'Pergunte à Bia sobre cobranças…',mkt:'Peça uma mensagem para a Mika…',dad:'Pergunte ao Klose sobre os números…'}[g.id]||'Escreva sua pergunta…';
   return '<form class="ia-in" data-form="iaPerg" data-g="'+g.id+'"><input name="q" id="ia-q" maxlength="500" autocomplete="off" placeholder="'+esc(ph)+'"'+(ui.iaEsperando?' disabled':'')+'><button class="btn pri" type="submit" aria-label="Enviar"'+(ui.iaEsperando?' disabled':'')+'>➤</button></form>';}
 function iaRolar(){setTimeout(function(){var b=document.getElementById('zap-b');if(b)b.scrollTop=b.scrollHeight;var q=document.getElementById('ia-q');if(q&&!ui.iaEsperando&&window.innerWidth>820)q.focus();},0);}
-async function iaPergunta(id,q,label,memo){var C=iaConvDe(id);C.push({r:'u',t:label||q,q:q});if(memo){var mc=memo.cid?cliente(memo.cid):null;C.push({r:'a',loc:1,t:'📝 Guardei na memória da equipe'+(mc?' (sobre '+nomeCurtoCli(mc)+')':'')+'. Todos os agentes vão levar isso em conta nas próximas análises, planos e mensagens.',chips:[{a:'iaCmd',g:id,v:'memoria',l:'🧠 Ver memória',chip:1}]});}ui.iaEsperando=id;render();iaRolar();
+async function iaPergunta(id,q,label,memo){var C=iaConvDe(id);C.push({r:'u',t:label||q,q:q});if(memo){var mc=memo.cid?cliente(memo.cid):null;C.push({r:'a',loc:1,t:'📝 Guardei na memória da equipe'+(mc?' (sobre '+nomeCurtoCli(mc)+')':'')+'. Todos os agentes vão levar isso em conta nas próximas análises, planos e mensagens.',chips:[{a:'iaCmd',g:id,v:'memoria',l:'🧠 Ver memória',chip:1}]});}ui.iaEsperando=id;ui.iaSeq=(ui.iaSeq||0)+1;var meu=ui.iaSeq;iaMostra();
   var hist=C.slice(-9,-1).filter(function(m){return !m.erro&&(m.q||m.t);}).map(function(m){return {r:m.r,t:((m.q||m.t)+(m.lst?' '+m.lst.map(function(x){return x.t+(x.s?': '+x.s:'');}).join('; '):'')+(m.msgs?' '+m.msgs.map(function(x){return x.tit+': '+x.txt;}).join(' | '):'')+(m.msg?' '+m.msg:'')).slice(0,600)};});
-  var r=await iaChama({agente:id,pergunta:q,contexto:iaContexto(id,q),historico:hist});
-  C.push(r.t?{r:'a',t:r.t,chips:iaSugs(id)}:{r:'a',t:IA_ERRO[r.err]||IA_ERRO.rede,erro:1,chips:iaSugs(id)});ui.iaEsperando=null;if(ui.tab==='secretarios')render();iaRolar();}
+  var t0=null,r;
+  try{r=await Promise.race([iaChama({agente:id,pergunta:q,contexto:iaContexto(id,q),historico:hist}),new Promise(function(res){t0=setTimeout(function(){res({err:'tempo'});},20000);})]);}catch(e){r={err:'rede'};}
+  clearTimeout(t0);if(meu!==ui.iaSeq)return;
+  C.push(r.t?{r:'a',t:r.t,chips:iaSugs(id)}:{r:'a',t:'Não consegui pensar agora. Tente de novo ou use os botões abaixo.',erro:1,chips:[{a:'iaRetry',g:id,v:q,l:'Tentar de novo',chip:1}].concat(iaSugs(id))});ui.iaEsperando=null;iaMostra();}
 /* ===== Agentes que fazem coisas: atalhos, perguntas guiadas ("de quem?"), relatórios, sugestões e sala de reunião =====
    As contas e as ações são do app (grátis e sem erro). A IA só escreve: conversa, reunião, mensagem e análise. */
 var CMDS={
@@ -4160,7 +4162,7 @@ function iaBolhaA(m,g){
 function iaConvDe(id){iaGaranta();ui.iaConv=ui.iaConv||{};var L=ui.iaConv[id]=ui.iaConv[id]||[];if(!L._p){L._p=1;var ps=L.push;L.push=function(){var ag=new Date(),hr=String(ag.getHours()).padStart(2,'0')+':'+String(ag.getMinutes()).padStart(2,'0');for(var i=0;i<arguments.length;i++)if(arguments[i]){if(!arguments[i].d)arguments[i].d=today();if(!arguments[i].hr)arguments[i].hr=hr;}var r=ps.apply(L,arguments);iaSalva();return r;};}return L;}
 function iaDiz(id,m){m.r='a';if(!m.ia)m.loc=1;iaConvDe(id).push(m);}
 function iaEu(id,t){iaConvDe(id).push({r:'u',t:t});}
-function iaMostra(){if(ui.tab==='secretarios')render();iaRolar();}
+function iaMostra(){if(ui.tab==='secretarios'||ui.tab==='devendo'||ui.tab==='financeiro'){var inp=document.getElementById('ia-q'),v=inp?inp.value:'',foc=!!(inp&&document.activeElement===inp);render();if(v){var ni=document.getElementById('ia-q');if(ni){ni.value=v;if(foc)ni.focus();}}}iaRolar();}
 /* chama o servidor "agente" e devolve {t} ou {err} */
 async function iaChama(body){
   try{var r=await sb.functions.invoke('agente',{body:body});
@@ -4807,6 +4809,18 @@ function biaNome(c){return biaTrim(c?nomeCurtoCli(c):'Cliente');}
 function biaDentesTxt(p){var e=(p&&p.elementos)||[];if(e.length)return (e.length===1?'dente ':'dentes ')+e.join(', ');return plural(((p&&p.itens)||[]).length,'elemento','elementos');}
 function biaItens(){var t=today();return devedores().map(function(d){var ps=aReceber(d.c.id);var de=ps.map(function(p){return p.entregue||p.recebido||p.criado;}).filter(Boolean).sort()[0];
   return {c:d.c,v:d.v,n:ps.length,dias:de?daysBetween(de,t):null,de:de,ps:ps};}).filter(function(x){return x.ps.length;}).sort(function(a,b){return (a.de||'')<(b.de||'')?-1:(a.de||'')>(b.de||'')?1:0;});}
+function biaTokens(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(function(w){return w.length>=3&&!/^(dr|dra|doutor|doutora|lab|laboratorio|clinica|odonto|de|da|do|dos|das|e|a|o)$/.test(w);});}
+function biaAchaCli(q){var qs=biaTokens(q);if(!qs.length)return null;var R=[];
+  alive(S.clientes).forEach(function(c){var cs=biaTokens([c.nome,(c.titulo||'')+' '+(c.pnome||'')+' '+(c.sobrenome||''),c.empresa].join(' '));
+    if(qs.every(function(w){return cs.some(function(x){return x===w||(w.length>=4&&x.indexOf(w)===0);});}))R.push(c);});
+  if(!R.length)return null;return R.sort(function(a,b){return String(a.nome||'').localeCompare(String(b.nome||''));});}
+function biaPagUlt(cid){return alive(S.pagamentos).filter(function(g){return g.clienteId===cid&&g.data;}).sort(function(a,b){return a.data<b.data?1:-1;})[0]||null;}
+function biaResumoCli(c){var ps=aReceber(c.id);return ps.length?brl(somaAb(ps))+' em aberto':'em dia';}
+function biaRespondeCli(cid){var c=cliente(cid);if(!c)return;var ps=aReceber(cid),pg=biaPagUlt(cid),pgTx=pg?' Último pagamento: '+dmy(pg.data).slice(0,5)+', '+brl(pg.valor)+'.':' Nenhum pagamento registrado.';
+  if(ps.length){var de=ps.map(function(p){return p.entregue||p.recebido||p.criado;}).filter(Boolean).sort()[0],dias=de?daysBetween(de,today()):null;
+    iaDiz('fin',{t:nomeCurtoCli(c)+' está com '+brl(somaAb(ps))+' em aberto: '+plural(ps.length,'pedido','pedidos')+' sem pagamento'+(dias!=null?' há '+plural(dias,'dia','dias'):'')+'.'+pgTx,bts:[{a:'biaCobrar',id:cid,l:'Cobrar',pri:1},{a:'extrato',id:cid,l:'Extrato'},{a:'biaPagar',id:cid,l:'Registrar pagamento'}]});}
+  else iaDiz('fin',{t:nomeCurtoCli(c)+' está em dia ✅.'+pgTx,chips:iaSugs('fin')});
+  iaMostra();}
 function biaMsgTxt(cid,nivel,dias){var c=cliente(cid),ps=aReceber(cid),eu=biaTrim(S.perfil.nome);
   var linhas=ps.map(function(p){return '• #'+p.num+' '+String(p.paciente||'').replace(/\s{2,}/g,' ').trim()+' — '+biaDentesTxt(p)+' — '+brl(restante(p));}).join('\n');
   var tot=brl(somaAb(ps)),oi='Olá, '+biaNome(c)+'!'+(eu?' Aqui é '+eu+', do laboratório.':' Aqui é o laboratório.');
@@ -8452,6 +8466,8 @@ tselAbre:function(d,el){var l=el.parentNode.querySelector('.tsel-l');l.hidden=!l
   biaFinFechar:function(){biaFinFechar();},
   biaFinAbrir:function(){try{localStorage.removeItem(BIA_FIN_CHAVE);}catch(e){}ui.biaFinPos=0;render();},
   biaCobrar:function(d){var it=biaItens().filter(function(x){return x.c.id===d.id;})[0];if(!it)return;ui.biaCobrar={cid:d.id,dias:it.dias};iaEu('fin','Cobrar '+biaNome(it.c));render();},
+  biaEscolhe:function(d){var c=cliente(d.id);if(!c)return;iaEu('fin','Escolher '+nomeCurtoCli(c));biaRespondeCli(d.id);},
+  iaRetry:function(d){if(!d.v||!d.g||ui.iaEsperando)return;iaPergunta(d.g,d.v);},
   biaHoje:function(){var alvo=biaItens().filter(function(x){return x.dias==null||x.dias>30;});
     iaEu('fin','Quem cobrar hoje?');
     if(!alvo.length)iaDiz('fin',{t:'Ninguém com mais de 30 dias em aberto hoje. 👍'});
@@ -8695,12 +8711,16 @@ var F={
   prEqAdd:function(fd,f){var email=String(fd.get('email')||'').trim().toLowerCase(),nome=String(fd.get('nome')||'').trim().slice(0,60),lim=Math.max(1,Math.min(200,+fd.get('lim')||40));if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast('E-mail inválido.');return;}
     sb.from('prospec_equipe').insert({email:email,nome:nome||null,limite_dia:lim}).select('*').single().then(function(r){if(r.error){toast(/duplicate|unique/i.test(r.error.message)?'Esse e-mail já está na equipe.':'Não consegui autorizar: '+r.error.message);return;}PR.equipe=(Array.isArray(PR.equipe)?PR.equipe:[]).concat([r.data]);render();toast('Pronto! Peça para '+(nome||'ela')+' criar a conta com '+email+' e confirmar o e-mail.',5000);});},
   whatsObrig:function(fd){var v=String(fd.get('tel')||'').trim();if(soDig(v).length<10||soDig(v).length>13){toast('Digite o WhatsApp com DDD.');return;}S.perfil.telefone=v;save();render();toast('WhatsApp salvo. Obrigado!');},
-  iaPerg:function(fd,f){var q=String(fd.get('q')||'').trim(),g=f.dataset.g;if(!q||ui.iaEsperando)return;
+  iaPerg:function(fd,f){var q=String(fd.get('q')||'').trim(),g=f.dataset.g;if(!q||ui.iaEsperando)return;f.reset();
     if(g==='mkt'){var nl0=[];try{nl0=leadsDoTexto(q);}catch(e){}if(nl0.length){f.reset();mikaListaLeads(q);return;}}
     var it=null;try{it=iaIntent(g,q);}catch(e){}
     var memo=null;try{memo=memDetecta(g,q);}catch(e){}if(memo){var mm=memDe();memo.cid=Object.keys(mm.c).filter(function(k){return (mm.c[k]||[]).indexOf(memo)>=0;})[0]||'';iaPergunta(g,q,null,memo);return;}
     var rf=null;try{rf=respFaturamento(q);}catch(e){}if(rf){iaEu(g,q);iaDiz(g,{t:rf,chips:iaSugs(g)});iaMostra();return;}
-    if(it){if(it.c==='reuniao'){ui.secAg='reu';render();return;}iaEu(g,q);iaCmd(g,it.c,it.x);return;}iaPergunta(g,q);},
+    if(it){if(it.c==='reuniao'){ui.secAg='reu';render();return;}iaEu(g,q);iaCmd(g,it.c,it.x);return;}
+    if(g==='fin'){var ach=biaAchaCli(q);
+      if(ach&&ach.length===1){iaEu(g,q);biaRespondeCli(ach[0].id);return;}
+      if(ach&&ach.length>1){iaEu(g,q);iaDiz(g,{t:'Achei '+plural(ach.length,'cliente com esse nome','clientes com esse nome')+'. Qual é?',lst:ach.slice(0,8).map(function(c){return {t:nomeCurtoCli(c),s:biaResumoCli(c),bt:{a:'biaEscolhe',g:'fin',id:c.id,l:'Escolher'}};}),chips:iaSugs(g)});iaMostra();return;}}
+    iaPergunta(g,q);},
   login:function(fd){
     var email=emailLimpo(fd.get('email')),senha=String(fd.get('senha')||'');ui.loginEmail=email;ui.loginMsg='';ui.loginBusy=true;render();
     var fim=function(msg){ui.loginBusy=false;if(msg)ui.loginMsg=msg;render();};

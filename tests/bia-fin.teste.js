@@ -6,7 +6,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const PORTA = 8829;
+const PORTA = +process.env.PORTA_TESTE || 8829;
 const RAIZ = path.join(__dirname, '..');
 const MIME = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
@@ -25,7 +25,12 @@ function servidor(){
         resp.end(dados);
       });
     });
-    s.listen(PORTA, () => res(s));
+    let tent = 0;
+    s.on('listening', () => res(s));
+    s.on('error', e => {
+      if (e && e.code === 'EADDRINUSE' && tent < 40) { tent++; setTimeout(() => s.listen(PORTA), 500); }
+    });
+    s.listen(PORTA);
   });
 }
 
@@ -93,6 +98,44 @@ async function abre(p, rota, fix){
   await p.waitForTimeout(900);
   await p.evaluate(() => { try { if (ui.sheet) { ui.sheet = null; closeSheet(); } } catch (e) {} const f = document.getElementById('festa'); if (f) f.remove(); ui.tut = null; const t0 = document.getElementById('tut'); if (t0) t0.remove(); const u2 = document.getElementById('upd'); if (u2) u2.remove(); });
   await p.waitForTimeout(400);
+}
+
+function sementeBia(){
+  const d = new Date(); const iso = x => { const q = new Date(x); return q.toISOString().slice(0, 10); };
+  const menos = n => iso(d.getTime() - n * 864e5);
+  const cli = (id, o) => Object.assign({ id, user_id: 'u1', nome: '', sobrenome: '', titulo: '', empresa: '', telefone: '31999990000', tipo: 'dentista', deleted_at: null }, o);
+  const ped = (num, cid, valor, n, pago) => rowPedido({ id: 'p' + num, numero: num, user_id: 'u1', cliente_id: cid, paciente: 'Paciente ' + num, elementos: [21], tipo_trabalho_id: 't1', valor, status: 'finalizado', recebido_em: menos(n), enviado_em: menos(n), prazo: menos(Math.max(0, n - 2)), pago_em: pago || null, pagamento_id: pago ? 'pg1' : null });
+  return {
+    usuario: { id: 'u1', email: 'comum@x.c' },
+    db: {
+      perfis: [{ user_id: 'u1', nome: 'Cadista Teste', telefone: '31999999999', tipo_chave_pix: 'telefone', chave_pix: '3199999-9999', nome_recebedor: 'Cadista Teste', deleted_at: null }],
+      assinaturas: [{ user_id: 'u1', plano: 'basico', status: 'teste' }],
+      clientes: [
+        cli('c1', { nome: 'Exemplo', sobrenome: 'Um' }),
+        cli('c2', { nome: 'Modelo', sobrenome: 'Um' }),
+        cli('c3', { nome: 'José', sobrenome: 'Teste' }),
+        cli('c4', { nome: 'Contato', titulo: 'Dr.', empresa: 'Clínica A' }),
+        cli('c5', { nome: 'Cliente', sobrenome: 'A' }),
+        cli('c6', { nome: 'Cliente', sobrenome: 'B' })
+      ],
+      dentistas: [], tipos_trabalho: [
+        { id: 't1', user_id: 'u1', nome: 'Coroa sobre dente', forma: 'elemento', valor_padrao: 30, ativo: true, deleted_at: null }
+      ],
+      precos_cliente: [], faixas_desconto: [],
+      pagamentos: [
+        { id: 'pg1', user_id: 'u1', cliente_id: 'c1', valor: 90, data: menos(10), forma: 'pix', deleted_at: null, pedidos: ['p101'] }
+      ],
+      pedidos: [
+        ped(101, 'c1', 90, 12, menos(10)),
+        ped(102, 'c2', 90, 40),
+        ped(103, 'c3', 45, 10),
+        ped(104, 'c4', 60, 20),
+        ped(105, 'c5', 30, 5),
+        ped(106, 'c6', 25, 3)
+      ],
+      arquivos: []
+    }
+  };
 }
 
 (async () => {
@@ -297,6 +340,188 @@ async function abre(p, rota, fix){
     }
     await cd.close();
   }
+
+  // ---------- E) Bia: busca por cliente sem IA, erros, timeout e render em #/devendo e #/financeiro ----------
+  const erros = [];
+  function vigia(p){
+    p.on('console', m => { if (m.type() === 'error') erros.push(m.text()); });
+    p.on('pageerror', e => erros.push(String(e && e.message || e)));
+  }
+  async function mockIa(p, modo){
+    await p.evaluate(m => {
+      sb.functions.invoke = function(n){
+        window.__CHAMADAS.push('fn:' + n);
+        if (m === 'erro') return Promise.resolve({ data: null, error: { message: 'x' } });
+        return Promise.resolve({ data: { resposta: 'Resposta de teste da IA.' }, error: null });
+      };
+    }, modo);
+  }
+  async function pergunta(p, texto){
+    const antes = await p.evaluate(() => ((ui.iaConv && ui.iaConv.fin) || []).length);
+    await p.evaluate(t => {
+      const i = document.querySelector('#ia-q'); i.value = t;
+      document.querySelector('#bia-fin form[data-form="iaPerg"]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    }, texto);
+    await p.waitForFunction(a => { const L = (ui.iaConv && ui.iaConv.fin) || []; return ui.iaEsperando == null && L.length > a; }, antes, { timeout: 6000 }).catch(() => {});
+    await p.waitForTimeout(150);
+  }
+  async function balao(p){
+    return p.evaluate(() => {
+      const z = [].slice.call(document.querySelectorAll('#zap-b .zb.ia-ag'));
+      const u = z[z.length - 1];
+      return {
+        txt: u ? (u.querySelector('p') ? u.querySelector('p').textContent : u.textContent) : '',
+        acoes: u ? [].slice.call(u.querySelectorAll('[data-a]')).map(b => b.dataset.a) : [],
+        erro: document.querySelectorAll('#zap-b .zb.ia-ag.ia-erro').length,
+        dig: document.querySelectorAll('.ia-dig').length,
+        hab: !document.querySelector('#ia-q').disabled,
+        fn: window.__CHAMADAS.filter(x => x === 'fn:agente').length
+      };
+    });
+  }
+
+  const ce = await b.newContext({ viewport: { width: 1366, height: 850 } });
+  const pe = await ce.newPage(); vigia(pe);
+  await abre(pe, '#/devendo', sementeBia());
+  await pe.waitForSelector('#bia-fin', { timeout: 8000 });
+  await pe.waitForFunction(() => { const e = document.getElementById('bia-fin-txt'); return e && e.textContent === e.getAttribute('data-tx'); }, null, { timeout: 10000 });
+  await mockIa(pe, 'ok');
+
+  await pergunta(pe, 'exemplo');
+  let r = await balao(pe);
+  checa('E1: "exemplo" responde sem IA (em dia + último pagamento R$ 90)',
+    /Exemplo Um está em dia ✅/.test(r.txt) && /Último pagamento:/.test(r.txt) && /R\$\s*90/.test(r.txt) && r.fn === 0);
+
+  await pergunta(pe, 'Exemplo Um');
+  r = await balao(pe);
+  checa('E2: nome completo responde sem IA', /Exemplo Um está em dia ✅/.test(r.txt) && /R\$\s*90/.test(r.txt) && r.fn === 0);
+
+  await pergunta(pe, 'MODELO');
+  r = await balao(pe);
+  checa('E3: "MODELO" maiúscula responde sem IA (R$ 90, 1 pedido, 40 dias)',
+    /Modelo Um está com R\$\s*90/.test(r.txt) && /1 pedido/.test(r.txt) && /há 40 dias/.test(r.txt) &&
+    (/Último pagamento/.test(r.txt) || /Nenhum pagamento/.test(r.txt)) && r.fn === 0);
+  checa('E3: balão tem os 3 botões (Cobrar / Extrato / Registrar pagamento)',
+    ['biaCobrar','extrato','biaPagar'].every(a => r.acoes.indexOf(a) >= 0));
+  await pe.evaluate(() => { const z = document.getElementById('zap-b'); if (z) z.scrollTop = z.scrollHeight; });
+  await pe.waitForTimeout(200);
+  await pe.screenshot({ path: path.join(__dirname, 'saida', 'bia-busca-cliente-pc.png'), fullPage: true });
+
+  await pergunta(pe, 'modelo um');
+  r = await balao(pe);
+  checa('E4: "modelo um" responde sem IA', /Modelo Um está com R\$\s*90/.test(r.txt) && /há 40 dias/.test(r.txt) && r.fn === 0);
+
+  await pergunta(pe, 'jose teste');
+  r = await balao(pe);
+  checa('E5: "jose teste" ignora acento e acha José (R$ 45)', /José Teste/.test(r.txt) && /R\$\s*45/.test(r.txt) && r.fn === 0);
+
+  await pergunta(pe, 'dr contato');
+  r = await balao(pe);
+  checa('E6: "dr contato" mostra o contato Dr. Contato (empresa Clínica A)', /Dr\. Contato/.test(r.txt) && /R\$\s*60/.test(r.txt) && r.fn === 0);
+
+  await pergunta(pe, 'cliente');
+  const several = await pe.evaluate(() => {
+    const z = [].slice.call(document.querySelectorAll('#zap-b .zb.ia-ag'));
+    const u = z[z.length - 1];
+    return { txt: u.querySelector('p').textContent, bts: [].slice.call(u.querySelectorAll('[data-a="biaEscolhe"]')).map(b => b.dataset.id) };
+  });
+  checa('E7: "cliente" lista 2 clientes com 2 botões de escolha',
+    /Achei 2 clientes com esse nome/.test(several.txt) && several.bts.length === 2 && several.bts.indexOf('c5') >= 0);
+  await pe.evaluate(() => document.querySelector('#zap-b [data-a="biaEscolhe"][data-id="c5"]').click());
+  await pe.waitForFunction(() => {
+    const z = document.querySelectorAll('#zap-b .zb.ia-ag');
+    const u = z[z.length - 1];
+    return u && /Cliente A/.test(u.textContent);
+  }, null, { timeout: 5000 }).catch(() => {});
+  r = await balao(pe);
+  checa('E7: clicar Cliente A responde R$ 30 sem IA', /Cliente A está com R\$\s*30/.test(r.txt) && r.fn === 0);
+
+  await pergunta(pe, 'fulano ninguem');
+  r = await balao(pe);
+  checa('E8: nome inexistente vai para a IA', /Resposta de teste da IA\./.test(r.txt) && r.fn === 1 && r.dig === 0);
+
+  await pergunta(pe, 'como melhorar minhas vendas?');
+  r = await balao(pe);
+  r = await balao(pe);
+  checa('E9: pergunta geral chama a IA', r.fn === 2 && /Resposta de teste da IA\./.test(r.txt) && r.dig === 0);
+
+  await mockIa(pe, 'erro');
+  await pergunta(pe, 'fulano de novo');
+  r = await balao(pe);
+  checa('E10: erro da IA mostra mensagem única + Tentar de novo',
+    r.txt === 'Não consegui pensar agora. Tente de novo ou use os botões abaixo.' &&
+    r.acoes.indexOf('iaRetry') >= 0 && r.dig === 0 && r.hab);
+  await mockIa(pe, 'ok');
+  await pe.evaluate(() => document.querySelector('#zap-b [data-a="iaRetry"]').click());
+  await pe.waitForFunction(() => {
+    const z = document.querySelectorAll('#zap-b .zb.ia-ag');
+    const u = z[z.length - 1];
+    return u && /Resposta de teste da IA/.test(u.textContent);
+  }, null, { timeout: 5000 }).catch(() => {});
+  await pe.waitForTimeout(200);
+  r = await balao(pe);
+  checa('E10: Tentar de novo responde sem duplicar o erro',
+    /Resposta de teste da IA\./.test(r.txt) && r.erro === 1);
+
+  await pergunta(pe, 'modelo');
+  await pe.waitForTimeout(800);
+  r = await balao(pe);
+  checa('E12a: #/devendo mostra resposta e não fica nos pontinhos', /Modelo Um está com R\$\s*90/.test(r.txt) && r.dig === 0);
+
+  await pe.evaluate(() => { location.hash = '#/financeiro'; });
+  await pe.waitForFunction(() => ui.tab === 'financeiro', null, { timeout: 8000 });
+  await pe.waitForSelector('#bia-fin', { timeout: 8000 });
+  await mockIa(pe, 'ok');
+  await pergunta(pe, 'modelo');
+  await pe.waitForTimeout(800);
+  r = await balao(pe);
+  checa('E12b: #/financeiro mostra resposta e não fica nos pontinhos', /Modelo Um está com R\$\s*90/.test(r.txt) && r.dig === 0);
+  await ce.close();
+
+  const cmob = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const pmob = await cmob.newPage(); vigia(pmob);
+  await abre(pmob, '#/devendo', sementeBia());
+  await pmob.waitForFunction(() => { const e = document.getElementById('bia-fin-txt'); return e && e.textContent === e.getAttribute('data-tx'); }, null, { timeout: 10000 });
+  await pergunta(pmob, 'MODELO');
+  await pmob.evaluate(() => { const z = document.getElementById('zap-b'); if (z) z.scrollTop = z.scrollHeight; });
+  await pmob.waitForTimeout(200);
+  await pmob.screenshot({ path: path.join(__dirname, 'saida', 'bia-busca-cliente-cel.png'), fullPage: true });
+  await cmob.close();
+
+  const ct = await b.newContext({ viewport: { width: 1366, height: 850 } });
+  const pt = await ct.newPage(); vigia(pt);
+  await abre(pt, '#/devendo', sementeBia());
+  await pt.waitForFunction(() => { const e = document.getElementById('bia-fin-txt'); return e && e.textContent === e.getAttribute('data-tx'); }, null, { timeout: 10000 });
+  await pt.evaluate(() => {
+    sb.functions.invoke = function(n){
+      window.__CHAMADAS.push('fn:' + n);
+      return new Promise(res => { window.__PEND = res; });
+    };
+  });
+  await pt.clock.install();
+  await pergunta(pt, 'fulano ninguem');
+  await pt.waitForFunction(() => document.querySelectorAll('.ia-dig').length === 1, null, { timeout: 5000 }).catch(() => {});
+  const digAntes = await pt.evaluate(() => document.querySelectorAll('.ia-dig').length);
+  checa('E11: antes do timeout os três pontinhos aparecem', digAntes === 1);
+  await pt.clock.runFor(21000);
+  await pt.waitForTimeout(300);
+  r = await balao(pt);
+  checa('E11: após 20s aparece mensagem de erro e somem os pontinhos',
+    r.txt === 'Não consegui pensar agora. Tente de novo ou use os botões abaixo.' && r.dig === 0);
+  await pt.evaluate(() => window.__PEND({ data: { resposta: 'Resposta atrasada da IA.' }, error: null }));
+  await pt.waitForTimeout(400);
+  const atrasada = await pt.evaluate(() => ({
+    conv: (ui.iaConv && ui.iaConv.fin || []).filter(m => m.r === 'a').map(m => m.t),
+    txts: [].slice.call(document.querySelectorAll('#zap-b .zb.ia-ag p')).map(x => x.textContent)
+  }));
+  checa('E11: resposta atrasada não duplica balão (só a mensagem de erro na conversa)',
+    atrasada.conv.length === 1 && atrasada.conv[0] === 'Não consegui pensar agora. Tente de novo ou use os botões abaixo.' &&
+    atrasada.txts.indexOf('Resposta atrasada da IA.') < 0);
+  await ct.close();
+
+  const reais = erros.filter(t => !/Failed to load resource|net::ERR_FAILED/.test(t));
+  if (reais.length) console.log('console errors: ' + reais.join(' | '));
+  checa('E13: sem erro no console', reais.length === 0);
 
   await b.close();
   srv.close();
