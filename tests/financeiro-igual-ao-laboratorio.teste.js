@@ -6,7 +6,7 @@ const arq=process.argv[2]||'/tmp/claude-0/t/f2/fin.json';const D=JSON.parse(fs.r
 const h=fs.readFileSync(path.join(__dirname,'../odonto/app/index.html'),'utf8');
 const linha=ini=>{const i=h.indexOf(ini);if(i<0)throw new Error('não achei: '+ini);return h.slice(i,h.indexOf('\n',i));};
 // as funções de verdade da tela do laboratório
-const src=['function finCliK(','function finPags(','function finPago(','function finAnt(','function finRest(','function finPagoTela(','function finFaltaTela(','function finSt(','finRest=function(','function finCredAtivo('].map(linha).join('\n');
+const src=['function finCliK(','function finPags(','function finPago(','function finDesc(','function finDevido(','function finAnt(','function finRest(','function finPagoTela(','function finFaltaTela(','function finSt(','finRest=function(','function finCredAtivo('].map(linha).join('\n');
 const FIN={M:D.M||[],P:D.P||[]};
 const f=new Function('FIN',src+';return {finPago,finRest,finPagoTela,finFaltaTela,finSt,finCredAtivo};')(FIN);
 let n=0,dif=[];const perto=(a,b)=>Math.abs((+a)-(+b))<0.006;
