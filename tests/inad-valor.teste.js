@@ -82,6 +82,7 @@ const linhas = p => p.evaluate(() => {
       disabled: cb.disabled,
       pill: pill ? pill.textContent.trim() : '',
       pillOk: pill ? pill.classList.contains('ok') : false,
+      rec: !!row.querySelector('[data-act="inadRecAbre"], [data-act="inadRecupera"]'),
       text: (row.innerText || '').replace(/\s+/g, ' ').trim()
     };
   });
@@ -160,6 +161,7 @@ const pagaMes = async (p, mesId, valor) => {
     const L2 = await linhas(p1);
     const rA2 = acha(L2, 'Cliente A');
     ok(!!rA2 && rA2.pill === 'Paga' && rA2.pillOk && rA2.disabled, 'quitar: vira Paga (verde) e checkbox disabled [' + (rA2 ? rA2.text : 'sem linha') + ']');
+    ok(!!rA2 && !rA2.rec && rA2.text.indexOf('Cliente me pagou') < 0, 'quitar: dívida Paga não mostra Cliente me pagou [' + (rA2 ? rA2.text : 'sem linha') + ']');
     const totDepois = await p1.evaluate(() => { S.tab.prot = 'inove'; INO.sub = 'inad'; INO.hist = null; render(); var k = [].slice.call(document.querySelectorAll('.ino-kpi')).filter(function (x) { return /Total em dívida/i.test(x.innerText); })[0]; return k ? k.querySelector('b').textContent.trim() : null; });
     ok(/550,00/.test(totDepois || ''), 'quitar: sai do total em dívida (R$ 550,00) (' + totDepois + ')');
     const banco1 = await p1.evaluate(() => ({ temD1: __BANCO.odo_fin_inad_dividas.some(x => x.id === 'd1'), del: __GRAVOU.filter(x => x.t === 'odo_fin_inad_dividas' && x.op === 'delete').length }));
@@ -210,6 +212,34 @@ const pagaMes = async (p, mesId, valor) => {
     });
     ok(antesFin.fin && antesFin.ino, 'antes do financeiro carregar: Financeiro e Inove mostram Carregando');
     await p1.evaluate(() => { FIN.carregado = true; });
+
+    /* 9) dívida em acordo mostra Cliente me pagou; recuperação vira recuperada e cria parcela 40% */
+    await vaiFinInad(p1);
+    await esperaInad(p1);
+    await p1.waitForTimeout(300);
+    const L5 = await linhas(p1);
+    const rB5 = acha(L5, 'Cliente B');
+    ok(!!rB5 && rB5.pill === 'Em acordo' && rB5.rec && rB5.text.indexOf('Cliente me pagou') >= 0, 'acordo: dívida em acordo mostra o botão Cliente me pagou [' + (rB5 ? rB5.text : 'sem linha') + ']');
+    await p1.evaluate(() => {
+      window.confirm = function () { return true; };
+      var b = document.querySelector('[data-act="inadRecAbre"][data-v="d2"]');
+      if (b) b.click();
+    });
+    await p1.waitForSelector('#inad-rec-val', { timeout: 5000 });
+    await p1.evaluate(() => {
+      document.getElementById('inad-rec-val').value = '200';
+      var b = document.querySelector('[data-act="inadRecupera"][data-v="d2"]');
+      if (b) b.click();
+    });
+    await p1.waitForFunction(() => { var d = INAD.D.filter(x => x.id === 'd2')[0]; return d && d.status === 'recuperada'; }, null, { timeout: 8000 });
+    await p1.waitForTimeout(300);
+    const recD2 = await p1.evaluate(() => {
+      var d = __BANCO.odo_fin_inad_dividas.filter(x => x.id === 'd2')[0];
+      var par = __BANCO.odo_fin_inad_parcelas.filter(x => x.tipo === 'recuperacao' && x.divida_id === 'd2')[0] || null;
+      return { status: d ? d.status : null, recVal: d ? +d.recuperado_valor : null, parVal: par ? +par.valor : null };
+    });
+    ok(recD2.status === 'recuperada' && recD2.recVal === 200, 'recuperação: dívida em acordo vira recuperada com valor pago 200');
+    ok(recD2.parVal === 80, 'recuperação: cria parcela de recuperação com 40% do valor pago (R$ 80,00)');
   } catch (e) { R.push('FALHOU master: ' + e.message); falhas++; }
   await c1.close();
 
@@ -236,6 +266,16 @@ const pagaMes = async (p, mesId, valor) => {
     ok(!r2.abas.some(v => v === 'inad') && !r2.inadFin && !r2.temInadimplencia, 'comum: Financeiro não mostra aba/conteúdo Inadimplência');
     ok(!r2.tabInove, 'comum: não tem aba Inove');
     ok(!r2.subIno && !r2.temInadimplentes, 'comum: Inove > Inadimplentes não aparece');
+    const comumRec = await p2.evaluate(() => {
+      S.tab.prot = 'financeiro'; FIN.aba = 'inad'; FIN.ed = null; render();
+      var a = document.querySelectorAll('[data-act="inadRecAbre"],[data-act="inadRecupera"],[data-act="inadMover"]').length;
+      var txt = document.body.innerText;
+      S.tab.prot = 'inove'; INO.sub = 'inad'; INO.hist = null; render();
+      var b = document.querySelectorAll('[data-act="inadRecAbre"],[data-act="inadRecupera"],[data-act="inadMover"]').length;
+      txt += document.body.innerText;
+      return { a: a, b: b, txt: txt };
+    });
+    ok(comumRec.a === 0 && comumRec.b === 0 && !/Cliente me pagou|Inadimplência|Inadimplentes/.test(comumRec.txt), 'comum: não vê botões nem Cliente me pagou da inadimplência');
   } catch (e) { R.push('FALHOU comum: ' + e.message); falhas++; }
   await c2.close();
 
