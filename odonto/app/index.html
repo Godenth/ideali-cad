@@ -5106,7 +5106,7 @@ function negVagaAdd(o){var v={id:'nv_'+Date.now(),cargo:o.cargo,area:o.area,det:
 function negAreas(N){return N.tipo==='escola'?['Estágio','Corporativo']:['Dentista','Protético','ASB / TSB','Corporativo','Indústria e comércio','Estágio'];}
 function negArea0(N){return {clinica:'Dentista',lab:'Protético',centro:'Protético',dental:'Indústria e comércio',escola:'Estágio'}[N.tipo]||'Protético';}
 function negVagaForm(N){var areas=negAreas(N),ar0=negArea0(N);
-  return '<section class="card"><h2>Publicar vaga</h2><div class="neg-form"><label><span>Cargo</span><input id="nv-cargo" maxlength="60" placeholder="Ex.: '+({clinica:'ASB para cirurgia',lab:'Ceramista',centro:'Cadista Exocad',dental:'Vendedor externo',escola:'Estágio na secretaria'}[N.tipo]||'Cargo')+'"></label>'+
+  return '<section class="card"><h2>Publicar vaga</h2><div class="neg-form"><label><span>Cargo</span><input id="nv-cargo" list="nv-cgs" maxlength="60" placeholder="Ex.: '+({clinica:'ASB para cirurgia',lab:'Ceramista',centro:'Cadista Exocad',dental:'Vendedor externo',escola:'Estágio na secretaria'}[N.tipo]||'Cargo')+'"><datalist id="nv-cgs">'+vagaOpc(ar0)+'</datalist></label>'+
       '<label><span>Área</span><select id="nv-area">'+areas.map(function(a){return '<option'+(a===ar0?' selected':'')+'>'+a+'</option>';}).join('')+'</select></label>'+
       '<label><span>Contrato</span><select id="nv-ct">'+['CLT','PJ','Freela','Estágio','Temporário'].map(function(x){return '<option>'+x+'</option>';}).join('')+'</select></label>'+
       '<label><span>Horário e detalhes</span><input id="nv-det" maxlength="60" placeholder="Ex.: seg a sex · manhã"></label></div>'+
@@ -9762,8 +9762,11 @@ var LOCK_AB='<svg class="lk-ic" viewBox="0 0 24 24" aria-hidden="true" fill="non
 function rsLocks(h){return h.replace(/>([^<]*(?:🔒|🔐|🔓)[^<]*)</g,function(m,t){return '>'+t.replace(/🔒|🔐/g,LOCK_IC).replace(/🔓/g,LOCK_AB)+'<';});}
 var _rRedeLK=rRede;rRede=function(){return rsLocks(_rRedeLK.apply(this,arguments));};
 /* ===== Rede · Publicar vaga: página especial (abre por Minha empresa > Vagas > + Publicar vaga) ===== */
-var VN_SUG={'Dentista':['Clínico geral','Implantodontista','Ortodontista','Endodontista'],'Protético':['Ceramista','Cadista Exocad','Técnico em prótese','Acabamento'],'ASB / TSB':['ASB para cirurgia','TSB','Auxiliar de consultório'],'Corporativo':['Recepcionista','Gerente','Financeiro','CRC'],'Indústria e comércio':['Vendedor externo','Consultor técnico','Estoquista'],'Estágio':['Estágio em prótese','Estágio em clínica','Estágio na secretaria']};
+/* cargos da vaga = os MESMOS do cadastro do perfil (CARGOS_PROF). Não criar outra lista aqui: a vaga e o perfil precisam ter o mesmo nome de cargo. */
+function vagaCargos(area){return (CARGOS_PROF[area==='Estágio'?'Estudante':area]||[]).filter(function(x){return !/^Dono de /.test(x);});}
 var VN_CT=['CLT','PJ','Freela','Estágio','Temporário'];
+function vagaOpc(a){return vagaCargos(a).map(function(x){return '<option value="'+esc(x)+'">';}).join('');}
+document.addEventListener('change',function(ev){if(ev.target.id!=='nv-area')return;var d=$('nv-cgs');if(d)d.innerHTML=vagaOpc(ev.target.value);});
 function vnPode(){return !!(S.neg&&!MEM.dono&&!ESP.dono);}
 function vnZera(){S.vn={cargo:'',area:S.neg?negArea0(S.neg):'Protético',ct:'CLT',det:'',ok:null,anim:true};}
 function vnFalta(){var V=S.vn;return V.cargo.trim().length<3;}
@@ -9780,7 +9783,7 @@ function rVagaNova(){if(!vnPode())return '<div class="vn"><section class="vn-ok"
   return '<div class="vn'+an+'"><header class="vn-topo">'+vnFundo()+'<button class="vn-volta" data-act="vagaVolta">← Voltar</button><h1>Quem você está procurando?</h1><p>Monte a vaga e veja o cartão ficar pronto na hora.</p></header>'+
     '<div class="vn-g"><form class="vn-f" id="vn-f" novalidate>'+
       '<fieldset style="--i:0"><legend>Área</legend><div class="vn-chs">'+vnChips(negAreas(S.neg),V.area,'area')+'</div></fieldset>'+
-      '<fieldset style="--i:1"><legend><label for="vn-cargo">Cargo</label></legend><input id="vn-cargo" maxlength="60" autocomplete="off" placeholder="Digite ou escolha abaixo" value="'+esc(V.cargo)+'" aria-describedby="vn-erro"><p class="vn-erro" id="vn-erro" aria-live="polite"></p><div class="vn-chs mini" id="vn-sug">'+vnChips(VN_SUG[V.area]||[],V.cargo,'cargo')+'</div></fieldset>'+
+      '<fieldset style="--i:1"><legend><label for="vn-cargo">Cargo</label></legend><input id="vn-cargo" maxlength="60" autocomplete="off" placeholder="Escolha abaixo ou escreva outro" value="'+esc(V.cargo)+'" aria-describedby="vn-erro"><p class="vn-erro" id="vn-erro" aria-live="polite"></p><div class="vn-chs mini" id="vn-sug">'+vnChips(vagaCargos(V.area),V.cargo,'cargo')+'</div></fieldset>'+
       '<fieldset style="--i:2"><legend>Contrato</legend><div class="vn-chs">'+vnChips(VN_CT,V.ct,'ct')+'</div></fieldset>'+
       '<fieldset style="--i:3"><legend><label for="vn-det">Horário e detalhes</label></legend><input id="vn-det" maxlength="60" autocomplete="off" placeholder="Ex.: seg a sex, manhã" value="'+esc(V.det)+'"></fieldset>'+
       '<button type="submit" class="vn-pub" style="--i:4">Publicar vaga</button></form>'+
@@ -9794,8 +9797,8 @@ Object.assign(ACT,{
   vagaVer:function(){ACT.redeVer('rneg');if(EPF.ver){EPF.ver.t='vagas';epvPinta();}},
   vagaOutra:function(){vnZera();render();window.scrollTo(0,0);},
   vagaVolta:function(){redeAnim(false,function(){S.vn=null;S.redeOn=false;S.cfgOn=true;S.cfgAba='empresa';S.cfeT='vagas';render();window.scrollTo(0,0);});}});
-document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-vn]');if(!b||!S.vn)return;ev.preventDefault();var k=b.getAttribute('data-vn'),v=b.getAttribute('data-v');S.vn[k]=v;vnMarca(k,v);
-  if(k==='area'){var g=$('vn-sug');if(g)g.innerHTML=vnChips(VN_SUG[v]||[],S.vn.cargo,'cargo');}
+document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-vn]');if(!b||!S.vn)return;ev.preventDefault();var k=b.getAttribute('data-vn'),v=b.getAttribute('data-v'),antes=S.vn.area;S.vn[k]=v;vnMarca(k,v);
+  if(k==='area'){if(vagaCargos(antes).indexOf(S.vn.cargo)>=0&&vagaCargos(v).indexOf(S.vn.cargo)<0){S.vn.cargo='';var ci=$('vn-cargo');if(ci)ci.value='';}var g=$('vn-sug');if(g)g.innerHTML=vnChips(vagaCargos(v),S.vn.cargo,'cargo');}
   if(k==='cargo'){var c=$('vn-cargo');if(c)c.value=v;var e=$('vn-erro');if(e)e.textContent='';}vnPrev();});
 document.addEventListener('input',function(ev){var t=ev.target;if(!S.vn||(t.id!=='vn-cargo'&&t.id!=='vn-det'))return;if(t.id==='vn-cargo'){S.vn.cargo=t.value;vnMarca('cargo',t.value);if(!vnFalta())$('vn-erro').textContent='';}else S.vn.det=t.value;var el=$('vn-prev');if(el)el.innerHTML=vnCartao(S.vn);});
 document.addEventListener('submit',function(ev){if(ev.target.id!=='vn-f')return;ev.preventDefault();if(!vnPode()||!S.vn||S.vn.ok)return;var V=S.vn,c=$('vn-cargo');

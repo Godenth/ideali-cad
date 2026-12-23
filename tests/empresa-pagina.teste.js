@@ -129,8 +129,13 @@ async function abre(page,w,h){
   await page.screenshot({path:path.join(saida,'vaga-nova-pc.png')});
   await page.click('.vn-pub');ok(/Digite o cargo/.test(await page.$eval('#vn-erro',x=>x.innerText))&&!(await page.$('.vn-ok')),'sem cargo: avisa e não publica');
   await page.click('[data-vn="area"][data-v="Corporativo"]');
-  ok(/Recepcionista/.test(await page.$eval('#vn-sug',x=>x.innerText)),'sugestões de cargo acompanham a área');
-  await page.click('[data-vn="cargo"][data-v="Gerente"]');ok((await page.$eval('#vn-cargo',x=>x.value))==='Gerente','sugestão preenche o cargo');
+  for(const [ar,pr] of [['Dentista','Dentista'],['Protético','Protético'],['ASB / TSB','ASB / TSB'],['Indústria e comércio','Indústria e comércio'],['Estágio','Estudante'],['Corporativo','Corporativo']]){
+    await page.click('[data-vn="area"][data-v="'+ar+'"]');
+    const [vg,pf]=await page.evaluate(pr=>[[].map.call(document.querySelectorAll('#vn-sug [data-vn]'),b=>b.getAttribute('data-v')),cargosDe({prof:pr}).filter(x=>!/^Dono de |^Não estou/.test(x))],pr);
+    ok(vg.length>0&&JSON.stringify(vg)===JSON.stringify(pf),ar+': mesmos cargos do cadastro do perfil ('+vg.length+')');}
+  await page.click('[data-vn="cargo"][data-v="Gerente de clínica"]');ok((await page.$eval('#vn-cargo',x=>x.value))==='Gerente de clínica','sugestão preenche o cargo');
+  await page.click('[data-vn="area"][data-v="Dentista"]');ok((await page.$eval('#vn-cargo',x=>x.value))===''&&(await page.evaluate(()=>S.vn.cargo))==='','trocar de área limpa o cargo que não é dela');
+  await page.click('[data-vn="area"][data-v="Corporativo"]');
   await page.fill('#vn-cargo','Cadista <b>');await page.click('[data-vn="ct"][data-v="PJ"]');await page.fill('#vn-det','seg a sex');
   ok(/Cadista <b>[\s\S]*Corporativo[\s\S]*PJ[\s\S]*seg a sex/.test(await page.$eval('#vn-prev',x=>x.innerText)),'cartão acompanha o que a pessoa escolhe, sem aceitar HTML');
   await page.evaluate(()=>render());ok((await page.$eval('#vn-det',x=>x.value+(document.activeElement===x)))==='seg a sextrue','redesenho no meio não perde o texto nem o cursor');
