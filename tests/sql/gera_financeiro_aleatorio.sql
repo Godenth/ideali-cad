@@ -1,5 +1,7 @@
 -- Gera meses e pagamentos aleatórios e devolve: as linhas cruas + o resumo calculado pelo banco.
 -- Usado por tests/financeiro-igual-ao-laboratorio.teste.js para provar que o banco calcula igual à tela do laboratório.
+-- Uso (a partir da raiz do repositório, com a DATABASE_URL do projeto):
+--   psql "$DATABASE_URL" -f tests/sql/gera_financeiro_aleatorio.sql   (grava tests/saida/fin.json e faz rollback)
 \set QUIET on
 \pset format unaligned
 \pset tuples_only on
@@ -21,7 +23,7 @@ insert into public.odo_fin_pagamentos (user_id, mes_id, valor, data, anulado_em)
          make_date(m.ano, m.mes, 1) + (random() * 50)::int, case when random() < 0.08 then now() end
     from public.odo_fin_meses m, generate_series(1, 3) n
    where random() < 0.45 and m.valor_mes >= 0;
-\o /tmp/claude-0/t/f2/fin.json
+\o tests/saida/fin.json
 select jsonb_build_object(
   'M', (select jsonb_agg(to_jsonb(m)) from public.odo_fin_meses m),
   'P', (select jsonb_agg(to_jsonb(p)) from public.odo_fin_pagamentos p),

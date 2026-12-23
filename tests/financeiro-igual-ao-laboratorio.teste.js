@@ -1,8 +1,10 @@
 // Prova que o banco (odo_fin_mes_resumo, 075) calcula a situação do mês IGUAL à tela Financeiro do laboratório.
-// 1) psql -f tests/sql/gera_financeiro_aleatorio.sql   (gera /tmp/.../fin.json com dados aleatórios + resposta do banco)
+// 1) psql "$DATABASE_URL" -f tests/sql/gera_financeiro_aleatorio.sql   (grava tests/saida/fin.json com dados aleatórios + resposta do banco e faz rollback)
 // 2) node tests/financeiro-igual-ao-laboratorio.teste.js [caminho do fin.json]
 const fs=require('fs'),path=require('path');
-const arq=process.argv[2]||'/tmp/claude-0/t/f2/fin.json';const D=JSON.parse(fs.readFileSync(arq,'utf8'));
+const arq=process.argv[2]||path.join(__dirname,'saida','fin.json');let D;
+try{D=JSON.parse(fs.readFileSync(arq,'utf8'));}
+catch(e){console.error('Sem tests/saida/fin.json. Rode primeiro (a partir da raiz do repo):\n  psql "$DATABASE_URL" -f tests/sql/gera_financeiro_aleatorio.sql\n');process.exit(2);}
 const h=fs.readFileSync(path.join(__dirname,'../odonto/app/index.html'),'utf8');
 const linha=ini=>{const i=h.indexOf(ini);if(i<0)throw new Error('não achei: '+ini);return h.slice(i,h.indexOf('\n',i));};
 // as funções de verdade da tela do laboratório
