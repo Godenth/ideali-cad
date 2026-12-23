@@ -188,7 +188,7 @@ function patchAuth(){
       await pg.waitForTimeout(800);
       const navega = await pg.evaluate(() => ({
         folha: document.getElementById('app').textContent.indexOf('Falta só o seu WhatsApp') >= 0,
-        inicio: document.getElementById('app').textContent.indexOf('Resumo de') >= 0,
+        inicio: ui.tab === 'dashboard' && !ui.sheet,
         nome: S.perfil.nome
       }));
       marca('2-navega-normal', !navega.folha && navega.inicio, 'folha=' + navega.folha + ' inicio=' + navega.inicio + ' nome="' + navega.nome + '"');
