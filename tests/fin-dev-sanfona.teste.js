@@ -30,7 +30,7 @@ const db = () => {
   const p202 = rowPedido({ id: 'pd202', numero: 202, cliente_id: 'c1', paciente: 'Bruno Costa', elementos: [12], tipo_trabalho_id: 't1', valor: 120, status: 'finalizado', recebido_em: menos(6), enviado_em: menos(3), urgente: false, itens: [{ d: 12, t: 't1' }] });
   const p204 = rowPedido({ id: 'pd204', numero: 204, cliente_id: 'c1', paciente: 'Diego Souza', elementos: [14], tipo_trabalho_id: 't1', valor: 80, status: 'finalizado', recebido_em: menos(8), enviado_em: menos(4), urgente: false, itens: [{ d: 14, t: 't1' }] });
   const p203 = rowPedido({ id: 'pd203', numero: 203, cliente_id: 'c1', paciente: 'Elza Reis', elementos: [15], tipo_trabalho_id: 't1', valor: 200, status: 'finalizado', recebido_em: menos(12), enviado_em: menos(10), pago_em: menos(5), pagamento_id: 'g1', urgente: false, itens: [{ d: 15, t: 't1' }] });
-  const p206 = rowPedido({ id: 'pd206', numero: 206, cliente_id: 'c2', paciente: 'Fabio Marton', elementos: [36], tipo_trabalho_id: 't1', valor: 90, status: 'finalizado', recebido_em: menos(7), enviado_em: menos(5), urgente: false, itens: [{ d: 36, t: 't1' }] });
+  const p206 = rowPedido({ id: 'pd206', numero: 206, cliente_id: 'c2', paciente: 'Paciente Exemplo 55', elementos: [36], tipo_trabalho_id: 't1', valor: 90, status: 'finalizado', recebido_em: menos(7), enviado_em: menos(5), urgente: false, itens: [{ d: 36, t: 't1' }] });
   return {
     perfis: [{ user_id: 'u1', nome: 'Teste', telefone: '11999990000', preferencias: { equipe: 'ok', boas: 'ok', onb: 'ok' } }],
     assinaturas: [{ user_id: 'u1', plano: 'basico', status: 'teste' }],

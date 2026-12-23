@@ -9,7 +9,7 @@ const saida=process.env.COB_SAIDA||path.join(__dirname,'saida');
 if(!fs.existsSync(saida))fs.mkdirSync(saida,{recursive:true});
 let falhas=0;const R=[];const errs=[];
 const ok=(c,t)=>{R.push((c?'ok   ':'FALHOU ')+t);if(!c)falhas++;};
-const FRASE_PAULO='Consta também em aberto R$ 3.100,00 referente a outubro/2026. Caso já tenha efetuado esse pagamento, por favor nos envie o comprovante para darmos baixa. Obrigado!';
+const FRASE_EXEMPLO='Consta também em aberto R$ 3.100,00 referente a outubro/2026. Caso já tenha efetuado esse pagamento, por favor nos envie o comprovante para darmos baixa. Obrigado!';
 
 function injeta(o){
   window.SB=(function(){
@@ -73,9 +73,9 @@ async function foto(page,nome){
   const page=await ctx.newPage();
   page.on('pageerror',e=>errs.push(e.message));
 
-  // Paulo Pagano: outubro/2026 em aberto R$ 3.100,00; novembro parcial.
+  // Dr. Exemplo: outubro/2026 em aberto R$ 3.100,00; novembro parcial.
   await abre(page,{
-    cli:[{id:'cP',nome:'Paulo Pagano',reg:20,whatsapp:'11987654321',ativo:true}],
+    cli:[{id:'cP',nome:'Dr. Exemplo',reg:20,whatsapp:'11999990000',ativo:true}],
     meses:[
       {id:'mO',cliente_id:'cP',ano:2026,mes:10,valor_mes:3100,valor_componente:0},
       {id:'mN',cliente_id:'cP',ano:2026,mes:11,valor_mes:2000,valor_componente:0}
@@ -88,9 +88,9 @@ async function foto(page,nome){
   for(const tipo of ['m1','m2','bia']){
     const t=await texto(page,tipo);textos[tipo]=t||'';
     ok(!!t,'mensagem '+nomes[tipo]+' abre a prévia');
-    ok((t||'').indexOf(FRASE_PAULO)>=0,'['+nomes[tipo]+'] tem a frase com R$ 3.100,00 referente a outubro/2026');
-    ok((t||'').trim().slice(-FRASE_PAULO.length)===FRASE_PAULO,'['+nomes[tipo]+'] frase é o último parágrafo');
-    await foto(page,'cob-paulo-'+tipo+'.png');
+    ok((t||'').indexOf(FRASE_EXEMPLO)>=0,'['+nomes[tipo]+'] tem a frase com R$ 3.100,00 referente a outubro/2026');
+    ok((t||'').trim().slice(-FRASE_EXEMPLO.length)===FRASE_EXEMPLO,'['+nomes[tipo]+'] frase é o último parágrafo');
+    await foto(page,'cob-cliente-'+tipo+'.png');
   }
 
   // WhatsApp: volta para m1, captura o link gerado e confere o texto codificado (sem �).

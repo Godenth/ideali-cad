@@ -1,13 +1,13 @@
 const {chromium,devices}=require('playwright');const fs=require('fs');
 fs.mkdirSync('tests/saida',{recursive:true});
 const URL='http://localhost:8765/odonto/app/';
-const K={U:'01a6822f-cc19-4bfd-b004-f89dad43c9e8',me:'nascimentogilmara15@gmail.com',cli:'d0e04e35-4aab-4618-babc-b5504f4d28d0',lab:'0e669d45-90e2-4397-9c1e-95433ae3b5aa'};
+const K={U:'10000000-0000-0000-0000-000000000004',me:'auxiliar@exemplo.com',cli:'30000000-0000-0000-0000-00000000000c',lab:'20000000-0000-0000-0000-000000000001'};
 function montarMock(k){var U=k.U,ME=k.me,CLI=k.cli,LAB=k.lab,ISO=new Date().toISOString();
- var vinc={id:'vinc-aceito',status:'pendente',papel:'dono',cliente_id:CLI,lab_id:LAB,lab:'Ideali Lab',lab_nome:'Ideali Lab',empresa:'Oral 360 Copa',email_convite:ME,criado_em:ISO};
- var peds=[],PAC=['Maria Souza','João Pires','Ana Lima','Carlos Prado'],TR=['Coroa zircônia','Protocolo zircônia','Coroa E-max','Faceta'],ET=['Desenho CAD','Em produção','Pronto','Entregue'];
+ var vinc={id:'vinc-aceito',status:'pendente',papel:'dono',cliente_id:CLI,lab_id:LAB,lab:'Ideali Lab',lab_nome:'Ideali Lab',empresa:'Clínica Exemplo C',email_convite:ME,criado_em:ISO};
+ var peds=[],PAC=['Paciente Exemplo 52','João Pires','Ana Lima','Carlos Prado'],TR=['Coroa zircônia','Protocolo zircônia','Coroa E-max','Faceta'],ET=['Desenho CAD','Em produção','Pronto','Entregue'];
  for(var i=0;i<79;i++){peds.push({id:'ped'+i,lab_id:LAB,lab_nome:'Ideali Lab',numero:i+1,paciente:PAC[i%4],trabalho:TR[i%4],material:i%2?'Zircônia':'E-max',dentes:[16],cor:'A2',urgente:i%17===0,etapa:ET[i%4],falta_info:null,parado:false,aberto:false,prazo_min:3,prazo_max:6,faixa:null,criado_em:new Date(Date.now()-(79-i)*864e5).toISOString(),entregue_em:null,finalizado_em:null,atualizado_em:ISO,valor:350,qtd:1,status:'aceito',enviado_inove:false});}
  peds[78]._uni=true;peds[78].prazo_min='';peds[78].prazo_max='invalid';peds[78].faixa=[3,6];
- var tabelas={odo_perfis:[{user_id:U,nome:'Mara .',prof:'Corporativo',cargo:'Auxiliar administrativo',whats:'11999990000',cidade:'',uf:'',ok:true,criado_em:ISO}],perfis:[{user_id:U,nome:'Mara .',telefone:'11999990000'}]};
+ var tabelas={odo_perfis:[{user_id:U,nome:'Auxiliar Exemplo',prof:'Corporativo',cargo:'Auxiliar administrativo',whats:'11999990000',cidade:'',uf:'',ok:true,criado_em:ISO}],perfis:[{user_id:U,nome:'Auxiliar Exemplo',telefone:'11999990000'}]};
  window.__rpcChamadas=[];
  function Q(t){this.t=t;this.f=[];this.op=null;this._um=false;}
  ['select','eq','in','order','limit','range','neq','gte','lte','is','or','match','contains','not','ilike','filter'].forEach(function(m){Q.prototype[m]=function(){if(m==='select'&&!this.op)this.op='select';return this;};});
@@ -61,11 +61,11 @@ function montarMock(k){var U=k.U,ME=k.me,CLI=k.cli,LAB=k.lab,ISO=new Date().toIS
   const CEL=Object.assign({},devices['Pixel 7'],{viewport:{width:390,height:844}});
   async function entrar(p,nm){
    await p.goto(URL);await p.waitForTimeout(1000);
-   await p.waitForFunction("window.RL&&RL.user&&RL.perfil&&RL.perfil.prof==='Corporativo'&&RL.perfil.cargo==='Auxiliar administrativo'&&RL.user.email==='nascimentogilmara15@gmail.com'&&window.ATRIB_M&&ATRIB_M.convites.length===1&&ATRIB_M.convites[0].status==='pendente'&&document.getElementById('atribui-minhas')",null,{timeout:12000}).catch(function(){falha(nm+': convite pendente da Oral 360 Copa não apareceu no banner');});
+   await p.waitForFunction("window.RL&&RL.user&&RL.perfil&&RL.perfil.prof==='Corporativo'&&RL.perfil.cargo==='Auxiliar administrativo'&&RL.user.email==='auxiliar@exemplo.com'&&window.ATRIB_M&&ATRIB_M.convites.length===1&&ATRIB_M.convites[0].status==='pendente'&&document.getElementById('atribui-minhas')",null,{timeout:12000}).catch(function(){falha(nm+': convite pendente da Clínica Exemplo C não apareceu no banner');});
    var pre=await p.evaluate(()=>({role:S.role,btn:!!document.querySelector('#atribui-minhas [data-act=atribuiMResponde][data-ok="1"]'),btxt:(document.getElementById('atribui-minhas')||{}).textContent||'',nRes:window.__rpcChamadas.filter(function(x){return x.nome==='odo_atribui_responde';}).length}));
    if(pre.role!=='corp')falha(nm+': antes do aceite o painel deveria ser o corporativo (veio '+pre.role+')');
    if(!pre.btn)falha(nm+': botão Aceitar não apareceu no banner');
-   if(pre.btxt.indexOf('Oral 360 Copa')<0||pre.btxt.indexOf('Dono')<0)falha(nm+': banner sem a empresa/papel certos: "'+pre.btxt+'"');
+   if(pre.btxt.indexOf('Clínica Exemplo C')<0||pre.btxt.indexOf('Dono')<0)falha(nm+': banner sem a empresa/papel certos: "'+pre.btxt+'"');
    if(pre.nRes)falha(nm+': odo_atribui_responde chamado antes do clique no Aceitar');
    await p.click('#atribui-minhas [data-act=atribuiMResponde][data-ok="1"]');
    await p.waitForFunction("window.S&&S.role==='dent'&&window.ATRIB_M&&ATRIB_M.convites[0].status==='aceito'&&window.PDG&&PDG.L.length===79",null,{timeout:12000}).catch(function(){falha(nm+': o aceite não levou ao painel da clínica com os 79 pedidos');});
@@ -78,20 +78,20 @@ function montarMock(k){var U=k.U,ME=k.me,CLI=k.cli,LAB=k.lab,ISO=new Date().toIS
    if(st.role!=='dent')falha(nm+': S.role="'+st.role+'" (esperado dent)');
    if(st.prof!=='Corporativo')falha(nm+': RL.perfil.prof="'+st.prof+'" (esperado Corporativo)');
    if(st.cargo!=='Auxiliar administrativo')falha(nm+': RL.perfil.cargo="'+st.cargo+'" (esperado Auxiliar administrativo)');
-   if(st.emp!=='Oral 360 Copa')falha(nm+': atribuiAtiva().empresa="'+st.emp+'" (esperado Oral 360 Copa)');
+   if(st.emp!=='Clínica Exemplo C')falha(nm+': atribuiAtiva().empresa="'+st.emp+'" (esperado Clínica Exemplo C)');
    if(st.nPed!==79)falha(nm+': PDG.L.length='+st.nPed+' (esperado 79)');
-   if(comHero&&st.hero.indexOf('Oral 360 Copa · Responsável · Dono')<0)falha(nm+': hero sem "Oral 360 Copa · Responsável · Dono" (veio "'+st.hero+'")');
+   if(comHero&&st.hero.indexOf('Clínica Exemplo C · Responsável · Dono')<0)falha(nm+': hero sem "Clínica Exemplo C · Responsável · Dono" (veio "'+st.hero+'")');
    if(st.abas.indexOf('pedidos')<0)falha(nm+': a aba de Pedidos da clínica não apareceu no painel');
    if(st.abas.indexOf('contas')>=0||st.abas.indexOf('relatorios')>=0)falha(nm+': o painel ainda mostra as abas do administrativo (contas/relatórios)');
    return st;
   }
   async function semLixo(p,nm){var t=await p.evaluate(()=>document.body.innerText||'');var m=t.match(/NaN|aNh|aNmin|aN\/aN/);if(m)falha(nm+': apareceu "'+m[0]+'" no texto visível');}
   async function checaSeloPc(p,nm){var s=await p.evaluate(()=>(document.querySelector('.ab-papel')||{}).textContent||'');
-   if(s.indexOf('Oral 360 Copa')<0)falha(nm+': selo do topo sem "Oral 360 Copa" (veio "'+s+'")');
+   if(s.indexOf('Clínica Exemplo C')<0)falha(nm+': selo do topo sem "Clínica Exemplo C" (veio "'+s+'")');
    if(s.indexOf('Dentista')>=0)falha(nm+': selo do topo mostrou "Dentista"');}
   async function checaSeloCel(p,nm){await p.evaluate(()=>{S.cm=true;cmDesenha();});
    var s=await p.evaluate(()=>(document.querySelector('#cmenu .cm-eu')||{}).textContent||'');
-   if(s.indexOf('Oral 360 Copa')<0)falha(nm+': menu do celular sem "Oral 360 Copa" (veio "'+s+'")');
+   if(s.indexOf('Clínica Exemplo C')<0)falha(nm+': menu do celular sem "Clínica Exemplo C" (veio "'+s+'")');
    if(s.indexOf('Dentista')>=0)falha(nm+': menu do celular mostrou "Dentista"');
    await p.evaluate(()=>{S.cm=false;cmDesenha();});}
   async function abaPedidos(p,nm){
@@ -123,10 +123,10 @@ function montarMock(k){var U=k.U,ME=k.me,CLI=k.cli,LAB=k.lab,ISO=new Date().toIS
   if(errs.length)falha('pc erros JS nas abas: '+errs.join(' ; '));
   const nRpc=()=>p.evaluate(()=>window.__rpcChamadas.filter(function(x){return x.nome==='odo_lab_atribui_conta';}).length);
   const errTxt=()=>p.evaluate(()=>{var e=document.querySelector('#atribui-ov .err');return e?e.textContent:'';});
-  await p.evaluate(()=>{EMP.cli=[{id:'d0e04e35-4aab-4618-babc-b5504f4d28d0',nome:'Oral 360 Copa',ativo:true}];ACT.atribuiAbre('d0e04e35-4aab-4618-babc-b5504f4d28d0');});
+  await p.evaluate(()=>{EMP.cli=[{id:'30000000-0000-0000-0000-00000000000c',nome:'Clínica Exemplo C',ativo:true}];ACT.atribuiAbre('30000000-0000-0000-0000-00000000000c');});
   await p.waitForTimeout(500);
   if(!(await p.$('#atribui-ov')))falha('pc: modal de atribuir conta não abriu');
-  await p.fill('#atrib-email','  NASCIMENTOGILMARA15@Gmail.com  ');
+  await p.fill('#atrib-email','  AUXILIAR@Exemplo.com  ');
   await p.click('[data-act=atribuiEnvia]');await p.waitForTimeout(300);
   let e1=await errTxt();if(e1.indexOf('próprio')<0)falha('pc: bloqueio do e-mail próprio não apareceu: "'+e1+'"');
   if(await nRpc())falha('pc: odo_lab_atribui_conta chamado com o e-mail próprio (b)');

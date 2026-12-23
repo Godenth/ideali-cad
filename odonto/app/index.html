@@ -8447,7 +8447,7 @@ function pclAbre(){if(typeof ESP!=='undefined'&&ESP.dono){toast('🪞 Conta espe
 function pclSemCli(txt,cl){if(!cl)return txt;var nw=semAc(cl.nome).split(/[^a-z0-9]+/).filter(function(w){return w.length>=3;}),ws=String(txt).split(/\s+/),out=[];
   ws.forEach(function(w){var k=semAc(w).replace(/[^a-z0-9]/g,'');if(nw.indexOf(k)>=0){if(out.length&&/^dra?\.?$/i.test(out[out.length-1]))out.pop();return;}out.push(w);});return out.join(' ');}
 function pclSoPaciente(cl,pac){/* o cliente "achado" é só o nome do paciente? então não é cliente */if(!cl||!pac)return false;var pw=semAc(pac).split(/[^a-z0-9]+/);return semAc(cl.nome).split(/[^a-z0-9]+/).filter(function(w){return w.length>=3;}).some(function(w){return pw.indexOf(w)>=0;});}
-function pclInteiro(c,txt){/* vale como cliente se o nome inteiro está no texto, ou pelo menos 2 palavras dele (ex.: "Dr Luiz Moreira") */var t=' '+semAc(txt).replace(/[^a-z0-9]+/g,' ')+' ';var ws=semAc(String(c.nome).replace(/\(.*?\)/g,'')).split(/[^a-z0-9]+/).filter(function(w){return w.length>=3&&!/^(dra?|clinica|odonto|odontologia)$/.test(w);}),n=ws.filter(function(w){return t.indexOf(' '+w+' ')>=0;}).length;return ws.length?(n===ws.length||n>=2):false;}
+function pclInteiro(c,txt){/* vale como cliente se o nome inteiro está no texto, ou pelo menos 2 palavras dele (ex.: "Dr Joao Exemplo") */var t=' '+semAc(txt).replace(/[^a-z0-9]+/g,' ')+' ';var ws=semAc(String(c.nome).replace(/\(.*?\)/g,'')).split(/[^a-z0-9]+/).filter(function(w){return w.length>=3&&!/^(dra?|clinica|odonto|odontologia)$/.test(w);}),n=ws.filter(function(w){return t.indexOf(' '+w+' ')>=0;}).length;return ws.length?(n===ws.length||n>=2):false;}
 function pclTudo(v){v=String(v).replace(/\bspbre\b/gi,'sobre').replace(/\bsorbe\b/gi,'sobre')
   .replace(/^\s*(?:nome(?:\s+do\s+paciente)?|pct)\s*[:\-–]\s*/i,'paciente ')/* "Nome: Fulano" no começo = paciente */
   .replace(/(\d)\s+(?:barra|\/)\s+(?=[a-zà-ÿ])/gi,'$1, obs ')/* "23 barra square" = "23 / square": o resto é observação */;
@@ -8457,7 +8457,7 @@ function pclTudo(v){v=String(v).replace(/\bspbre\b/gi,'sobre').replace(/\bsorbe\
   if(obsX){PC.ed.obs=((PC.ed.obs?PC.ed.obs+' · ':'')+anaCap(obsX)).slice(0,500);}
   if(r.paciente)r.paciente=pclSemCli(r.paciente,cl).trim();
   if(r.detalhe){var E0=PC.ed;E0.obs=((E0.obs?E0.obs+' · ':'')+anaCap(r.detalhe)).slice(0,500);}
-  if(!r.paciente&&cl){/* sem a palavra "paciente": o nome que sobra antes do trabalho/dente é o paciente (ex.: "luizmar schroeder DR LUIZ MOREIRA dente 11…") */
+  if(!r.paciente&&cl){/* sem a palavra "paciente": o nome que sobra antes do trabalho/dente é o paciente (ex.: "fulano de tal DR JOAO EXEMPLO dente 11…") */
     var resto=pclSemCli(v,cl).replace(/^[\s,;:-]+/,'').split(/[\s,;]+/),nm=[];
     for(var ii=0;ii<resto.length;ii++){var w=resto[ii],ws=semAc(w);if(!ws)continue;if(/^(dra?\.?|doutora?|cliente|pedido|para|pra|pro)$/.test(ws)){if(nm.length)break;continue;}
       if(/\d/.test(ws)||/^(dente|dentes|elemento|elementos|coroa|coroas|faceta|lente|inlay|onlay|ponte|ppf|ppr|protese|portese|protocolo|placa|nucleo|provisorio|guia|modelo|cor|sobre|spbre|sob|implante|em|de|do|da|e|com|zirconia|emax|resina|pmma|urgente|unidade|unitaria)$/.test(ws))break;

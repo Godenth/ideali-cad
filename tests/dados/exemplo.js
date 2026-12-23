@@ -9,8 +9,8 @@ const CLI = { id: id('1', 2), email: 'clinica@exemplo.com' };
 const NOMES_CLI = ['Clínica Sorriso Barra', 'Odonto Prime Copacabana', 'Dr. Renato Vasques', 'Dra. Helena Prado', 'Consultório Dr. Ivo Lessa', 'Oral Center Tijuca', 'Dr. Caio Bittencourt', 'Dra. Lívia Sampaio',
   'Instituto Dental Recreio', 'Dr. Otávio Neves', 'Clínica Bem Sorrir', 'Dra. Marina Coelho', 'Dr. Paulo Arantes', 'Odonto Vida Niterói', 'Dr. Sérgio Maia', 'Dra. Bianca Furtado',
   'Clínica Dente a Dente', 'Dr. Hugo Teles', 'Dra. Paula Reis', 'Dr. André Lobo', 'Odonto Família Méier', 'Dr. Fábio Dutra', 'Dra. Carla Nunes', 'Dr. Miguel Sá', 'Sorria Mais Ipanema', 'Dr. Luan Peixoto', 'Dra. Rita Moraes'];
-const PAC = ['Antônio Carlos Figueira', 'Maria Souza Lima', 'João Pedro Lacerda', 'Ana Beatriz Rocha', 'Cláudio Menezes', 'Francisca Rosa Almeida', 'Ronaldo Guedes', 'Jennifer Marques', 'Rogério Coelho', 'Camila Wanzeller',
-  'Michel Magalhães', 'Armando Alves', 'Josué Carvalho', 'Luiz Carneiro', 'Meuri Vedovello', 'Vitória Barbosa', 'Rafaela Oliveira', 'Zoe Mello', 'Rosana Pozza', 'Leandro Bispo'];
+const PAC = ['Paciente Exemplo 51', 'Paciente Exemplo 52', 'João Pedro Lacerda', 'Paciente Exemplo 54', 'Paciente Exemplo 33', 'Paciente Exemplo 34', 'Paciente Exemplo 10', 'Paciente Exemplo 38', 'Paciente Exemplo 39', 'Paciente Exemplo 40',
+  'Paciente Exemplo 41', 'Paciente Exemplo 42', 'Paciente Exemplo 43', 'Paciente Exemplo 44', 'Paciente Exemplo 45', 'Paciente Exemplo 46', 'Paciente Exemplo 50', 'Paciente Exemplo 49', 'Paciente Exemplo 48', 'Paciente Exemplo 47'];
 const SERV = [['Coroa de zircônia', 350, 7], ['Coroa E.max', 420, 7], ['Faceta E.max', 380, 7], ['Coroa metalocerâmica', 300, 10], ['Protocolo de zircônia', 2500, 10], ['Onlay E.max', 320, 7], ['Placa de bruxismo', 180, 5], ['Coroa sobre implante zircônia', 450, 7]];
 const DENTES = [11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25, 26, 27, 31, 32, 34, 35, 36, 37, 41, 42, 44, 45, 46, 47];
 
@@ -43,7 +43,7 @@ function laboratorio() {
   novo({ status: 'orcamento', criado_em: dia(1) });
   // um pedido que chegou pelo sistema (clínica conectada) e já foi aceito
   const envAceito = id('5', 2);
-  novo({ status: 'desenho', criado_em: dia(1), origem: 'portal', envio_id: envAceito, cliente_id: clientes[0].id, cliente_reg: 1, cliente_nome: clientes[0].nome, paciente: 'Maria Souza Lima' });
+  novo({ status: 'desenho', criado_em: dia(1), origem: 'portal', envio_id: envAceito, cliente_id: clientes[0].id, cliente_reg: 1, cliente_nome: clientes[0].nome, paciente: 'Paciente Exemplo 52' });
   const hoje = new Date(), meses = [], pags = []; let mi = 0;
   for (let k = 1; k <= 4; k++) { const d = new Date(hoje.getFullYear(), hoje.getMonth() - k, 1); for (let c = 0; c < 8; c++) { mi++; const v = 900 + r(40) * 100;
       meses.push({ id: id('7', mi), user_id: LAB.id, cliente_id: clientes[c].id, cliente_reg: clientes[c].reg, ano: d.getFullYear(), mes: d.getMonth() + 1, valor_mes: v, valor_componente: 0, extrato_recebido: true, enviado: true, quitado: k > 1 && c % 3 !== 0, criado_em: dia(30 * k) });
@@ -51,8 +51,8 @@ function laboratorio() {
       else if (k > 1) pags.push({ id: id('a', mi), user_id: LAB.id, mes_id: id('7', mi), valor: Math.round(v / 2), data: new Date(d.getFullYear(), d.getMonth() + 1, 12).toISOString().slice(0, 10), criado_em: dia(30 * k - 12) }); } }
   const empresa = { id: id('2', 1), user_id: LAB.id, tipo: 'lab', nome: 'Laboratório Exemplo', uf: 'RJ', cidade: 'Rio de Janeiro', papel: 'dono', rt: 'TPD Exemplo', dados: { eq: [], vagas: [] }, codigo: 1, criado_em: dia(400) };
   const envios = [
-    { id: id('5', 1), user_id: CLI.id, vinculo_id: id('4', 1), lab_id: empresa.id, dentista_nome: 'Dra. Helena Prado', paciente: 'Antônio Carlos Figueira', itens: [{ trabalho: 'Coroa de zircônia', dentes: [35, 36], material: 'Zircônia', tipo: 'cad' }], cor: 'A3,5', prazo: null, urgente: false, obs: 'Paciente com mordida cruzada.', arquivos: [{ path: 'x/y/scan.stl', nome: 'scan-superior.stl', tipo: 'scan', tam: 8400000 }, { path: 'x/y/foto.jpg', nome: 'foto-cor.jpg', tipo: 'foto', tam: 900000 }], tam_total: 9300000, status: 'enviado', criado_em: dia(0.1), enviado_em: dia(0.1), apagar_em: dia(-3) },
-    { id: envAceito, user_id: CLI.id, vinculo_id: id('4', 1), lab_id: empresa.id, dentista_nome: 'Dra. Helena Prado', paciente: 'Maria Souza Lima', itens: [{ trabalho: 'Coroa E.max', dentes: [11], material: 'E.max', tipo: 'cad' }], cor: 'BL2', arquivos: [], tam_total: 0, status: 'aceito', etapa: 'Desenho CAD', criado_em: dia(1), enviado_em: dia(1), respondido_em: dia(0.9), apagar_em: dia(-2), lab_pedidos: [] }];
+    { id: id('5', 1), user_id: CLI.id, vinculo_id: id('4', 1), lab_id: empresa.id, dentista_nome: 'Dra. Helena Prado', paciente: 'Paciente Exemplo 51', itens: [{ trabalho: 'Coroa de zircônia', dentes: [35, 36], material: 'Zircônia', tipo: 'cad' }], cor: 'A3,5', prazo: null, urgente: false, obs: 'Paciente com mordida cruzada.', arquivos: [{ path: 'x/y/scan.stl', nome: 'scan-superior.stl', tipo: 'scan', tam: 8400000 }, { path: 'x/y/foto.jpg', nome: 'foto-cor.jpg', tipo: 'foto', tam: 900000 }], tam_total: 9300000, status: 'enviado', criado_em: dia(0.1), enviado_em: dia(0.1), apagar_em: dia(-3) },
+    { id: envAceito, user_id: CLI.id, vinculo_id: id('4', 1), lab_id: empresa.id, dentista_nome: 'Dra. Helena Prado', paciente: 'Paciente Exemplo 52', itens: [{ trabalho: 'Coroa E.max', dentes: [11], material: 'E.max', tipo: 'cad' }], cor: 'BL2', arquivos: [], tam_total: 0, status: 'aceito', etapa: 'Desenho CAD', criado_em: dia(1), enviado_em: dia(1), respondido_em: dia(0.9), apagar_em: dia(-2), lab_pedidos: [] }];
   const vinculos = [{ id: id('4', 1), user_id: CLI.id, lab_id: empresa.id, lab_nome: empresa.nome, quem_nome: 'Dra. Helena Prado', status: 'aceito', cliente_id: clientes[3].id, criado_em: dia(20), respondido_em: dia(19) },
     { id: id('4', 2), user_id: id('1', 9), lab_id: empresa.id, lab_nome: empresa.nome, quem_nome: 'Dr. Novo Cliente', status: 'pendente', cliente_id: null, criado_em: dia(0.5) }];
   return { usuario: LAB, db: {

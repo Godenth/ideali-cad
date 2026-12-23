@@ -40,13 +40,13 @@ function injeta(admin){
   S.negOn=false;S.redeOn=false;
 
   EMP.row={id:'emp1',dados:{}};
-  EMP.cli=[{id:'cV',nome:'Dr. Velcis Ribeiro',reg:7,whatsapp:'11999998888',ativo:true}];
+  EMP.cli=[{id:'cV',nome:'Dr. Exemplo Quatro',reg:7,whatsapp:'11999998888',ativo:true}];
 
   pedAtivo=function(){return true;};
 
   PED.carregado=true;PED.erro='';PED.cad=[];
   PED.L=[
-    {id:'p1',numero:1,cliente_id:'cV',paciente:'Ana Paula',status:'entregue',trabalho:'Coroa em zirc\u00f4nia',criado_em:'2026-11-03T10:00:00-03:00',valor:300},
+    {id:'p1',numero:1,cliente_id:'cV',paciente:'Paciente Exemplo 57',status:'entregue',trabalho:'Coroa em zirc\u00f4nia',criado_em:'2026-11-03T10:00:00-03:00',valor:300},
     {id:'p2',numero:2,cliente_id:'cV',paciente:'Bruno Costa',status:'entregue',trabalho:'Faceta em dissilicato',criado_em:'2026-11-12T10:00:00-03:00',valor:400},
     {id:'p3',numero:3,cliente_id:'cV',paciente:'Carla Dias',status:'entregue',trabalho:'PPR',criado_em:'2026-11-20T10:00:00-03:00',valor:250}
   ];
@@ -176,7 +176,7 @@ async function abre(page,theme,admin){
   await page.click('[data-act="finDetMes"][data-v="-1"]');
   await page.waitForTimeout(200);
   const out=await page.evaluate(()=>({nome:(document.querySelector('.fdet-nome')||{}).innerText||'',mes:(document.querySelector('.fdet-mes b')||{}).innerText||''}));
-  ok(out.nome==='Dr. Velcis Ribeiro'&&out.mes==='Outubro de 2026','seta do mes anterior abre outubro/2026 (nome "'+out.nome+'", mes "'+out.mes+'")');
+  ok(out.nome==='Dr. Exemplo Quatro'&&out.mes==='Outubro de 2026','seta do mes anterior abre outubro/2026 (nome "'+out.nome+'", mes "'+out.mes+'")');
   await page.click('[data-act="finDetMes"][data-v="1"]');
   await page.waitForTimeout(200);
 
@@ -252,12 +252,12 @@ async function abre(page,theme,admin){
   ok(!q1.temLink,'quitado n\u00e3o tem link do mês anterior (mostrou "'+q1.link+'")');
   ok(q1.comp<0,'tela n\u00e3o mostra "Componentes" (quitado)');
 
-  async function abreLuiz(page,admin){
+  async function abreExemplo(page,admin){
     await page.goto(URL);
     await page.waitForTimeout(1500);
     await page.evaluate(t=>document.documentElement.setAttribute('data-theme',t),'light');
     await page.evaluate(injetaCenario,{
-      cli:[{id:'cL',nome:'Luiz Tolentino',reg:10}],
+      cli:[{id:'cL',nome:'Dr. Exemplo Cinco',reg:10}],
       meses:[{id:'mL',cliente_id:'cL',ano:2026,mes:5,valor_mes:3200,valor_componente:468.60,valor_desconto:0,extrato_path:'u-lab/extratos/2026-05.pdf',extrato_recebido:true,enviado:false}],
       pags:[{id:'pL',mes_id:'mL',valor:1500,data:'2026-05-12'}],
       ed:'mL',ano:2026,mes:5
@@ -266,8 +266,8 @@ async function abre(page,theme,admin){
     await page.waitForTimeout(500);
   }
 
-  await abreLuiz(cen,true);
-  await cen.screenshot({path:path.join(saida,'fdet-luiz-master.png'),fullPage:true});
+  await abreExemplo(cen,true);
+  await cen.screenshot({path:path.join(saida,'fdet-exemplo-master.png'),fullPage:true});
   const lz=await cen.evaluate(()=>{
     var fb=[].slice.call(document.querySelectorAll('.fdet-bloco')).filter(function(b){return /Falta pagar/.test(b.innerText);})[0];
     return {falta:fb?((fb.querySelector('b')||{}).innerText||''):'',aj:!!document.querySelector('[data-act="finAjAbre"]')};
@@ -283,16 +283,16 @@ async function abre(page,theme,admin){
   ok(lz.falta==='R$ 1.700,00','bloco "Falta pagar" continua R$ 1.700,00 sem o componente (mostrou "'+lz.falta+'")');
   await cen.click('[data-act="finAjFecha"]');await cen.waitForTimeout(150);
 
-  await abreLuiz(cen,false);
-  await cen.screenshot({path:path.join(saida,'fdet-luiz-comum.png'),fullPage:true});
+  await abreExemplo(cen,false);
+  await cen.screenshot({path:path.join(saida,'fdet-exemplo-comum.png'),fullPage:true});
 
   await ctx3.close();
 
   const ctxLc=await b.newContext({viewport:{width:390,height:844}});
   const celL=await ctxLc.newPage();
   celL.on('pageerror',e=>errs.push(e.message));
-  await abreLuiz(celL,true);
-  await celL.screenshot({path:path.join(saida,'fdet-luiz-cel.png'),fullPage:true});
+  await abreExemplo(celL,true);
+  await celL.screenshot({path:path.join(saida,'fdet-exemplo-cel.png'),fullPage:true});
   await ctxLc.close();
 
   ok(errs.length===0,'nenhum pageerror'+(errs.length?' → '+errs.join(' ; '):''));

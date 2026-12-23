@@ -3,7 +3,7 @@ const SEED=`(function(){var ch=function(){var o={};['select','eq','in','order','
  window.SB={from:ch,rpc:ch,storage:{from:function(){var o=ch();o.createSignedUrls=function(){return Promise.resolve({data:[]});};return o;}},channel:function(){return {on:function(){return this;},subscribe:function(){return this;}};}};
  RL.user={id:'u1'};RL.perfil={nome:'Fernando',prof:'Dentista'};S.role='dent';S.cad=Object.assign(S.cad||{},{nome:'Fernando',prof:'Dentista',ok:true});S.redeOn=false;document.body.classList.add('rl-in');
  labVMeus=function(){return [{id:'v1',status:'aceito',lab_id:'l1',lab_nome:'Ideali Lab'}];};
- var P=['Leonardo da Cunha Mello','Cristina Poça da Conceição','Cláudio Malibeu Bentes','Francisca Rafaela Rosa','Ronald Grey','Reginaldo de Miranda','Jennifer Duarte Marques','Rogério de Oliveira Coelho','Camila da Cunha Wanzeller','Michel Felipe Magalhães','Armando de Santana Alves','Josué Oliveira Carvalho'],T=['Zircônia','E-max','Coroa zircônia','Protocolo zircônia','Coroa e-max','Faceta E.max'];
+ var P=['Paciente Exemplo 36','Paciente Exemplo 37','Paciente Exemplo 33','Paciente Exemplo 34','Paciente Exemplo 35','Paciente Exemplo 53','Paciente Exemplo 38','Paciente Exemplo 39','Paciente Exemplo 40','Paciente Exemplo 41','Paciente Exemplo 42','Paciente Exemplo 43'],T=['Zircônia','E-max','Coroa zircônia','Protocolo zircônia','Coroa e-max','Faceta E.max'];
  var s=11;function r(n){s=(s*9301+49297)%233280;return Math.floor(s/233280*n);}var u=contaId(),L=[],F=[];
  for(var i=0;i<190;i++){var d=new Date();d.setDate(d.getDate()-(i<29?(i<20?200+r(100):r(12)):r(320)));var t=T[r(T.length)],ds=[[11,12,14,16,21,24,26,27,35,36,37,46,47][r(13)]];
   var st=i<20?'aceito':i<25?'aceito':i<27?'aceito':i<29?'enviado':'aceito',et=i<20?'Enviado para fresagem':i<25?['Desenho CAD','Desenhado','Maquiagem','Enviado para fresagem','Desenho CAD'][i-20]:i<27?'Aguardando informação':i<29?null:'Entregue';
@@ -21,7 +21,7 @@ for(const [nm,opt] of [['pc-escuro',{viewport:{width:1440,height:900},colorSchem
  const chips=await p.$$eval('.plx-s',a=>a.map(x=>x.innerText.replace(/\n/g,' ')));R.push(nm+' chips: '+chips.join(' | '));
  await p.click('.lsub [data-v=ent]');await p.waitForTimeout(300);await shot('2-finalizados');
  R.push(nm+' finalizados linhas visiveis: '+await p.$$eval(nm.startsWith('cel')?'.plx-c':'.plx-r',a=>a.length));
- await p.fill('#plx-q','cristina');await p.waitForTimeout(300);R.push(nm+' busca cristina: '+await p.$$eval(nm.startsWith('cel')?'.plx-c':'.plx-r',a=>a.length)+'');
+ await p.fill('#plx-q','exemplo 37');await p.waitForTimeout(300);R.push(nm+' busca cristina: '+await p.$$eval(nm.startsWith('cel')?'.plx-c':'.plx-r',a=>a.length)+'');
  await shot('3-busca');
  await p.click('[data-plx=vis][data-v=mes]');await p.waitForTimeout(300);await shot('4-por-mes');
  await p.fill('#plx-q','');await p.waitForTimeout(200);await p.click('.lsub [data-v=ped]');await p.waitForTimeout(300);

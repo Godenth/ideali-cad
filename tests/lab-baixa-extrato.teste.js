@@ -9,24 +9,24 @@ const EXTRATO=`Inove 3D Laboratório Extrato Individual
 Cliente: Clínica A [0001] CPF/CNPJ: 00.000.000/0001-00
 Data Ficha Histórico Valor Saldo
 Saldo Anterior: 0,00
-02/07/2026 013502-1 Paciente: SILVIA -260,00 -260,00
-1 Coroa Maquiada (ZRO) -260,00
-03/07/2026 013503-1 Paciente: BEATRIZ TEIXEIRA -315,00 -575,00
-1 Coroa Maquiada (ZRO) -260,00
-1 link Base de Titânio Neodent -55,00
-08/07/2026 013510-1 Paciente: DORA -200,00 -775,00
+02/07/2026 010001-1 Paciente: SILVIA -250,00 -250,00
+1 Coroa Maquiada (ZRO) -250,00
+03/07/2026 010002-1 Paciente: PACIENTE EXEMPLO 29 -300,00 -550,00
+1 Coroa Maquiada (ZRO) -250,00
+1 link Base de Titânio Neodent -50,00
+08/07/2026 010003-1 Paciente: DORA -200,00 -750,00
 1 Coroa -200,00
-10/07/2026 013520-1 Paciente: CARLOS LIMA -500,00 -1.275,00
+10/07/2026 010004-1 Paciente: CARLOS LIMA -500,00 -1.250,00
 2 Coroa Maquiada (ZRO) -500,00
-15/07/2026 013530-1 Paciente: JOAO NOVO -600,00 -1.875,00
+15/07/2026 010005-1 Paciente: JOAO NOVO -600,00 -1.850,00
 2 Coroa Maquiada (ZRO) -600,00
-16/07/2026 013531-1 Paciente: GIL OLIVEIRA -100,00 -1.975,00
+16/07/2026 010006-1 Paciente: GIL OLIVEIRA -100,00 -1.950,00
 1 Provisório -100,00
-24/07/2026 Pagamento Efetuado! 520,00 -1.455,00
-Pix 24/07/2026 PAGAMENTO EM 07/07 520,00
+24/07/2026 Pagamento Efetuado! 500,00 -1.450,00
+Pix 24/07/2026 PAGAMENTO EM 07/07 500,00
 Saldo Anterior: 0,00
-Total de Pagamentos (C): 520,00
-Total de Débitos (D): -1.975,00
+Total de Pagamentos (C): 500,00
+Total de Débitos (D): -1.950,00
 1/1
 24/07/2026 10:46:04`;
 (async()=>{let APP='http://localhost:8766/odonto/app/',srv=null;for(var _pt=8766;!srv;_pt++){srv=await new Promise(function(res){var s=http.createServer(function(q,r){var u=decodeURIComponent(q.url.split('?')[0]);if(u.endsWith('/'))u+='index.html';fs.readFile(path.join(__dirname,'..',u),function(e,d){if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'Content-Type':MIME[path.extname(u).toLowerCase()]||'application/octet-stream'});r.end(d);});});s.on('error',function(){res(null);});s.listen(_pt,function(){res(s);});});if(srv)APP='http://localhost:'+_pt+'/odonto/app/';}
@@ -34,10 +34,10 @@ process.on('unhandledRejection',e=>{console.error('ERRO: '+((e&&e.stack)||e));tr
 const loteBan=()=>p.evaluate(()=>{var bs=[].slice.call(document.querySelectorAll('.pfx-ban')).filter(function(x){return x.querySelector('[data-act=pfxDesfaz]');}),b=bs[0];return {n:!!b,c:bs.length,t:b?(b.innerText||'').replace(/\s+/g,' '):''};});
 const b=await chromium.launch();const p=await b.newPage({viewport:{width:1366,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
   await p.goto(APP);await p.waitForTimeout(1300);
- // 1. leitura das linhas: extrato real (Anthony Borges, julho) e o de teste
+ // 1. leitura das linhas: extrato real (de um cliente real, julho) e o de teste
  const real=process.argv[2]&&fs.existsSync(process.argv[2])?fs.readFileSync(process.argv[2],'utf8'):null;
  if(real){const L=await p.evaluate(t=>exbLinhasTx(t),real);
-   ok(L.length===2&&L[0].paciente==='SILVIA'&&L[0].data==='2026-07-02'&&L[0].valor===260&&L[1].paciente==='BEATRIZ TEIXEIRA'&&L[1].itens.length===2&&L[1].itens[1].valor===55,'extrato real: lê as 2 linhas de serviço (data, paciente, itens, valor) e ignora os 3 pagamentos');}
+   ok(L.length===2&&L[0].paciente==='SILVIA'&&L[0].data==='2026-07-02'&&L[0].valor===260&&L[1].paciente.length>=3&&L[1].itens.length===2&&L[1].itens[1].valor===55,'extrato real: lê as 2 linhas de serviço (data, paciente, itens, valor) e ignora os 3 pagamentos');}
  const LT=await p.evaluate(t=>exbLinhasTx(t),EXTRATO);
  ok(LT.length===6&&LT[4].itens[0].qtd===2&&LT.every(l=>l.paciente),'extrato de teste: 6 serviços, quantidade dos itens, pagamento fora');
  await p.evaluate((LT)=>{window.UPD=[];window.INS=[];
@@ -50,7 +50,7 @@ const b=await chromium.launch();const p=await b.newPage({viewport:{width:1366,he
   EMP.row={id:'emp1',dados:{}};EMP.cli=[{id:'cA',nome:'Clínica A',reg:1},{id:'cB',nome:'Clínica B',reg:2}];
   var P=function(id,n,cli,pac,st,criado,x){return Object.assign({id:id,numero:n,cliente_id:cli,paciente:pac,trabalho:'Coroa zircônia',status:st,arquivado:false,apagado:false,criado_em:criado,tipo:'cad'},x||{});};
   PED.L=[P('p1',1,'cA','Silvia Souza','producao','2026-06-29T10:00:00-03:00'),
-         P('p2',2,'cA','Beatriz Teixeira','finalizado','2026-06-22T10:00:00-03:00'),
+         P('p2',2,'cA','Paciente Exemplo 29','finalizado','2026-06-22T10:00:00-03:00'),
          P('p3',3,'cA','Carlos Lima','producao','2026-07-01T15:00:00-03:00',{envio_id:'e1'}),P('p4',4,'cA','Carlos Lima','desenho','2026-07-01T15:00:00-03:00',{envio_id:'e1',trabalho:'Coroa e.max'}),
          P('p5',5,'cA','Dora','entregue','2026-07-01T09:00:00-03:00',{arquivado:true}),
          P('p6',6,'cA','Eva Aberta','producao','2026-07-20T10:00:00-03:00'),
@@ -59,7 +59,7 @@ const b=await chromium.launch();const p=await b.newPage({viewport:{width:1366,he
          P('p10',10,'cA','Hugo Agosto','producao','2026-08-03T10:00:00-03:00'),
          P('p11',11,'cB','Hugo Recebido','entregue','2026-11-01T12:00:00Z',{arquivado:true,recebido_em:new Date(Date.now()-3600e3).toISOString(),recebido_antes:'finalizado'})];
   PED.cad=[];PED.carregado=true;PED.erro='';
-  FIN.M=[{id:'m1',cliente_id:'cA',ano:2026,mes:7,valor_mes:1975,valor_componente:0,extrato_path:null},{id:'m2',cliente_id:'cB',ano:2026,mes:7,valor_mes:500,valor_componente:0,extrato_path:null}];
+  FIN.M=[{id:'m1',cliente_id:'cA',ano:2026,mes:7,valor_mes:1950,valor_componente:0,extrato_path:null},{id:'m2',cliente_id:'cB',ano:2026,mes:7,valor_mes:500,valor_componente:0,extrato_path:null}];
   FIN.P=[];FIN.C=[];FIN.cfg={comissao_pct:10};FIN.ano=2026;FIN.mes=7;FIN.carregado=true;FIN.erro='';
   EXB.cache['cA|2026-7']=LT;S.tab.prot='financeiro';render();},LT);
  await p.waitForTimeout(300);
@@ -74,10 +74,10 @@ const b=await chromium.launch();const p=await b.newPage({viewport:{width:1366,he
  const sec=await p.$$eval('#exb-ov .exb-sec',x=>x.map(s=>({t:s.querySelector('h4').innerText,n:[...s.querySelectorAll('.pfx-i')].map(i=>i.innerText.replace(/\s+/g,' ')),c:[...s.querySelectorAll('input')].map(i=>i.checked)})));
  const [sb,sn,sf]=sec;
  ok(sec.length===3,'3 grupos: abertos no extrato, não cadastrados, abertos fora do extrato');
- ok(sb.n.length===4&&/Silvia Souza/.test(sb.n[0])&&/Beatriz/.test(sb.n[1])&&/Carlos Lima/.test(sb.n[2])&&/Gil Santos/.test(sb.n[3]),'acha cada paciente nos pedidos da Clínica A (SILVIA → Silvia Souza; CARLOS LIMA → envio com 2 itens)');
+ ok(sb.n.length===4&&/Silvia Souza/.test(sb.n[0])&&/Paciente Exemplo 29/.test(sb.n[1])&&/Carlos Lima/.test(sb.n[2])&&/Gil Santos/.test(sb.n[3]),'acha cada paciente nos pedidos da Clínica A (SILVIA → Silvia Souza; CARLOS LIMA → envio com 2 itens)');
  ok(/#3 \+1/.test(sb.n[2]),'os 2 itens do mesmo envio da clínica entram juntos');
  ok(/4 dias úteis/.test(sb.n[0])&&/Antes do prazo/.test(sb.n[0]),'Silvia: entrou 29/06 10h, pronto 02/07 → 4 dias úteis → antes do prazo');
- ok(/10 dias úteis/.test(sb.n[1])&&/Atrasado 3 dias/.test(sb.n[1]),'Beatriz: entrou 22/06, pronto 03/07 → 10 dias úteis → atrasado 3');
+ ok(/10 dias úteis/.test(sb.n[1])&&/Atrasado 3 dias/.test(sb.n[1]),'Paciente Exemplo 29: entrou 22/06, pronto 03/07 → 10 dias úteis → atrasado 3');
  ok(/7 dias úteis/.test(sb.n[2])&&/No prazo/.test(sb.n[2]),'Carlos: entrou 01/07 às 15h (conta a partir de 02/07), pronto 10/07 → 7 dias úteis → no prazo');
  ok(/nome parecido/.test(sb.n[3])&&sb.c.join()==='true,true,true,false','nome só parecido (GIL OLIVEIRA × Gil Santos) vem desmarcado, com aviso');
  ok(sn.n.length===1&&/JOAO NOVO/.test(sn.n[0])&&/R\$\s?600,00/.test(sn.n[0])&&sn.c[0],'paciente que não está no sistema: a Ana oferece cadastrar com o preço do extrato');
@@ -94,7 +94,7 @@ const b=await chromium.launch();const p=await b.newPage({viewport:{width:1366,he
  ok(de('p5').length===1&&de('p5')[0].finalizado_em.startsWith('2026-07-08')&&!('status' in de('p5')[0]),'Dora: só ganhou a data de pronto (08/07)');
  ok(!de('p6').length&&!de('p9').length&&!de('p7').length&&!de('p10').length,'desmarcados, outra clínica e agosto: não mexe');
  const ins=await p.evaluate(()=>INS);
- ok(ins.length===1&&ins[0].paciente==='JOAO NOVO'&&ins[0].valor===600&&ins[0].qtd===2&&ins[0].cliente_id==='cA'&&ins[0].origem==='extrato'&&ins[0].status==='entregue'&&ins[0].arquivado&&/ficha 013530-1/.test(ins[0].obs)&&ins[0].numero===12,'JOAO NOVO cadastrado: Clínica A, 2 coroas, R$ 600, nº 12, entregue, marcado como vindo do extrato');
+ ok(ins.length===1&&ins[0].paciente==='JOAO NOVO'&&ins[0].valor===600&&ins[0].qtd===2&&ins[0].cliente_id==='cA'&&ins[0].origem==='extrato'&&ins[0].status==='entregue'&&ins[0].arquivado&&/ficha 010005-1/.test(ins[0].obs)&&ins[0].numero===12,'JOAO NOVO cadastrado: Clínica A, 2 coroas, R$ 600, nº 12, entregue, marcado como vindo do extrato');
  ok((await p.evaluate(()=>{var l=(EMP.row.dados||{}).lotes||[];return l.length===1&&l[0].criados.length===1&&Object.keys(l[0].antes).some(k=>k.split('|').length===4);})),'fica registrado para desfazer (inclusive data de pronto e o cadastro)');
  // banner do lote no topo de Pedidos: o lote veio do extrato da Inove, então só admin vê
  await p.evaluate(()=>{S.tab.prot='producao';render();});await p.waitForTimeout(200);
@@ -109,10 +109,10 @@ const b=await chromium.launch();const p=await b.newPage({viewport:{width:1366,he
   // 4. mapa de prazos (hoje abre por Configurações → Operação → "Mapa de prazos", que faz PZM.on=true e vai para Produção)
   await p.evaluate(()=>{S.tab.prot='producao';PZM.on=true;PZM.envCarregado=false;PZM.per='tudo';render();});await p.waitForTimeout(300);
  const k=await p.$$eval('.pzm-k .pdb-kc b',x=>x.map(y=>y.innerText));
- ok(k[0]==='1'&&k[1]==='3'&&k[2]==='1','mapa: 1 antes (Silvia), 3 no prazo (Carlos ×2, Dora), 1 atrasado (Beatriz) → '+k.join(' / '));
+ ok(k[0]==='1'&&k[1]==='3'&&k[2]==='1','mapa: 1 antes (Silvia), 3 no prazo (Carlos ×2, Dora), 1 atrasado (Paciente Exemplo 29) → '+k.join(' / '));
  const tx=await p.$eval('.dmain, main, body',x=>x.innerText);
  ok(!/JOAO NOVO/.test(tx),'cadastrado pelo extrato não entra no mapa (não se sabe o dia em que entrou)');
- ok(/Beatriz Teixeira[\s\S]*3 dias/.test(tx),'lista de atrasados mostra a Beatriz com 3 dias');
+ ok(/Paciente Exemplo 29[\s\S]*3 dias/.test(tx),'lista de atrasados mostra a Beatriz com 3 dias');
  await p.screenshot({path:'tests/saida/lab-mapa-prazos.png',fullPage:true});
  await p.click('[data-pzm=sai]');await p.waitForTimeout(200);
  // 5. desfazer
@@ -163,8 +163,8 @@ const b=await chromium.launch();const p=await b.newPage({viewport:{width:1366,he
     linhas:[LIN('2026-09-10','0110-1','Carlos Lima',500,[{qtd:2,desc:'Coroa',valor:500}])]});
   ok(r.n===0&&r.upd.length===0,'auto: 1 linha que casa com 2 pedidos -> ninguem e baixado (vao para conferir)');
   /* mesmo paciente com 2 abertos: so baixa quando a ficha (ou o valor) aponta um unico */
-  r=await auto({peds:[mk('pc',3,'Ana Paula','producao','2026-09-02T10:00:00-03:00',{obs:'Cadastrado pela Ana pelo extrato de setembro/2026 · ficha 0111-1'}),mk('pd',4,'Ana Paula','producao','2026-09-12T10:00:00-03:00')],
-    linhas:[LIN('2026-09-20','0111-1','Ana Paula',260)]});
+  r=await auto({peds:[mk('pc',3,'Paciente Exemplo 9','producao','2026-09-02T10:00:00-03:00',{obs:'Cadastrado pela Ana pelo extrato de setembro/2026 · ficha 0111-1'}),mk('pd',4,'Paciente Exemplo 9','producao','2026-09-12T10:00:00-03:00')],
+    linhas:[LIN('2026-09-20','0111-1','Paciente Exemplo 9',260)]});
   ok(r.n===1&&r.upd.length===1&&r.upd[0].ids.join(',')==='pc'&&r.upd[0].p.status==='entregue'&&r.upd[0].p.finalizado_em==='2026-09-20T12:00:00-03:00','auto: 2 abertos do mesmo paciente, a ficha aponta um -> baixa so ele, com a data do extrato');
   r=await auto({peds:[mk('pe',5,'Bia Rocha','producao','2026-09-03T10:00:00-03:00',{valor:260}),mk('pf',6,'Bia Rocha','producao','2026-09-08T10:00:00-03:00',{valor:300})],
     linhas:[LIN('2026-09-15','0112-1','Bia Rocha',260)]});

@@ -71,19 +71,19 @@ for(const [nm,opt,modo,dados] of [
    // lista: prazo vem do banco
    await p.click('[data-plx=vis][data-v=lista]');await p.waitForTimeout(300);
    const txt=await p.$eval('#plx-corpo',x=>x.innerText);
-   const ros=dados.pedidos.find(x=>x.paciente==='Rosanna Pozza');const dm=ros.prazo_max.slice(8,10)+'/'+ros.prazo_max.slice(5,7);
-   ok(txt.includes('até '+dm),nm+': prazo da Rosanna é o do banco (até '+dm+')');
+   const ros=dados.pedidos.find(x=>x.paciente==='Paciente Exemplo 48');const dm=ros.prazo_max.slice(8,10)+'/'+ros.prazo_max.slice(5,7);
+   ok(txt.includes('até '+dm),nm+': prazo de Paciente Exemplo 48 é o do banco (até '+dm+')');
    ok(/Prazo parado/.test(txt),nm+': pendência aparece com prazo parado');
    if(modo==='dona')ok(/R\$/.test(txt),nm+': dona vê valores na lista');
    if(modo==='func')ok(!/R\$/.test(txt),nm+': funcionária NÃO vê nenhum valor na lista');
    await larg('Pedidos (lista)');await p.screenshot({animations:'disabled',path:path.join(SAIDA,nm+'-2-lista.png')});
    // pedido com 2 itens
-   await p.fill('#plx-q','maria souza');await p.waitForTimeout(300);await p.click(linha);await p.waitForTimeout(400);
+   await p.fill('#plx-q','paciente exemplo 52');await p.waitForTimeout(300);await p.click(linha);await p.waitForTimeout(400);
    const det=await p.$eval('#kc-ov',x=>x.innerText).catch(()=> '');
    ok(/Itens deste pedido/.test(det)&&/Fresagem e maquiagem/.test(det)&&/(No desenho|Aprovado)/.test(det)&&/Recebido/i.test(det)&&/Produção/i.test(det),nm+': pedido com 2 itens mostra a etapa de cada item'+(process.env.DBG?' >> '+det.replace(/\n/g,' / '):''));
    await p.screenshot({animations:'disabled',path:path.join(SAIDA,nm+'-3-itens.png')});await p.keyboard.press('Escape');await p.waitForTimeout(200);await p.fill('#plx-q','');
    // finalizados: os antigos estão aqui, como entregues
-   await p.click('.lsub [data-v=ent]');await p.waitForTimeout(300);ok(!(await p.$('.plx-s')),nm+': Entregues é uma aba própria');await p.fill('#plx-q','leyliane');await p.waitForTimeout(300);
+   await p.click('.lsub [data-v=ent]');await p.waitForTimeout(300);ok(!(await p.$('.plx-s')),nm+': Entregues é uma aba própria');await p.fill('#plx-q','paciente exemplo 30');await p.waitForTimeout(300);
    const fin=await p.$eval('#plx-corpo',x=>x.innerText);ok(/Pronto \/ enviado/.test(fin)&&!/Atrasado/.test(fin),nm+': pedido antigo aparece em Entregues como Pronto / enviado, sem "Atrasado"');
    await p.fill('#plx-q','');await p.click('.lsub [data-v=ped]');await p.waitForTimeout(300);
    // Início

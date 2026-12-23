@@ -1,6 +1,6 @@
 const {chromium,devices}=require('playwright');
 const URL='http://localhost:8765/odonto/app/';
-const EM='inovarodontologianiteroi@gmail.com';
+const EM='clinica@exemplo.com';
 function montarMock(k){var U=k.U,ISO=new Date().toISOString();
  var tabelas={odo_perfis:[{user_id:U,nome:'Inovar Odontologia',prof:'Corporativo',ok:true,criado_em:ISO}],perfis:[{user_id:U,nome:'Inovar'}]};
  window.__rpcChamadas=[];
@@ -61,7 +61,7 @@ const CASOS=[
   const cenas=[['pc',{viewport:{width:1366,height:850}},true],['cel',CEL,true]];
   for(const [nm,opt] of cenas){
    for(const [nome,caso,esperado] of CASOS){
-    const c=await b.newContext(opt);await c.route(/supabase-js|fonts\.googleapis|fonts\.gstatic|open-meteo|ipapi|ipwho/,r=>r.abort());await c.addInitScript(montarMock,{U:'01a6822f-cc19-4bfd-b004-f89dad43c9e8',em:EM,caso:caso});
+    const c=await b.newContext(opt);await c.route(/supabase-js|fonts\.googleapis|fonts\.gstatic|open-meteo|ipapi|ipwho/,r=>r.abort());await c.addInitScript(montarMock,{U:'10000000-0000-0000-0000-000000000004',em:EM,caso:caso});
     const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
     await p.goto(URL);await p.waitForTimeout(1200);
     const t=await p.evaluate(()=>{var el=document.querySelector('#rl-conf .rc-er');return{txt:el?el.textContent:'',prov:!!document.getElementById('rl-conf'),em:(JSON.parse(localStorage.getItem('io_prov')||'{}').em||'')};});

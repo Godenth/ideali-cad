@@ -52,7 +52,7 @@ async function abre(p, admin) {
   await p.waitForTimeout(2500);
 }
 
-const TEXTO_PRINT = 'Boa tarde! Segue caso da paciente Maria Souza, coroa sobre implante no 36, Neodent cone morse, cor A2, pra sexta.';
+const TEXTO_PRINT = 'Boa tarde! Segue caso da paciente Paciente Exemplo 52, coroa sobre implante no 36, Neodent cone morse, cor A2, pra sexta.';
 
 // fecha overlays do ambiente de teste (novidades da versÃ£o, sheet Ã³rfÃ£o)
 async function limpa(p) {
@@ -112,7 +112,7 @@ async function fluxos(p, rot) {
     var f = document.querySelector('form[data-form="pedido"]'); if (!f) return 'sem form';
     f.dataset.modOk = '1';
     var cli = document.getElementById('pd-cli'); if (cli && !cli.value) cli.value = 'c1';
-    var pac = document.getElementById('pd-pac'); if (pac && !pac.value) pac.value = 'Maria Souza';
+    var pac = document.getElementById('pd-pac'); if (pac && !pac.value) pac.value = 'Paciente Exemplo 52';
     var rec = document.getElementById('pd-rec'); if (rec && !rec.value) rec.value = (function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); })(new Date());
     if (!ui.pdItens || !ui.pdItens.length) ui.pdItens = [{ d: 36, t: 't2' }];
     ui.pdExtras = ui.pdExtras || [];
