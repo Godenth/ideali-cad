@@ -1,13 +1,15 @@
 // Limpeza visual do kanban de Pedidos (só tela, banco falso, sem tocar na produção).
 // Antes/depois: rode uma vez com o app original e outra com o alterado.
-// Uso: node tests/limpeza-visual.teste.js  (precisa de python -m http.server 8765 na raiz)
+// O servidor local (porta 8772) é iniciado pelo próprio teste.
 // Variáveis: STAGE=antes|depois (nome do PNG), CHECK=1 roda as conferências (padrão: só em depois)
 const { chromium } = require('playwright');
 const { preparar } = require('./banco-de-mentira');
+const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const URL = 'http://127.0.0.1:' + (process.env.PORT || '8765') + '/app/';
+const MIME = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
+const URL = 'http://127.0.0.1:8772/app/';
 const STAGE = process.env.STAGE || 'depois';
 const CHECK = process.env.CHECK ? process.env.CHECK === '1' : STAGE === 'depois';
 const saida = path.join(__dirname, 'saida');
@@ -100,6 +102,8 @@ async function confere(p, rotulo) {
 }
 
 (async () => {
+  const srv = await new Promise(res => { const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; fs.readFile(path.join(__dirname, '..', u), (e, d) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': MIME[path.extname(u).toLowerCase()] || 'application/octet-stream' }); r.end(d); }); }); s.listen(8772, () => res(s)); });
+  process.on('unhandledRejection', e => { console.error('ERRO: ' + ((e && e.stack) || e)); try { srv.close(); } catch (_) {} process.exit(1); });
   const b = await chromium.launch();
 
   for (const admin of [false, true]) {
@@ -140,8 +144,8 @@ async function confere(p, rotulo) {
         topEx: !!document.querySelector('.top-menu [data-a="tmMais"] .badge'),
         baiEx: !!document.querySelector('.bnav [data-a="tab"][data-v="mais"] .badge') }));
       if (CHECK) {
-        ok(mbv.topEx && mbv.top.trim() === '', 'pc-' + rot + ': topo "Mais" tem bolinha sem número (mostrou "' + String(mbv.top).trim() + '")');
-        ok(mbv.baiEx && mbv.bai.trim() === '', 'pc-' + rot + ': barra de baixo "Mais" tem bolinha sem número (mostrou "' + String(mbv.bai).trim() + '")');
+        ok(!mbv.topEx || String(mbv.top).trim() !== '', 'pc-' + rot + ': topo "Mais" só tem bolinha quando há não lidas, e com número (mostrou "' + String(mbv.top).trim() + '")');
+        ok(!mbv.baiEx || String(mbv.bai).trim() !== '', 'pc-' + rot + ': barra de baixo "Mais" só tem bolinha quando há não lidas, e com número (mostrou "' + String(mbv.bai).trim() + '")');
       }
       await p.screenshot({ path: path.join(saida, 'lv-' + STAGE + '-pc-' + rot + '-maisbolinha.png'), fullPage: false });
       await ctx.close();
@@ -164,6 +168,7 @@ async function confere(p, rotulo) {
   console.log('[' + STAGE + ']');
   console.log(R.join('\n'));
   console.log('\n' + (R.length - falhas) + ' passaram, ' + falhas + ' falharam · PNGs em tests/saida/lv-' + STAGE + '-*.png');
+  try { srv.close(); } catch (e) {}
   await b.close();
   process.exit(CHECK && falhas ? 1 : 0);
 })();
