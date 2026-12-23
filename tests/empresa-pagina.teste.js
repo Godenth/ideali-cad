@@ -145,7 +145,9 @@ async function abre(page,w,h){
   ok(await page.evaluate(()=>S.vn.p===2)&&(await page.evaluate(()=>S.neg.vagas.length))===2,'Continuar vai para O profissional sem publicar');
   const ig=await page.evaluate(()=>{var q=k=>[].map.call(document.querySelectorAll('[data-vnm="'+k+'"],[data-vn="'+k+'"]'),b=>b.getAttribute('data-v'));return [JSON.stringify(q('esp'))===JSON.stringify(areasDe({prof:'Protético'})),ENT.exp.every(x=>q('exp').includes(x[1])),q('esc').every(x=>ESCOLAS.includes(x))];});
   ok(ig.every(Boolean),'especialidades, experiência e formação = listas do perfil '+ig.join());
-  await page.click('[data-vnm="esp"][data-v="CAD / Exocad"]');await page.click('[data-vnm="esp"][data-v="Protocolo"]');await page.click('[data-vnm="esp"][data-v="Fresagem"]');await page.click('[data-vnm="esp"][data-v="Fresagem"]');
+  ok((await page.$$eval('#vn-corpo legend',x=>x.map(y=>y.innerText.replace(/\s*\(opcional\)/,'')).join('|'))).includes('CAD/CAM|Cerâmica e maquiagem|Gesso|Metal|Prótese analógica|Carga imediata'),'prótese separada por setor');
+  await page.click('[data-vn="niv"][data-v="Técnico (TPD)"]');await page.click('[data-vnm="esp"][data-v="Modelagem 3D"]');await page.click('[data-vnn][data-x="Modelagem 3D"][data-n="m"]');await page.click('[data-vnn][data-x="Modelagem 3D"][data-n="a"]');
+  ok(/Modelagem 3D \(avançado\)/.test(await prev()),'nível aparece no cartão');await page.click('[data-vnm="esp"][data-v="Protocolo"]');await page.click('[data-vnm="esp"][data-v="Fresadora"]');await page.click('[data-vnm="esp"][data-v="Fresadora"]');
   await page.click('[data-vn="exp"][data-v="De 3 a 7 anos"]');await page.click('[data-vn="esc"][data-v="Técnico"]');await page.click('[data-vn="esc"][data-v="Técnico"]');ok((await page.evaluate(()=>S.vn.esc))==='','clicar de novo desmarca o opcional');
   await page.click('[data-vn="esc"][data-v="Técnico"]');await page.click('[data-vnm="cro"]');
   await page.waitForTimeout(400);await page.screenshot({path:path.join(saida,'vaga-passo2-pc.png')});
@@ -154,8 +156,8 @@ async function abre(page,w,h){
     VN_CON.forEach(g=>g[1].forEach(x=>{if(T.indexOf(x)<0)f.push(x);}));
     ar.forEach(a=>{var tudo=vagaEsp(a).concat.apply(vagaEsp(a),vagaCon(a).map(g=>g[1]));['Cirurgia','Radiologia','Agendamento','Apresentar orçamento','Negociar e fechar'].forEach(x=>{if(tudo.filter(y=>y===x).length!==1)f.push(a+'/'+x);});});return f;});
   ok(!con.length,'conhecimentos valem para todas as áreas, sem repetir, com os nomes do perfil'+(con.length?' → '+con.join():''));
-  ok((await page.$$eval('[data-vnm="eq"]',x=>x.length))===12&&/raio-X/.test(await page.$eval('#vn-corpo',x=>x.innerText)),'softwares e raio-X aparecem');
-  await page.click('[data-vnm="con"][data-v="Atendimento no WhatsApp"]');await page.click('[data-vnm="con"][data-v="Radiologia"]');await page.click('[data-vnm="eq"][data-v="Exocad"]');
+  ok((await page.$$eval('[data-vnm="eq"]',x=>x.length))===10&&/raio-X/.test(await page.$eval('#vn-corpo',x=>x.innerText)),'softwares e raio-X aparecem');
+  await page.click('[data-vnm="con"][data-v="Atendimento no WhatsApp"]');await page.click('[data-vnm="con"][data-v="Radiologia"]');await page.click('[data-vnm="eq"][data-v="Exocad"]');await page.click('[data-vnn="con"][data-x="Radiologia"][data-n="m"]');await page.click('[data-vnn="eq"][data-x="Exocad"][data-n="a"]');
   await page.waitForTimeout(400);await page.screenshot({path:path.join(saida,'vaga-passo-con-pc.png')});
   await page.click('.vn-pub');await page.waitForTimeout(600);
   await page.click('[data-vn="onde"][data-v="outra"]');await page.selectOption('#vn-uf','SP');await page.click('.vn-pub');await page.waitForTimeout(200);
@@ -168,12 +170,12 @@ async function abre(page,w,h){
   await page.waitForTimeout(300);await page.screenshot({path:path.join(saida,'vaga-passo3-pc.png')});
   await page.click('[data-vnp="2"]');await page.waitForTimeout(500);ok((await page.$eval('[data-vnm="esp"][data-v="Protocolo"]',x=>x.getAttribute('aria-pressed')))==='true','voltar um passo guarda as escolhas');
   for(let k=0;k<3;k++){await page.click('.vn-pub');await page.waitForTimeout(500);}ok((await page.$eval('#vn-txt',x=>x.value)).includes('Equipe pequena'),'texto continua lá');
-  const esp='PJ · 2 vagas · Presencial · Local: Campinas / SP · Seg a sex · Manhã e Tarde · Fixo: R$ 3.500 · Início: imediato · Viagens às vezes · Experiência desejada: de 3 a 7 anos · Formação: Técnico · CRO de TPD ativo · CNH · CAD / Exocad · Protocolo · Diferencial: Atendimento no WhatsApp, Radiologia (raio-X), Exocad · Benefícios: Cursos pagos\nProjetos de protocolo. Equipe pequena.';
+  const esp='PJ · 2 vagas · Presencial · Local: Campinas / SP · Seg a sex · Manhã e Tarde · Fixo: R$ 3.500 · Início: imediato · Viagens às vezes · Experiência desejada: de 3 a 7 anos · Formação: Técnico · Técnico (TPD) · CRO de TPD ativo · CNH · Modelagem 3D (avançado) · Protocolo · Diferencial: Atendimento no WhatsApp, Radiologia / raio-X (médio), Exocad (avançado) · Benefícios: Cursos pagos\nProjetos de protocolo. Equipe pequena.';
   await page.click('.vn-pub');await page.waitForTimeout(2300);
   ok(/Vaga publicada/.test(await page.$eval('.vn-ok',x=>x.innerText)),'publicar mostra a confirmação');
   const nv=await page.evaluate(()=>S.neg.vagas[0]);ok(nv.cargo==='Cadista'&&nv.area==='Protético'&&nv.det===esp&&nv.lugar==='Campinas / SP'&&(await page.evaluate(()=>S.neg.vagas.length))===3,'vaga gravada com todos os detalhes, uma vez só'+(nv.det===esp?'':' → '+nv.det));
   await page.evaluate(v=>{EPF.ver={id:'x',t:'vagas',d:{id:'E1',nome:'Lab Teste',tipo:'lab',vagas:[v,{cargo:'Antiga',area:'Protético',det:'CLT · seg a sex'}]}};epvPinta();},nv);await page.waitForTimeout(300);
-  ok((await page.$$eval('.epv .vg-card',x=>x.length))===2&&(await page.$$eval('.epv .vg-card:first-child .vg-ch span',x=>x.length))===17&&/Equipe pequena/.test(await page.$eval('.epv .vg-t',x=>x.innerText)),'página da empresa mostra a vaga completa, e a vaga antiga também');
+  ok((await page.$$eval('.epv .vg-card',x=>x.length))===2&&(await page.$$eval('.epv .vg-card:first-child .vg-ch span',x=>x.length))===18&&/Equipe pequena/.test(await page.$eval('.epv .vg-t',x=>x.innerText)),'página da empresa mostra a vaga completa, e a vaga antiga também');
   await page.screenshot({path:path.join(saida,'vaga-publica-pc.png')});await page.click('.epv-x');
   await page.screenshot({path:path.join(saida,'vaga-publicada-pc.png')});
   await page.click('[data-act="vagaOutra"]');ok((await page.evaluate(()=>S.vn.p===1&&!S.vn.esp.length))&&(await page.$eval('#vn-cargo',x=>x.value))==='','Publicar outra começa em branco');
@@ -271,10 +273,26 @@ async function abre(page,w,h){
   ok(!falta.length,'conhecimentos do perfil = conhecimentos da vaga, em todas as profissões'+falta.join());
   await page4.click('[data-act="cadCon"][data-v="Negociar e fechar"]');await page4.click('[data-act="cadCon"][data-v="Radiologia"]');await page4.click('[data-act="cadCon"][data-v="Cirurgia"]');await page4.click('[data-act="cadCon"][data-v="Cirurgia"]');await page4.click('[data-act="cadCon"][data-v="Excel"]');
   await page4.click('[data-act="cadCargo"][data-v="Ceramista"]');
-  ok((await page4.$eval('[data-act="cadCon"][data-v="Radiologia"]',x=>x.getAttribute('aria-pressed')+x.innerText))==='true✓ Radiologia (raio-X)','marcação continua depois de escolher o cargo');
+  ok((await page4.$eval('[data-act="cadCon"][data-v="Radiologia"]',x=>x.getAttribute('aria-pressed')+x.innerText))==='true✓ Radiologia / raio-X','marcação continua depois de escolher o cargo');
+  await page4.click('[data-act="cadConNv"][data-x="Radiologia"][data-n="b"]');await page4.waitForTimeout(700);
   await page4.screenshot({path:path.join(saida,'cadastro-conhecimentos-pc.png'),fullPage:true});
-  const row=await page4.evaluate(()=>{RL.user=RL.user||{id:'u'};var k=rlCadRow().cadastro;return JSON.stringify([k.con,k.equip]);});ok(row==='[["Negociar e fechar","Radiologia"],["Excel"]]','conhecimentos vão no que é gravado do cadastro → '+row);
+  const row=await page4.evaluate(()=>{RL.user=RL.user||{id:'u'};var k=rlCadRow().cadastro;return JSON.stringify([k.con,k.equip,k.conNv]);});ok(row==='[["Negociar e fechar","Radiologia"],["Excel"],{"Radiologia":"b"}]','conhecimentos vão no que é gravado do cadastro → '+row);
   const volta=await page4.evaluate(()=>{rlParaCad({nome:'Antiga Conta',prof:'Protético',cargo:'Ceramista',idade:30,sexo:'Feminino',uf:'SP',cidade:'Campinas',cadastro:{areas:['Fresagem']}});return JSON.stringify([S.cad.con,S.cad.cargo,S.cad.areas]);});ok(volta==='[[],"Ceramista",["Fresagem"]]','conta antiga abre igual');
+
+  // entrevista da prótese: técnico/auxiliar → setores → nível
+  await page4.evaluate(()=>{ACT.cadReset();S.role='novo';Object.assign(S.cad,{nome:'Pessoa Teste',prof:'Protético',passo:3,entOk:false});render();});
+  const prox=async()=>{await page4.click('[data-act="entProx"]');await page4.waitForTimeout(150);};const erro=()=>page4.evaluate(()=>S.cad.erro);
+  await page4.click('[data-act="opt"][data-v="apd"]');await prox();await page4.click('[data-act="opt"][data-v="0-3"]');await prox();
+  ok((await page4.$$eval('.ent .opt',x=>x.length))===6,'auxiliar também vê os 6 setores');await prox();ok(/pelo menos um setor/.test(await erro()),'sem setor não avança');
+  await page4.click('[data-act="tg"][data-v="cad"]');await page4.click('[data-act="tg"][data-v="ges"]');await prox();
+  ok(/Impressora 3D[\s\S]*Modelagem 3D[\s\S]*Fresadora[\s\S]*Scanner/.test(await page4.$eval('.ent-q',x=>x.innerText))&&/Iniciante/.test(await page4.$eval('.ent-q',x=>x.innerText)),'CAD/CAM com nível iniciante, médio e avançado');
+  await page4.waitForTimeout(900);await page4.screenshot({path:path.join(saida,'entrevista-cadcam-pc.png')});
+  await prox();ok(/nível em pelo menos uma/.test(await erro()),'sem nível não avança');
+  await page4.click('[data-act="entNv"][data-k="p-cad|Fresadora"][data-v="m"]');await prox();await page4.click('[data-act="entNv"][data-k="soft|Exocad"][data-v="b"]');await prox();
+  await page4.click('[data-act="entNv"][data-k="p-ges|Verter gesso"][data-v="a"]');await prox();
+  const fim=await page4.evaluate(()=>JSON.stringify([S.cad.entOk,S.cad.areas,S.cad.digital,S.cad.equip,S.cad.conNv,resumoDe(S.cad,'Protético')]));
+  ok(fim==='[true,["Fresadora","Verter gesso"],"mais",["Exocad"],{"Exocad":"b"},["Auxiliar de prótese","De 0 a 3 anos","Fresadora · médio","Exocad · iniciante","Verter gesso · avançado"]]','entrevista guarda setores e níveis → '+fim);
+  const velha=await page4.evaluate(()=>entResumo({digital:'nao',ent:{sub:'tpd',exp:'3-7',nv:{'gesso|Verter':'m'}}}).join('|'));ok(/Verter · médio/.test(velha),'conta antiga mantém as respostas dela');
 
   // celular (contexto próprio: resize no app recarrega a página quando <1024px)
   const page2=await nova(390,844);
