@@ -123,67 +123,85 @@ async function abre(page,w,h){
 
   // página especial de vaga, dentro da Rede
   await page.click('[data-act="vagaNova"]');await page.waitForSelector('#vn-f',{timeout:6000});await page.waitForFunction(()=>!document.querySelector('.rct'),null,{timeout:9000});await page.waitForTimeout(1500);
-  ok(!(await page.$('.vn.pausa')),'animação da página começa quando a cortina abre');
+  const tela=async t=>{await page.waitForFunction(t=>S.vn.t===t,t,{timeout:4000});await page.waitForTimeout(250);},cont=()=>page.click('.vn-pub');
+  ok(!(await page.$('.va.espera'))&&(await page.$eval('#va-q',x=>x.textContent))==='Quem você está procurando?','a Ana começa a falar quando a cortina abre');
+  ok(await page.$eval('#va',x=>{var r=x.getBoundingClientRect();return r.top===0&&r.left===0&&r.width===innerWidth&&r.height===innerHeight;}),'ocupa a tela cheia');
+  ok(!/inove|comiss[aã]o da|inadimpl/i.test(await page.$eval('#va',x=>x.innerText)),'nada da Inove na tela da vaga');
   ok(await page.evaluate(()=>S.redeOn&&!S.cfgOn&&S.rede.sec==='publicar'),'+ Publicar vaga sai das Configurações e entra na Rede');
   ok(!(await page.$('.rct')),'transição termina e some');
   await page.screenshot({path:path.join(saida,'vaga-nova-pc.png')});
-  await page.click('.vn-pub');ok(/Escolha ou escreva o cargo/.test(await page.$eval('#vn-erro',x=>x.innerText))&&!(await page.$('.vn-ok')),'sem cargo: avisa e não publica');
-  await page.click('[data-vn="area"][data-v="Corporativo"]');
+  await cont();await tela('cargo');await cont();ok(/Escolha ou escreva o cargo/.test(await page.$eval('#vn-erro',x=>x.innerText))&&(await page.evaluate(()=>S.vn.t))==='cargo'&&(await page.evaluate(()=>S.neg.vagas.length))===2,'sem cargo: avisa e não passa');
+  await page.click('[data-vnp="ct"],[data-vnp="esp"]');ok((await page.evaluate(()=>S.vn.t))==='cargo','sem cargo: a trilha também não pula');
+  const area=async a=>{if((await page.evaluate(()=>S.vn.t))!=='area'){await page.click('.va-pe [data-vnp="area"]');await tela('area');}await page.click('[data-vn="area"][data-v="'+a+'"]');await tela('cargo');};
   for(const [ar,pr] of [['Dentista','Dentista'],['Protético','Protético'],['ASB / TSB','ASB / TSB'],['Indústria e comércio','Indústria e comércio'],['Estágio','Estudante'],['Corporativo','Corporativo']]){
-    await page.click('[data-vn="area"][data-v="'+ar+'"]');
+    await area(ar);
     const [vg,pf]=await page.evaluate(pr=>[[].map.call(document.querySelectorAll('#vn-sug [data-vn]'),b=>b.getAttribute('data-v')),cargosDe({prof:pr}).filter(x=>!/^Dono de |^Não estou/.test(x))],pr);
     ok(vg.length>0&&JSON.stringify(vg)===JSON.stringify(pf),ar+': mesmos cargos do cadastro do perfil ('+vg.length+')');}
-  await page.click('[data-vn="cargo"][data-v="Gerente de clínica"]');ok((await page.$eval('#vn-cargo',x=>x.value))==='Gerente de clínica','sugestão preenche o cargo');
-  await page.click('[data-vn="area"][data-v="Dentista"]');ok((await page.$eval('#vn-cargo',x=>x.value))===''&&(await page.evaluate(()=>S.vn.cargo))==='','trocar de área limpa o cargo que não é dela');
-  await page.click('[data-vn="area"][data-v="Corporativo"]');
-  await page.click('[data-vn="area"][data-v="Protético"]');
+  await page.click('[data-vn="cargo"][data-v="Gerente de clínica"]');ok((await page.$eval('#vn-cargo',x=>x.value))==='Gerente de clínica','sugestão preenche o cargo');await tela('ct');ok(true,'escolher o cargo já passa para a próxima pergunta');
+  await page.click('.va-pe [data-vnp="cargo"]');await tela('cargo');await area('Dentista');ok((await page.$eval('#vn-cargo',x=>x.value))===''&&(await page.evaluate(()=>S.vn.cargo))==='','trocar de área limpa o cargo que não é dela');
+  await area('Protético');
   await page.fill('#vn-cargo','Cadista <b>');ok(/Cadista <b>/.test(await page.$eval('#vn-prev',x=>x.innerText)),'cartão não aceita HTML');
   await page.evaluate(()=>render());ok((await page.$eval('#vn-cargo',x=>x.value+(document.activeElement===x)))==='Cadista <b>true','redesenho no meio não perde o texto nem o cursor');
-  await page.click('[data-vn="cargo"][data-v="Cadista"]');await page.click('[data-vn="ct"][data-v="PJ"]');await page.click('[data-vn="qtd"][data-v="2 vagas"]');
+  await page.click('[data-vn="cargo"][data-v="Cadista"]');await tela('ct');await page.click('[data-vn="ct"][data-v="PJ"]');await page.click('[data-vn="qtd"][data-v="2 vagas"]');
   const prev=()=>page.$eval('#vn-prev',x=>x.innerText);
-  await page.click('.vn-pub');await page.waitForTimeout(700);
-  ok(await page.evaluate(()=>S.vn.p===2)&&(await page.evaluate(()=>S.neg.vagas.length))===2,'Continuar vai para O profissional sem publicar');
-  const ig=await page.evaluate(()=>{var q=k=>[].map.call(document.querySelectorAll('[data-vnm="'+k+'"],[data-vn="'+k+'"]'),b=>b.getAttribute('data-v'));return [JSON.stringify(q('esp'))===JSON.stringify(areasDe({prof:'Protético'})),ENT.exp.every(x=>q('exp').includes(x[1])),q('esc').every(x=>ESCOLAS.includes(x))];});
+  await cont();await tela('esp');
+  ok(await page.evaluate(()=>S.vn.t==='esp')&&(await page.evaluate(()=>S.neg.vagas.length))===2,'Continuar vai para O profissional sem publicar');
+  const ig=await page.evaluate(()=>{var d=document.createElement('div'),q=k=>{var V=S.vn,t=V.t;V.t=k;d.innerHTML=vaCorpo();V.t=t;return [].map.call(d.querySelectorAll('[data-vn="'+k+'"]'),b=>b.getAttribute('data-v'));};return [JSON.stringify([].concat.apply([],vaGrupos('esp').map(g=>g[1])))===JSON.stringify(areasDe({prof:'Protético'})),ENT.exp.every(x=>q('exp').includes(x[1])),q('esc').every(x=>ESCOLAS.includes(x))];});
   ok(ig.every(Boolean),'especialidades, experiência e formação = listas do perfil '+ig.join());
-  ok((await page.$$eval('#vn-corpo legend',x=>x.map(y=>y.innerText.replace(/\s*\(opcional\)/,'')).join('|'))).includes('CAD/CAM|Cerâmica e maquiagem|Gesso|Metal|Prótese analógica|Carga imediata'),'prótese separada por setor');
+  ok((await page.$$eval('#va-abas .ets button',x=>x.map(y=>y.innerText.trim()).join('|')))==='CAD/CAM|Cerâmica e maquiagem|Gesso|Metal|Prótese analógica|Carga imediata','prótese separada por setor, em abas');
   await page.click('[data-vn="niv"][data-v="Técnico (TPD)"]');await page.click('[data-vnm="esp"][data-v="Modelagem 3D"]');await page.click('[data-vnn][data-x="Modelagem 3D"][data-n="m"]');await page.click('[data-vnn][data-x="Modelagem 3D"][data-n="a"]');
-  ok(/Modelagem 3D \(avançado\)/.test(await prev()),'nível aparece no cartão');await page.click('[data-vnm="esp"][data-v="Protocolo"]');await page.click('[data-vnm="esp"][data-v="Fresadora"]');await page.click('[data-vnm="esp"][data-v="Fresadora"]');
-  await page.click('[data-vn="exp"][data-v="De 3 a 7 anos"]');ok(!(await page.isVisible('#vn-sitb')),'concluído ou cursando só aparece depois da formação');await page.click('[data-vn="esc"][data-v="Técnico"]');await page.click('[data-vn="sit"][data-v="Cursando"]');
+  ok(/Modelagem 3D \(avançado\)/.test(await prev()),'nível aparece no cartão');const abaDe=async(k,v)=>{const i=await page.evaluate(([k,v])=>vaGrupos(k).findIndex(g=>g[1].includes(v)),[k,v]);await page.click('[data-vab="'+k+'"][data-i="'+i+'"]');};await abaDe('esp','Protocolo');await page.click('[data-vnm="esp"][data-v="Protocolo"]');await abaDe('esp','Fresadora');await page.click('[data-vnm="esp"][data-v="Fresadora"]');await page.click('[data-vnm="esp"][data-v="Fresadora"]');
+  await page.waitForTimeout(400);await page.screenshot({path:path.join(saida,'vaga-passo2-pc.png')});await cont();await tela('exp');await page.click('[data-vn="exp"][data-v="De 3 a 7 anos"]');await tela('esc');ok(!(await page.isVisible('#vn-sitb')),'concluído ou cursando só aparece depois da formação');await page.click('[data-vn="esc"][data-v="Técnico"]');await page.click('[data-vn="sit"][data-v="Cursando"]');
   ok(/Formação: Técnico \(cursando\)/.test(await prev()),'cursando aparece no cartão');await page.click('[data-vn="esc"][data-v="Técnico"]');ok(!(await page.isVisible('#vn-sitb'))&&(await page.evaluate(()=>S.vn.sit))==='','desmarcar a formação limpa a situação');ok((await page.evaluate(()=>S.vn.esc))==='','clicar de novo desmarca o opcional');
   await page.click('[data-vn="esc"][data-v="Técnico"]');await page.click('[data-vn="sit"][data-v="Concluído"]');await page.click('[data-vnm="cro"]');
-  await page.waitForTimeout(400);await page.screenshot({path:path.join(saida,'vaga-passo2-pc.png')});
-  await page.click('.vn-pub');await page.waitForTimeout(600);
+  await cont();await tela('con');
   const con=await page.evaluate(()=>{var T=[].concat.apply([],Object.keys(AREAS).map(k=>AREAS[k])),ar=['Dentista','Protético','ASB / TSB','Corporativo','Indústria e comércio','Estágio'],f=[];
     VN_CON.forEach(g=>g[1].forEach(x=>{if(T.indexOf(x)<0)f.push(x);}));
     ar.forEach(a=>{var tudo=vagaEsp(a).concat.apply(vagaEsp(a),vagaCon(a).map(g=>g[1]));['Cirurgia','Radiologia','Agendamento','Apresentar orçamento','Negociar e fechar'].forEach(x=>{if(tudo.filter(y=>y===x).length!==1)f.push(a+'/'+x);});});return f;});
   ok(!con.length,'conhecimentos valem para todas as áreas, sem repetir, com os nomes do perfil'+(con.length?' → '+con.join():''));
-  ok((await page.$$eval('[data-vnm="eq"]',x=>x.length))===10&&/raio-X/.test(await page.$eval('#vn-corpo',x=>x.innerText)),'softwares e raio-X aparecem');
-  await page.click('[data-vnm="con"][data-v="Atendimento no WhatsApp"]');await page.click('[data-vnm="con"][data-v="Radiologia"]');await page.click('[data-vnm="eq"][data-v="Exocad"]');await page.click('[data-vnn="con"][data-x="Radiologia"][data-n="m"]');await page.click('[data-vnn="eq"][data-x="Exocad"][data-n="a"]');
+  await abaDe('con','Exocad');const nEq=await page.$$eval('[data-vnm="eq"]',x=>x.length);await abaDe('con','Radiologia');ok(nEq===10&&/raio-X/.test(await page.$eval('#vn-corpo',x=>x.innerText)),'softwares e raio-X aparecem');
+  await abaDe('con','Atendimento no WhatsApp');await page.click('[data-vnm="con"][data-v="Atendimento no WhatsApp"]');await abaDe('con','Radiologia');await page.click('[data-vnm="con"][data-v="Radiologia"]');await page.click('[data-vnn="con"][data-x="Radiologia"][data-n="m"]');await abaDe('con','Exocad');await page.click('[data-vnm="eq"][data-v="Exocad"]');await page.click('[data-vnn="eq"][data-x="Exocad"][data-n="a"]');
   await page.waitForTimeout(400);await page.screenshot({path:path.join(saida,'vaga-passo-con-pc.png')});
-  await page.click('.vn-pub');await page.waitForTimeout(600);
+  await cont();await tela('loc');
   await page.click('[data-vn="onde"][data-v="outra"]');await page.selectOption('#vn-uf','SP');await page.click('.vn-pub');await page.waitForTimeout(200);
-  ok(/estado e a cidade/.test(await page.$eval('#vn-ecid',x=>x.innerText))&&(await page.evaluate(()=>S.vn.p))===4,'outra cidade sem preencher: avisa e não passa');
+  ok(/estado e a cidade/.test(await page.$eval('#vn-ecid',x=>x.innerText))&&(await page.evaluate(()=>S.vn.t))==='loc','outra cidade sem preencher: avisa e não passa');
   await page.fill('#vn-cid','Campinas');ok((await page.$eval('#vn-ecid',x=>x.textContent))==='','aviso da cidade some quando preenche certo');ok(/Local: Campinas \/ SP/.test(await prev()),'cartão mostra a outra cidade');
   await page.click('[data-vn="loc"][data-v="Home office"]');ok(!(await page.isVisible('#vn-uf'))&&!/Campinas/.test(await prev()),'home office não pede cidade');await page.click('[data-vn="loc"][data-v="Presencial"]');
-  await page.click('[data-vn="via"][data-v="Viagens às vezes"]');await page.click('[data-vn="ini"][data-v="Imediato"]');await page.click('[data-vnm="ter"][data-v="CNH"]');await page.click('[data-vn="dias"][data-v="Seg a sex"]');await page.click('[data-vnm="tur"][data-v="Manhã"]');await page.click('[data-vnm="tur"][data-v="Tarde"]');
-  await page.waitForTimeout(300);await page.screenshot({path:path.join(saida,'vaga-passo4-pc.png')});await page.click('.vn-pub');await page.waitForTimeout(600);
+  await cont();await tela('hora');ok((await page.$eval('.vn-pub',x=>x.innerText))==='Pular','pergunta opcional pode pular');await page.click('[data-vn="dias"][data-v="Seg a sex"]');await page.click('[data-vnm="tur"][data-v="Manhã"]');await page.click('[data-vnm="tur"][data-v="Tarde"]');
+  await page.waitForTimeout(300);await page.screenshot({path:path.join(saida,'vaga-passo4-pc.png')});ok((await page.$eval('.vn-pub',x=>x.innerText))==='Continuar','depois de responder vira Continuar');await cont();await tela('extra');
+  await page.click('[data-vn="via"][data-v="Viagens às vezes"]');await page.click('[data-vn="ini"][data-v="Imediato"]');await page.click('[data-vnm="ter"][data-v="CNH"]');await cont();await tela('pag');
   ok(!(await page.isVisible('#vn-val')),'valor escondido em A combinar');const pago=await page.evaluate(()=>{var b={de:'',ate:'',pct:'',val:''},f=o=>vnPago(Object.assign({},b,o));return [f({pg:'A combinar',de:'9'}),f({pg:'Fixo'}),f({pg:'Fixo',de:'2500',ate:'3.500'}),f({pg:'Fixo',de:'3500',ate:'2500'}),f({pg:'Fixo',de:'2.500,50'}),f({pg:'Fixo',ate:'3000'}),f({pg:'Fixo + comissão',de:'2000',ate:'2000',pct:'5%'}),f({pg:'Comissão',pct:'30 a 40'}),f({pg:'Diária',de:'200'}),f({pg:'Por produção',val:'R$ 30 por elemento'}),f({pg:'Escrever do meu jeito',val:'2 salários · bônus'}),f({pg:'Escrever do meu jeito'})].join('|').replace(/\u00a0/g,' ');});
   ok(pago==='Salário a combinar|Salário fixo|Salário: R$ 2.500 a R$ 3.500|Salário: R$ 2.500 a R$ 3.500|Salário: a partir de R$ 2.500,50|Salário: até R$ 3.000|Salário: R$ 2.000 + comissão de 5%|Comissão de 30 a 40%|Diária: a partir de R$ 200|Por produção: R$ 30 por elemento|Salário: 2 salários bônus|Salário a combinar','salário: todas as formas → '+pago);
   await page.click('[data-vn="pg"][data-v="Escrever do meu jeito"]');ok(await page.isVisible('#vn-val'),'campo para escrever do seu jeito');
+  await page.click('[data-vn="pg"][data-v="Diária"]');await page.$eval('[data-vnr="de"]',x=>{x.value=250;x.dispatchEvent(new Event('input',{bubbles:true}));});ok(/R\$\s250 a R\$\s300/.test(await page.$eval('#va-fx',x=>x.textContent))&&(await page.$eval('#vn-de',x=>x.value))==='250'&&/Diária: R\$\s250 a R\$\s300/.test(await prev()),'barra do valor preenche o campo e o cartão');
   await page.click('[data-vn="pg"][data-v="Fixo + comissão"]');await page.fill('#vn-de','2500');await page.fill('#vn-ate','3500');await page.fill('#vn-pct','5');
-  await page.click('[data-vn="alo"][data-v="Sim"]');await page.click('[data-vn="car"][data-v="Não"]');await page.click('[data-vnm="ben"][data-v="Cursos pagos"]');await page.fill('#vn-txt','Projetos de protocolo.\nEquipe pequena.');
-  await page.waitForTimeout(300);await page.screenshot({path:path.join(saida,'vaga-passo3-pc.png')});
-  await page.click('[data-vnp="2"]');await page.waitForTimeout(500);ok((await page.$eval('[data-vnm="esp"][data-v="Protocolo"]',x=>x.getAttribute('aria-pressed')))==='true','voltar um passo guarda as escolhas');
-  for(let k=0;k<3;k++){await page.click('.vn-pub');await page.waitForTimeout(500);}ok((await page.$eval('#vn-txt',x=>x.value)).includes('Equipe pequena'),'texto continua lá');
+  await page.waitForTimeout(300);await page.screenshot({path:path.join(saida,'vaga-passo3-pc.png')});await cont();await tela('ben');
+  await page.click('[data-vn="alo"][data-v="Sim"]');await page.click('[data-vn="car"][data-v="Não"]');await page.click('[data-vnm="ben"][data-v="Cursos pagos"]');await cont();await tela('txt');await page.fill('#vn-txt','Projetos de protocolo.\nEquipe pequena.');
+  await page.click('.va-tr [data-vnp="esp"]');await tela('esp');await abaDe('esp','Protocolo');ok((await page.$eval('[data-vnm="esp"][data-v="Protocolo"]',x=>x.getAttribute('aria-pressed')))==='true','voltar guarda as escolhas');
+  await page.click('[data-vnp="rev"]');await tela('rev');ok(/Equipe pequena/.test(await page.$eval('.va-rev',x=>x.innerText)),'a revisão mostra a vaga inteira');
   const esp='PJ · 2 vagas · Presencial · Local: Campinas / SP · Seg a sex · Manhã e Tarde · Salário: R$ 2.500 a R$ 3.500 + comissão de 5% · Oferece alojamento · Sem plano de carreira · Início: imediato · Viagens às vezes · Experiência desejada: de 3 a 7 anos · Formação: Técnico (concluído) · Técnico (TPD) · CRO de TPD ativo · CNH · Modelagem 3D (avançado) · Protocolo · Diferencial: Atendimento no WhatsApp, Radiologia / raio-X (médio), Exocad (avançado) · Benefícios: Cursos pagos\nProjetos de protocolo. Equipe pequena.';
-  await page.click('.vn-pub');await page.waitForTimeout(2300);
-  ok(/Vaga publicada/.test(await page.$eval('.vn-ok',x=>x.innerText)),'publicar mostra a confirmação');
+  await page.screenshot({path:path.join(saida,'vaga-revisao-pc.png')});await cont();await page.waitForTimeout(1500);
+  ok(/Vaga publicada/.test(await page.$eval('#va-q',x=>x.innerText)),'publicar mostra a confirmação');
   const nv=await page.evaluate(()=>S.neg.vagas[0]);ok(nv.cargo==='Cadista'&&nv.area==='Protético'&&nv.det===esp&&nv.lugar==='Campinas / SP'&&(await page.evaluate(()=>S.neg.vagas.length))===3,'vaga gravada com todos os detalhes, uma vez só'+(nv.det===esp?'':' → '+nv.det));
   await page.evaluate(v=>{EPF.ver={id:'x',t:'vagas',d:{id:'E1',nome:'Lab Teste',tipo:'lab',vagas:[v,{cargo:'Antiga',area:'Protético',det:'CLT · seg a sex'}]}};epvPinta();},nv);await page.waitForTimeout(300);
   ok((await page.$$eval('.epv .vg-card',x=>x.length))===2&&(await page.$$eval('.epv .vg-card:first-child .vg-ch span',x=>x.length))===20&&/Equipe pequena/.test(await page.$eval('.epv .vg-t',x=>x.innerText)),'página da empresa mostra a vaga completa, e a vaga antiga também');
   await page.screenshot({path:path.join(saida,'vaga-publica-pc.png')});await page.click('.epv-x');
   await page.screenshot({path:path.join(saida,'vaga-publicada-pc.png')});
-  await page.click('[data-act="vagaOutra"]');ok((await page.evaluate(()=>S.vn.p===1&&!S.vn.esp.length))&&(await page.$eval('#vn-cargo',x=>x.value))==='','Publicar outra começa em branco');
+  await page.click('[data-act="vagaOutra"]');ok((await page.evaluate(()=>S.vn.t==='area'&&!S.vn.esp.length&&!S.vn.cargo)),'Publicar outra começa em branco');
+  // contar em uma frase
+  const fr=await page.evaluate(()=>{var f=t=>{var P=vaFrase(t);if(!P)return 'nada';vnZera();P.forEach(x=>x(S.vn));return S.vn.area+'|'+S.vn.cargo+'|'+vnDet(S.vn).replace(/\u00a0/g,' ');};return [
+    f('Preciso de 2 ceramistas com maquiagem avançado e facetas, CLT, presencial em Contagem, segunda a sexta de manhã, salário de 3 mil a 4,5 mil, com alojamento e vale transporte'),
+    f('recepcionista, seg a sáb, R$ 1.800, sem experiência, começo imediato'),f('dentista ortodontista PJ comissão de 40%'),f('procuro uma cadista home office, Exocad, a combinar, sem alojamento, 5 anos de experiência'),f('bom dia, tudo bem?')];});
+  ok(fr[0]==='Protético|Ceramista|CLT · 2 vagas · Presencial · Local: Contagem / MG · Seg a sex · Manhã · Salário: R$ 3.000 a R$ 4.500 · Oferece alojamento · Maquiagem (avançado) · Facetas · Benefícios: Vale-transporte','frase completa → '+fr[0]);
+  ok(fr[1]==='Corporativo|Recepcionista|CLT · Presencial · Seg a sáb · Salário: a partir de R$ 1.800 · Início: imediato · Não precisa de experiência','frase curta → '+fr[1]);
+  ok(/^Dentista\|Ortodontista\|PJ · Presencial · Comissão de 40%/.test(fr[2]),'frase com comissão → '+fr[2]);
+  ok(/^Protético\|Cadista\|CLT · Home office · Salário a combinar · Sem alojamento · Experiência desejada: de 3 a 7 anos/.test(fr[3])&&/Exocad/.test(fr[3]),'frase com home office → '+fr[3]);ok(fr[4]==='nada','frase sem cargo não inventa');
+  await page.evaluate(()=>{vnZera();vaPinta();});await page.click('#va-frase');await tela('frase');await page.fill('#vn-fr','oi');await cont();ok(/Não achei o cargo/.test(await page.$eval('#vn-erro',x=>x.innerText)),'frase sem cargo: explica o que falta');
+  await page.fill('#vn-fr','ceramista CLT, seg a sex, 3 mil a 4 mil');await cont();await tela('exp');ok((await page.evaluate(()=>S.vn.fila.join()))==='exp','depois da frase só pergunta o que falta');
+  await page.click('[data-vn="exp"][data-v="Não precisa"]');await tela('rev');ok(/Ceramista[\s\S]*3\.000 a R\$\s4\.000[\s\S]*Não precisa de experiência/.test(await page.$eval('.va-rev',x=>x.innerText)),'e termina na revisão');
+  await page.evaluate(()=>{ACT.vagaVolta();});await page.waitForSelector('.cfe',{timeout:6000});await page.waitForFunction(()=>!document.querySelector('.rct'),null,{timeout:9000});ok(!(await page.evaluate(()=>document.body.classList.contains('va-on'))),'sair devolve a rolagem da página');
+  await page.click('[data-act="vagaNova"]');await page.waitForSelector('.va-cont',{timeout:6000});await page.waitForFunction(()=>!document.querySelector('.rct'),null,{timeout:9000});await page.waitForTimeout(400);await page.click('.va-cont');await tela('rev');ok(await page.evaluate(()=>S.vn.cargo==='Ceramista'),'dá para continuar a vaga que ficou pela metade');
+  await page.evaluate(()=>{vnZera();vaPinta();});
   await page.click('[data-act="vagaVolta"]');await page.waitForSelector('.cfe',{timeout:6000});await page.waitForFunction(()=>!document.querySelector('.rct'),null,{timeout:9000});await page.waitForTimeout(300);
   ok(/Cadista/.test(await painel())&&/Minhas vagas/.test(await painel()),'voltar cai em Minha empresa, etiqueta Vagas');
   await page.click('[data-act="negVagaTira"]');await page.waitForTimeout(200);
@@ -318,7 +336,9 @@ async function abre(page,w,h){
 
   await page2.evaluate(()=>{S.cfeT='vagas';render();});await page2.click('[data-act="vagaNova"]');await page2.waitForSelector('#vn-f',{timeout:6000});await page2.waitForFunction(()=>!document.querySelector('.rct'),null,{timeout:9000});await page2.waitForTimeout(1500);
   ok((await page2.evaluate(()=>document.documentElement.scrollWidth))<=391,'celular: página de vaga sem rolagem para o lado');
-  await page2.click('[data-vn="cargo"]');await page2.click('.vn-pub');await page2.waitForTimeout(700);
+  const cabe=()=>page2.evaluate(()=>{var b=document.querySelector('.vn-pub').getBoundingClientRect(),m=document.getElementById('va-meio');return b.bottom<=innerHeight&&b.right<=innerWidth&&m.scrollWidth<=m.clientWidth+1&&m.clientHeight>150;}),nao=[];
+  await page2.evaluate(()=>{S.vn.area='Protético';S.vn.cargo='Ceramista';});for(const t of await page2.evaluate(()=>VA_SEQ.concat('frase'))){await page2.evaluate(t=>{vnVai(t);if(t==='pag'){S.vn.pg='Fixo + comissão';vaPinta();}},t);await page2.waitForTimeout(700);if(!(await cabe()))nao.push(t);}
+  ok(!nao.length,'celular: em toda pergunta o botão aparece e nada corta na lateral'+(nao.length?' → '+nao.join():''));await page2.evaluate(()=>vnVai('esp'));await page2.waitForTimeout(900);
   ok((await page2.evaluate(()=>document.documentElement.scrollWidth))<=391,'celular: passo 2 sem rolagem para o lado');
   await page2.screenshot({path:path.join(saida,'vaga-nova-cel.png')});
 
