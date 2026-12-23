@@ -148,8 +148,9 @@ async function abre(page,w,h){
   ok((await page.$$eval('#vn-corpo legend',x=>x.map(y=>y.innerText.replace(/\s*\(opcional\)/,'')).join('|'))).includes('CAD/CAM|Cerâmica e maquiagem|Gesso|Metal|Prótese analógica|Carga imediata'),'prótese separada por setor');
   await page.click('[data-vn="niv"][data-v="Técnico (TPD)"]');await page.click('[data-vnm="esp"][data-v="Modelagem 3D"]');await page.click('[data-vnn][data-x="Modelagem 3D"][data-n="m"]');await page.click('[data-vnn][data-x="Modelagem 3D"][data-n="a"]');
   ok(/Modelagem 3D \(avançado\)/.test(await prev()),'nível aparece no cartão');await page.click('[data-vnm="esp"][data-v="Protocolo"]');await page.click('[data-vnm="esp"][data-v="Fresadora"]');await page.click('[data-vnm="esp"][data-v="Fresadora"]');
-  await page.click('[data-vn="exp"][data-v="De 3 a 7 anos"]');await page.click('[data-vn="esc"][data-v="Técnico"]');await page.click('[data-vn="esc"][data-v="Técnico"]');ok((await page.evaluate(()=>S.vn.esc))==='','clicar de novo desmarca o opcional');
-  await page.click('[data-vn="esc"][data-v="Técnico"]');await page.click('[data-vnm="cro"]');
+  await page.click('[data-vn="exp"][data-v="De 3 a 7 anos"]');ok(!(await page.isVisible('#vn-sitb')),'concluído ou cursando só aparece depois da formação');await page.click('[data-vn="esc"][data-v="Técnico"]');await page.click('[data-vn="sit"][data-v="Cursando"]');
+  ok(/Formação: Técnico \(cursando\)/.test(await prev()),'cursando aparece no cartão');await page.click('[data-vn="esc"][data-v="Técnico"]');ok(!(await page.isVisible('#vn-sitb'))&&(await page.evaluate(()=>S.vn.sit))==='','desmarcar a formação limpa a situação');ok((await page.evaluate(()=>S.vn.esc))==='','clicar de novo desmarca o opcional');
+  await page.click('[data-vn="esc"][data-v="Técnico"]');await page.click('[data-vn="sit"][data-v="Concluído"]');await page.click('[data-vnm="cro"]');
   await page.waitForTimeout(400);await page.screenshot({path:path.join(saida,'vaga-passo2-pc.png')});
   await page.click('.vn-pub');await page.waitForTimeout(600);
   const con=await page.evaluate(()=>{var T=[].concat.apply([],Object.keys(AREAS).map(k=>AREAS[k])),ar=['Dentista','Protético','ASB / TSB','Corporativo','Indústria e comércio','Estágio'],f=[];
@@ -170,7 +171,7 @@ async function abre(page,w,h){
   await page.waitForTimeout(300);await page.screenshot({path:path.join(saida,'vaga-passo3-pc.png')});
   await page.click('[data-vnp="2"]');await page.waitForTimeout(500);ok((await page.$eval('[data-vnm="esp"][data-v="Protocolo"]',x=>x.getAttribute('aria-pressed')))==='true','voltar um passo guarda as escolhas');
   for(let k=0;k<3;k++){await page.click('.vn-pub');await page.waitForTimeout(500);}ok((await page.$eval('#vn-txt',x=>x.value)).includes('Equipe pequena'),'texto continua lá');
-  const esp='PJ · 2 vagas · Presencial · Local: Campinas / SP · Seg a sex · Manhã e Tarde · Fixo: R$ 3.500 · Início: imediato · Viagens às vezes · Experiência desejada: de 3 a 7 anos · Formação: Técnico · Técnico (TPD) · CRO de TPD ativo · CNH · Modelagem 3D (avançado) · Protocolo · Diferencial: Atendimento no WhatsApp, Radiologia / raio-X (médio), Exocad (avançado) · Benefícios: Cursos pagos\nProjetos de protocolo. Equipe pequena.';
+  const esp='PJ · 2 vagas · Presencial · Local: Campinas / SP · Seg a sex · Manhã e Tarde · Fixo: R$ 3.500 · Início: imediato · Viagens às vezes · Experiência desejada: de 3 a 7 anos · Formação: Técnico (concluído) · Técnico (TPD) · CRO de TPD ativo · CNH · Modelagem 3D (avançado) · Protocolo · Diferencial: Atendimento no WhatsApp, Radiologia / raio-X (médio), Exocad (avançado) · Benefícios: Cursos pagos\nProjetos de protocolo. Equipe pequena.';
   await page.click('.vn-pub');await page.waitForTimeout(2300);
   ok(/Vaga publicada/.test(await page.$eval('.vn-ok',x=>x.innerText)),'publicar mostra a confirmação');
   const nv=await page.evaluate(()=>S.neg.vagas[0]);ok(nv.cargo==='Cadista'&&nv.area==='Protético'&&nv.det===esp&&nv.lugar==='Campinas / SP'&&(await page.evaluate(()=>S.neg.vagas.length))===3,'vaga gravada com todos os detalhes, uma vez só'+(nv.det===esp?'':' → '+nv.det));
