@@ -1,7 +1,10 @@
-// Rede · Cursos e lives (protótipo sem banco): aluno, professor e aprovação. Rode com o servidor local na porta 8765.
-const {chromium}=require('playwright');const path=require('path');let falhas=0;const R=[];const ok=(c,t)=>{R.push((c?'ok   ':'FALHOU ')+t);if(!c)falhas++;};
+// Rede · Cursos e lives (protótipo sem banco): aluno, professor e aprovação. O servidor local (porta 8765) é iniciado pelo próprio teste.
+const {chromium}=require('playwright');const http=require('http');const fs=require('fs');const path=require('path');let falhas=0;const R=[];const ok=(c,t)=>{R.push((c?'ok   ':'FALHOU ')+t);if(!c)falhas++;};
 const DIR=process.argv[2]||path.join(__dirname,'dados'),SAIDA=path.join(__dirname,'saida');
-(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1440,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept(d.type()==='prompt'?'Áudio ruim':undefined));
+const VID=path.join(__dirname,'..','app','img','temas','cystreet.mp4');
+const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.webm':'video/webm','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
+(async()=>{const srv=await new Promise(res=>{const s=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u.endsWith('/'))u+='index.html';fs.readFile(path.join(__dirname,'..',u),(e,d)=>{if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'Content-Type':MIME[path.extname(u).toLowerCase()]||'application/octet-stream'});r.end(d);});});s.listen(8765,()=>res(s));});
+const b=await chromium.launch();const p=await b.newPage({viewport:{width:1440,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept(d.type()==='prompt'?'Áudio ruim':undefined));
  await p.goto('http://localhost:8765/odonto/app/');await p.waitForTimeout(1000);
  await p.evaluate(()=>{try{localStorage.clear();}catch(e){}document.documentElement.setAttribute('data-theme','light');if(!S.dent)S.dent=dCarrega()||dSeed('Carla');S.role='dent';RL.admin=true;S.redeOn=true;S.rede.sec='cursos';CUR.d=null;CUR.v='explorar';render();});
  await p.waitForTimeout(500);
@@ -25,8 +28,11 @@ const DIR=process.argv[2]||path.join(__dirname,'dados'),SAIDA=path.join(__dirnam
  await p.fill('[data-cuf=titulo]','Exocad: protocolo sobre implante');await p.selectOption('[data-cuf=esp]','CAD/CAM');await p.fill('[data-cuf=desc]','Do escaneamento ao desenho final do protocolo.');
  await p.setInputFiles('[data-cu-capa]',path.join(DIR,'capa-teste.jpg'));await p.waitForTimeout(500);
  await p.fill('.cu-ela input[data-cua$="|t"]','Planejamento');
- await p.setInputFiles('.cu-ela [data-cu-vid]',path.join(DIR,'aula-teste.mp4'));await p.waitForTimeout(1500);
- const vi=await p.$eval('.cu-vinfo',x=>x.innerText).catch(()=>'');ok(/1080p/.test(vi)&&/2 min/.test(vi),'vídeo enviado: lê resolução e duração do arquivo → '+vi);
+  const meta=await p.evaluate(()=>{const v=document.createElement('video');v.preload='metadata';v.src='/app/img/temas/cystreet.mp4';return new Promise(res=>{const t=setTimeout(()=>res({h:0,d:0}),8000);v.onloadedmetadata=()=>{clearTimeout(t);res({h:v.videoHeight||0,d:isFinite(v.duration)?v.duration:0});};});});
+  const resTx=meta.h>=2100?'4K':meta.h>=1400?'1440p':meta.h>=1060?'1080p (Full HD)':meta.h>=700?'720p (HD)':meta.h?meta.h+'p':'?';
+  const minTx=Math.max(1,Math.round(meta.d/60));
+  await p.setInputFiles('.cu-ela [data-cu-vid]',VID);await p.waitForTimeout(1500);
+  const vi=await p.$eval('.cu-vinfo',x=>x.innerText).catch(()=>'');ok(vi.indexOf(resTx)>=0&&vi.indexOf(minTx+' min')>=0,'vídeo enviado: lê resolução e duração do arquivo → '+vi);
  await p.click('[data-cu=a-nova]');await p.waitForTimeout(200);await p.fill('.cu-ela li:nth-child(2) input[data-cua$="|t"]','Desenho da barra');
  await p.click('.cu-ela li:nth-child(2) [data-cu=a-sobe]');await p.waitForTimeout(200);
  ok((await p.$eval('.cu-ela li:first-child input[data-cua$="|t"]',x=>x.value))==='Desenho da barra','reordenar aulas');
@@ -54,4 +60,4 @@ const DIR=process.argv[2]||path.join(__dirname,'dados'),SAIDA=path.join(__dirnam
  const larg=await p.evaluate(()=>{var o=[];document.querySelectorAll('body *').forEach(function(e){var r=e.getBoundingClientRect();if(r.right>392&&r.width>0)o.push((e.className||e.tagName)+' '+Math.round(r.right));});var a=document.querySelector('.cu'),c=[];while(a&&a!==document.body){c.push((a.className||a.tagName).toString().slice(0,30)+':'+Math.round(a.getBoundingClientRect().width)+':'+getComputedStyle(a).display);a=a.parentElement;}return [document.documentElement.scrollWidth,c.join(' < ')];});ok(larg[0]<=391,'celular sem rolagem para o lado'+(larg[0]>391?' → '+larg[1]:''));
  await p.screenshot({path:path.join(SAIDA,'cursos-7-celular.png'),fullPage:true});
  ok(errs.length===0,'nenhum erro de JavaScript'+(errs.length?' → '+errs.join(' ; '):''));
- console.log(R.join('\n'));console.log(falhas?('\n'+falhas+' FALHA(S)'):'\nTUDO PASSOU ('+R.length+' conferências)');await b.close();process.exit(falhas?1:0);})();
+  console.log(R.join('\n'));console.log(falhas?('\n'+falhas+' FALHA(S)'):'\nTUDO PASSOU ('+R.length+' conferências)');try{srv.close();}catch(e){}await b.close();process.exit(falhas?1:0);})();
