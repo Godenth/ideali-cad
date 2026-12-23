@@ -3042,7 +3042,7 @@ body.espelho .elb-ban{display:none!important}
 .vn-ch[aria-pressed="true"]{border-color:var(--k,#2563EB);background:color-mix(in srgb,var(--k,#2563EB) 17%,var(--rsf));box-shadow:0 0 0 1.5px var(--k,#2563EB)}.vn-ch[aria-pressed="true"] i{transform:scale(1.5)}
 .mini .vn-ch{padding:7px 12px;font-size:.86rem;font-weight:600;border-radius:999px}
 .vn-st{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.vn-st small{flex:1 1 100%;color:var(--rmu);font-weight:700;font-size:.82rem;margin-top:4px}
-.vn-sit .vn-lb{margin-top:16px}
+.vn-sit .vn-lb{margin-top:16px}.vn-pgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}.vn-pgs label>span{display:block;margin-bottom:6px;font-weight:700;font-size:.88rem;color:var(--rtx)}.vn-sn{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px}
 .vn-lb{display:block;margin:14px 0 8px;font-weight:700;font-size:.92rem;color:var(--rtx)}.vn-f textarea{resize:vertical;min-height:92px}
 .vn-ps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.vn-ps button{width:100%;border:0;border-top:4px solid var(--rln);background:none;color:var(--rmu);font:inherit;font-weight:700;text-align:left;padding:11px 0 4px;display:flex;align-items:center;gap:9px;cursor:pointer;transition:border-color .35s,color .35s}
 .vn-ps i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.85rem;flex:none;border:1.5px solid var(--rln)}.vn-ps .on button{border-color:#14B8A6;color:var(--rtx)}.vn-ps .on i{background:#0F766E;border-color:#0F766E;color:#fff}.vn-ps .ok button{border-color:#0F766E;color:var(--rtx)}.vn-ps .ok i{border-color:#14B8A6;color:#14B8A6}.vn-ps button:focus-visible{outline:3px solid #14B8A6;outline-offset:3px;border-radius:4px}
@@ -9802,7 +9802,7 @@ var VN_CT=['CLT','PJ','Freela','Estágio','Temporário'];
 function vagaOpc(a){return vagaCargos(a).map(function(x){return '<option value="'+esc(x)+'">';}).join('');}
 document.addEventListener('change',function(ev){if(ev.target.id!=='nv-area')return;var d=$('nv-cgs');if(d)d.innerHTML=vagaOpc(ev.target.value);});
 function vnPode(){return !!(S.neg&&!MEM.dono&&!ESP.dono);}
-function vnZera(){S.vn={p:1,cargo:'',area:S.neg?negArea0(S.neg):'Protético',ct:'CLT',qtd:'1 vaga',esp:[],con:[],nv:{},niv:'',exp:'',esc:'',sit:'',cro:[],eq:[],loc:'Presencial',onde:'emp',uf:(S.neg&&S.neg.uf)||'',cid:'',via:'',ini:'',ter:[],dias:'',tur:[],pg:'A combinar',val:'',ben:[],txt:'',ok:null,anim:true};}
+function vnZera(){S.vn={p:1,cargo:'',area:S.neg?negArea0(S.neg):'Protético',ct:'CLT',qtd:'1 vaga',esp:[],con:[],nv:{},niv:'',exp:'',esc:'',sit:'',cro:[],eq:[],loc:'Presencial',onde:'emp',uf:(S.neg&&S.neg.uf)||'',cid:'',via:'',ini:'',ter:[],dias:'',tur:[],pg:'A combinar',de:'',ate:'',pct:'',val:'',alo:'',car:'',ben:[],txt:'',ok:null,anim:true};}
 function vnFalta(){return S.vn.cargo.trim().length<3;}
 /* tudo que descreve o profissional sai das listas do perfil: AREAS, ENT.exp, ESCOLAS, EQUIP e LOCAIS */
 function vagaPerfil(a){return a==='Estágio'?'Estudante':a;}
@@ -9821,16 +9821,28 @@ function vnCargos(a,sel){var K=vagaSet(a);if(!K.length)return vnChips(vagaCargos
 var VN_CRO={'Dentista':'CRO ativo','Protético':'CRO de TPD ativo','ASB / TSB':'CRO de ASB ou TSB ativo'};
 /* mesmos nomes da situação no perfil (odo_perfis.situacao) */
 var VN_SIT=['Concluído','Cursando'],VN_NIV=['Técnico (TPD)','Auxiliar (APD)','Tanto faz'],VN_EXP=['Não precisa','Até 6 meses'].concat(ENT.exp.map(function(x){return x[1];})),VN_ESC=ESCOLAS.filter(function(x){return !/^Ensino (completo|incompleto)$/.test(x);});
-var VN_QTD=['1 vaga','2 vagas','3 vagas','4 ou mais vagas'],VN_DIAS=['Seg a sex','Seg a sáb','Só sábados','1 ou 2 dias por semana','A combinar'],VN_TUR=['Manhã','Tarde','Noite','Integral'],VN_PG=['A combinar','Fixo','Comissão','Fixo + comissão','Diária','Por produção'],
+var VN_QTD=['1 vaga','2 vagas','3 vagas','4 ou mais vagas'],VN_DIAS=['Seg a sex','Seg a sáb','Só sábados','1 ou 2 dias por semana','A combinar'],VN_TUR=['Manhã','Tarde','Noite','Integral'],VN_PG=['A combinar','Fixo','Fixo + comissão','Comissão','Diária','Por produção','Escrever do meu jeito'],VN_SN=['Sim','Não'],
   VN_VIA=['Não precisa viajar','Viagens às vezes','Viagens com frequência'],VN_INI=['Imediato','Em até 30 dias','A combinar'],VN_TER=['CNH','Veículo próprio','Inglês','Espanhol'],
   VN_BEN=['Vale-transporte','Vale-refeição','Vale-alimentação','Plano de saúde','Plano odontológico','Seguro de vida','Bônus por meta','Cursos pagos','Estacionamento','Auxílio-combustível','Ajuda de custo para mudança','Material fornecido','Auxiliar na cadeira'];
 /* o banco devolve cargo, área e det: os detalhes vão em det como "item · item" e o texto livre na linha de baixo */
 function vnLugar(V){return V.loc!=='Home office'&&V.onde==='outra'&&V.cid.trim()?munNome(V.uf,V.cid).replace(/[·\n]/g,' ').trim()+(V.uf?' / '+V.uf:''):'';}
 function vnLista(V){var L=[V.ct],lg=vnLugar(V),dif=V.con.concat(V.eq).map(vnNome);if(V.qtd!=='1 vaga')L.push(V.qtd);L.push(V.loc);if(lg)L.push('Local: '+lg);if(V.dias)L.push(V.dias==='A combinar'?'Dias a combinar':V.dias);if(V.tur.length)L.push(V.tur.join(' e ').replace(/ e (?=.* e )/g,', '));
-  L.push(vnPago(V));if(V.ini)L.push('Início: '+V.ini.charAt(0).toLowerCase()+V.ini.slice(1));if(V.via)L.push(V.via);
+  L.push(vnPago(V));if(V.alo)L.push(V.alo==='Sim'?'Oferece alojamento':'Sem alojamento');if(V.car)L.push(V.car==='Sim'?'Tem plano de carreira':'Sem plano de carreira');if(V.ini)L.push('Início: '+V.ini.charAt(0).toLowerCase()+V.ini.slice(1));if(V.via)L.push(V.via);
   if(V.exp)L.push(V.exp==='Não precisa'?'Não precisa de experiência':'Experiência desejada: '+V.exp.charAt(0).toLowerCase()+V.exp.slice(1));if(V.esc)L.push('Formação: '+V.esc+(V.sit?' ('+V.sit.toLowerCase()+')':''));
   if(V.niv&&V.niv!=='Tanto faz')L.push(V.niv);L=L.concat(V.cro,V.ter,V.esp.map(vnNome));if(dif.length)L.push('Diferencial: '+dif.join(', '));return V.ben.length?L.concat('Benefícios: '+V.ben.join(', ')):L;}
-function vnPago(V){var v=V.val.replace(/[·\n]/g,' ').trim();return V.pg==='A combinar'?'Salário a combinar':(V.pg==='Diária'?'Diária':V.pg)+(v?': '+(/^[\d.,\s]+( a [\d.,\s]+)?$/.test(v)?'R$ '+v:v):'');}
+/* "2500", "2.500" e "2.500,50" viram R$ 2.500 e R$ 2.500,50 */
+function vnNum(t){t=String(t||'').replace(/[^\d.,]/g,'');if(!t)return 0;if(t.indexOf(',')>=0)t=t.replace(/\./g,'').replace(',','.');else if(!/^\d+\.\d{1,2}$/.test(t))t=t.replace(/\./g,'');var n=parseFloat(t);return n>0?n:0;}
+function vnRS(n){return 'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});}
+function vnFaixa(V){var a=vnNum(V.de),b=vnNum(V.ate);if(a&&b&&a>b){var c=a;a=b;b=c;}return a&&b&&a!==b?vnRS(a)+' a '+vnRS(b):a?(b?vnRS(a):'a partir de '+vnRS(a)):b?'até '+vnRS(b):'';}
+function vnPct(V){var t=V.pct.replace(/[^\d.,a ]/g,'').replace(/\s+/g,' ').trim();return /\d/.test(t)?' de '+t+'%':'';}
+function vnPago(V){var f=vnFaixa(V),v=V.val.replace(/[·\n]/g,' ').replace(/\s+/g,' ').trim();
+  if(V.pg==='Fixo')return f?'Salário: '+f:'Salário fixo';if(V.pg==='Fixo + comissão')return (f?'Salário: '+f:'Salário fixo')+' + comissão'+vnPct(V);if(V.pg==='Comissão')return 'Comissão'+vnPct(V);
+  if(V.pg==='Diária')return f?'Diária: '+f:'Por diária';if(V.pg==='Por produção')return 'Por produção'+(v?': '+v:'');if(V.pg==='Escrever do meu jeito'&&v)return 'Salário: '+v;return 'Salário a combinar';}
+function vnPgHtml(V){var p=V.pg,cx=function(id,k,l,ph,mx){return '<label><span>'+l+'</span><input id="vn-'+id+'" maxlength="'+mx+'" autocomplete="off"'+(id==='val'?'':' inputmode="decimal"')+' placeholder="'+ph+'" value="'+esc(V[k])+'"></label>';},h='',op=' (opcional)';
+  if(p==='Fixo'||p==='Fixo + comissão'||p==='Diária')h+=cx('de','de','De R$'+op,p==='Diária'?'Ex.: 200':'Ex.: 2.500',12)+cx('ate','ate','Até R$'+op,p==='Diária'?'Ex.: 300':'Ex.: 3.500',12);
+  if(p==='Fixo + comissão'||p==='Comissão')h+=cx('pct','pct','Comissão %'+op,p==='Comissão'?'Ex.: 40':'Ex.: 5',10);
+  if(p==='Por produção')h+=cx('val','val','Como é pago'+op,'Ex.: R$ 30 por elemento',60);if(p==='Escrever do meu jeito')h+=cx('val','val','Escreva o salário','Ex.: 2 salários mínimos + bônus',60);
+  return h?'<div class="vn-pgs">'+h+'</div>':'';}
 function vagaDet(det){var P=String(det||'').split('\n');return {L:P[0].split(' · ').filter(Boolean),t:P.slice(1).join(' ').trim()};}
 function vagaCurta(det){return vagaDet(det).L.slice(0,4).join(' · ');}
 function vagaCheia(det,pula){var D=vagaDet(det),L=D.L.slice(pula||0);return (L.length?'<div class="vg-ch">'+L.map(function(x){return '<span>'+esc(VN_ROT[x]||x)+'</span>';}).join('')+'</div>':'')+(D.t?'<p class="vg-t">'+esc(D.t)+'</p>':'');}
@@ -9869,7 +9881,8 @@ function vnPassoHtml(){var V=S.vn,p=V.p,i=0,op=' <span>(opcional)</span>',
     '<div id="vn-ondeb"'+(V.loc==='Home office'?' hidden':'')+'>'+bl('Onde vai ser?','<div class="vn-chs mini">'+[['emp',S.neg.cid?'Em '+S.neg.cid+' / '+S.neg.uf:'Na cidade da empresa'],['outra','Em outra cidade']].map(function(x){return '<button type="button" class="vn-ch" data-vn="onde" data-v="'+x[0]+'" aria-pressed="'+(V.onde===x[0])+'">'+esc(x[1])+'</button>';}).join('')+'</div>'+
       '<div class="vn-cid" id="vn-cidb"'+(V.onde==='outra'?'':' hidden')+'><label><span>Estado</span><select id="vn-uf"><option value="">UF</option>'+UFS.map(function(u){return '<option'+(u===V.uf?' selected':'')+'>'+u+'</option>';}).join('')+'</select></label><label><span>Cidade</span><input id="vn-cid" maxlength="60" autocomplete="off" list="vn-mun" value="'+esc(V.cid)+'" aria-describedby="vn-ecid"></label><span id="vn-munb">'+munDatalist('vn-mun',V.uf)+'</span><p class="vn-erro" id="vn-ecid" aria-live="polite"></p></div>')+'</div>'+
     bl('Dias'+op,um(VN_DIAS,'dias',1))+bl('Turno'+op,mu(VN_TUR,'tur',1))+bl('Disponibilidade para viagem'+op,um(VN_VIA,'via',1))+bl('Início'+op,um(VN_INI,'ini',1))+bl('Precisa ter'+op,mu(VN_TER,'ter',1));
-  else h=bl('Pagamento',um(VN_PG,'pg',1)+'<div id="vn-valb"'+(V.pg==='A combinar'?' hidden':'')+'><label class="vn-lb" for="vn-val">Valor ou faixa'+op+'</label><input id="vn-val" maxlength="40" autocomplete="off" placeholder="Ex.: 2.500 a 3.500, ou 40% por procedimento" value="'+esc(V.val)+'"></div>')+
+  else h=bl('Pagamento',um(VN_PG,'pg',1)+'<div id="vn-valb">'+vnPgHtml(V)+'</div>')+
+    '<div class="vn-sn">'+bl('Oferece alojamento?'+op,um(VN_SN,'alo',1))+bl('Tem plano de carreira?'+op,um(VN_SN,'car',1))+'</div>'+
     bl('Benefícios'+op,mu(VN_BEN,'ben',1))+
     bl('<label for="vn-txt">Conte mais sobre a vaga'+op+'</label>','<textarea id="vn-txt" maxlength="300" rows="3" placeholder="Como é o dia a dia, a equipe, o que a pessoa vai fazer…">'+esc(V.txt)+'</textarea>');
   return '<ol class="vn-ps" aria-label="Passos">'+VN_PS.map(function(t,k){var n=k+1;return '<li class="'+(n<p?'ok':n===p?'on':'')+'"><button type="button" data-vnp="'+n+'"'+(n===p?' aria-current="step"':'')+'><i>'+(n<p?'✓':n)+'</i>'+t+'</button></li>';}).join('')+'</ol>'+
@@ -9896,18 +9909,18 @@ document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.targe
   if(k==='area'&&v!==antes){var V=S.vn;V.esp=[];V.cro=[];V.niv='';var nE=vagaEsp(v);V.con=V.con.filter(function(x){return nE.indexOf(x)<0;});V.eq=V.eq.filter(function(x){return nE.indexOf(x)<0;});Object.keys(V.nv).forEach(function(x){if(V.con.indexOf(x)<0&&V.eq.indexOf(x)<0)delete V.nv[x];});if(vagaCargos(antes).indexOf(V.cargo)>=0&&vagaCargos(v).indexOf(V.cargo)<0){V.cargo='';var ci=$('vn-cargo');if(ci)ci.value='';}
     if(v==='Estágio'&&V.ct==='CLT'){V.ct='Estágio';vnMarca('ct','Estágio');}else if(antes==='Estágio'&&V.ct==='Estágio'){V.ct='CLT';vnMarca('ct','CLT');}
     var g=$('vn-sug');if(g)g.innerHTML=vnCargos(v,V.cargo);}
-  if(['exp','esc','dias','via','ini','niv','sit'].indexOf(k)>=0&&b._on){S.vn[k]='';vnMarca(k,'');}
+  if(['exp','esc','dias','via','ini','niv','sit','alo','car'].indexOf(k)>=0&&b._on){S.vn[k]='';vnMarca(k,'');}
   if(k==='esc'){var sb=$('vn-sitb');if(sb)sb.hidden=!S.vn.esc;if(!S.vn.esc){S.vn.sit='';vnMarca('sit','');}}
   if(k==='loc'){var ob=$('vn-ondeb');if(ob)ob.hidden=v==='Home office';}
   if(k==='onde'){var cb=$('vn-cidb');if(cb)cb.hidden=v!=='outra';}
-  if(k==='pg'){var vb=$('vn-valb');if(vb)vb.hidden=v==='A combinar';}
+  if(k==='pg'){var vb=$('vn-valb');if(vb)vb.innerHTML=vnPgHtml(S.vn);}
   if(k==='cargo'){var c=$('vn-cargo');if(c)c.value=v;var e=$('vn-erro');if(e)e.textContent='';}vnPrev();});
 document.addEventListener('click',function(ev){var t=ev.target.closest;if(!t||!S.vn)return;var b=ev.target.closest('[data-vnn]');
   if(b){ev.preventDefault();var xn=b.getAttribute('data-x'),n=b.getAttribute('data-n');if(S.vn.nv[xn]===n)delete S.vn.nv[xn];else S.vn.nv[xn]=n;[].forEach.call(b.parentNode.children,function(y){y.setAttribute('aria-pressed',S.vn.nv[xn]===y.getAttribute('data-n'));});vnPrev();return;}
   b=ev.target.closest('[data-vnm]');
   if(b){ev.preventDefault();var km=b.getAttribute('data-vnm'),L=S.vn[km],v=b.getAttribute('data-v'),i=L.indexOf(v);if(i>=0)L.splice(i,1);else L.push(v);if(b.closest('.nvc')){if(i>=0)delete S.vn.nv[v];nvTroca(b,vnNvItem(v,km));}else b.setAttribute('aria-pressed',i<0);vnPrev();return;}
   b=ev.target.closest('[data-vnp]');if(b){ev.preventDefault();vnVai(+b.getAttribute('data-vnp'));}});
-document.addEventListener('input',function(ev){var t=ev.target,m=/^vn-(cargo|val|txt|cid)$/.exec(t.id||'');if(!S.vn||!m)return;S.vn[m[1]]=t.value;vnLimpaCid();if(m[1]==='cargo'){vnMarca('cargo',t.value);if(!vnFalta())$('vn-erro').textContent='';}var el=$('vn-prev');if(el)el.innerHTML=vnCartao(S.vn);});
+document.addEventListener('input',function(ev){var t=ev.target,m=/^vn-(cargo|val|de|ate|pct|txt|cid)$/.exec(t.id||'');if(!S.vn||!m)return;S.vn[m[1]]=t.value;vnLimpaCid();if(m[1]==='cargo'){vnMarca('cargo',t.value);if(!vnFalta())$('vn-erro').textContent='';}var el=$('vn-prev');if(el)el.innerHTML=vnCartao(S.vn);});
 document.addEventListener('change',function(ev){if(ev.target.id!=='vn-uf'||!S.vn)return;S.vn.uf=ev.target.value;S.vn.cid='';$('vn-cid').value='';$('vn-munb').innerHTML=munDatalist('vn-mun',S.vn.uf);vnPrev();});
 document.addEventListener('submit',function(ev){if(ev.target.id!=='vn-f')return;ev.preventDefault();if(!vnPode()||!S.vn||S.vn.ok)return;var V=S.vn;
   if(V.p<VN_PS.length){vnVai(V.p+1);return;}if(vnFalta()){vnVai(1);vnErro();return;}if(vnSemCid()){vnErroCid();return;}
@@ -9917,7 +9930,7 @@ document.addEventListener('submit',function(ev){if(ev.target.id!=='vn-f')return;
 var _rRedeVN=rRede;rRede=function(){if(S.rede.sec!=='publicar')return _rRedeVN.apply(this,arguments);var anim=S.rede.anim;S.rede.anim=false;
   return '<div class="redeamb rsx'+(typeof temaEscuro==='function'&&temaEscuro()?'':' rs-claro')+(S.rede.mm?' rs-mm':'')+(S.rede.lupa?' rs-lupa-on':'')+(anim?' entra':'')+'">'+rsTopo()+rVagaNova()+(S.rede.mm?'<div class="rs-grid">'+rsEsq()+'</div>':'')+rsAbas()+'</div>';};
 /* outra parte do app pode redesenhar a tela enquanto a pessoa digita: devolve o cursor */
-var _renderVN=render;render=function(){var a=document.activeElement,id=a&&/^vn-(cargo|val|txt|cid)$/.test(a.id)?a.id:'',p=id?a.selectionStart:0,r=_renderVN.apply(this,arguments);if(S.vn)vnBarra();if(id){var n=$(id);if(n){n.focus({preventScroll:true});try{n.setSelectionRange(p,p);}catch(e){}}}return r;};
+var _renderVN=render;render=function(){var a=document.activeElement,id=a&&/^vn-(cargo|val|de|ate|pct|txt|cid)$/.test(a.id)?a.id:'',p=id?a.selectionStart:0,r=_renderVN.apply(this,arguments);if(S.vn)vnBarra();if(id){var n=$(id);if(n){n.focus({preventScroll:true});try{n.setSelectionRange(p,p);}catch(e){}}}return r;};
 
 
 var _profModalCV=profModal;profModal=function(p){if(!p)return '';var h=_profModalCV.apply(this,arguments);
