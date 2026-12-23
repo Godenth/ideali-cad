@@ -3019,6 +3019,9 @@ body.espelho .elb-ban{display:none!important}
 .cfe-s{gap:10px}
 .cfe-ct{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 @media (max-width:560px){.cfe-info{margin-top:48px}}
+/* Rede: o cartão inteiro da empresa abre o perfil */
+.rc-ab{position:relative;cursor:pointer}.rc-lk{border:0;background:none;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.rc-lk::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.rc-ab:hover .rc-lk{text-decoration:underline}.rc-lk:focus-visible{outline:2px solid #14B8A6;outline-offset:3px;border-radius:4px}.rc-ab .rc-b{position:relative;z-index:1}
 /* etiquetas clicáveis do perfil da empresa (Minha empresa e página pública) */
 .ets{display:flex;flex-wrap:wrap;gap:8px}
 .ets button{display:inline-flex;align-items:center;gap:7px;flex:none;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:9px 17px;font:inherit;font-size:.92rem;font-weight:700;cursor:pointer}
@@ -4327,7 +4330,8 @@ function rRedeMenu(){var s=S.rede.sec,naRede=s!=='perfil';
   return '<nav class="rmenu" aria-label="Rede"><button class="rm'+(s==='perfil'?' on':'')+'" data-act="redeSec" data-v="perfil">👤 Meu perfil</button><button class="rm'+(naRede?' on':'')+'" data-act="redeSec" data-v="'+(naRede?s:'vagas')+'">🌐 Rede</button></nav>'+
     (naRede?'<div class="rsub">'+REDE_SECS.map(function(x,i){return '<button class="rs'+(s===x[0]?' on':'')+'" style="--i:'+i+'" data-act="redeSec" data-v="'+x[0]+'"><span>'+x[2]+'</span>'+x[1]+'</button>';}).join('')+'</div>'+rLocBar():'');}
 function rEmpCard(e,tipo){var sg=S.rede.seg[e.id],ct=S.rede.cont[e.id],ini=e.nome.split(/\s+/).filter(function(w){return w.length>2;}).map(function(w){return w[0];}).slice(0,2).join('').toUpperCase();
-  return '<article class="rcard"><div class="rc-h"><span class="rc-av">'+esc(ini)+'</span><div><b>'+esc(e.nome)+'</b>'+(e.ok?' <span class="rver" title="Empresa verificada pelo Ideali">✓ verificada</span>':'')+'<small>'+esc(e.loc||e.cid)+(e.loc?'':' · '+esc(distTxt(e.cid).replace('📍 ','')))+'</small>'+(e.pre?'<span class="pg-pend">⏳ Perfil a confirmar</span>':'')+'</div></div>'+
+  var ab=e.id==='rneg'||/^E\d{5}$/.test(String(e.id));
+  return '<article class="rcard'+(ab?' rc-ab':'')+'"><div class="rc-h"><span class="rc-av">'+esc(ini)+'</span><div><b>'+(ab?'<button type="button" class="rc-lk" data-act="redeVer" data-v="'+esc(e.id)+'" title="Abrir o perfil">'+esc(e.nome)+'</button>':esc(e.nome))+'</b>'+(e.ok?' <span class="rver" title="Empresa verificada pelo Ideali">✓ verificada</span>':'')+'<small>'+esc(e.loc||e.cid)+(e.loc?'':' · '+esc(distTxt(e.cid).replace('📍 ','')))+'</small>'+(e.pre?'<span class="pg-pend">⏳ Perfil a confirmar</span>':'')+'</div></div>'+
     '<div class="rc-tags">'+e.tags.map(function(t){return '<span>'+esc(t)+'</span>';}).join('')+'</div>'+
     (S.rede.ver===e.id?'<p class="small rc-mais">Perfil completo da empresa: endereço, horários, equipe e trabalhos. (Em breve, com dados reais cadastrados pela própria empresa.)</p>':'')+
     '<div class="rc-b"><button class="btn sm" data-act="redeVer" data-v="'+e.id+'">'+(S.rede.ver===e.id?'Fechar':'Ver perfil')+'</button><button class="btn sm'+(sg?' on':'')+'" data-act="redeSeg" data-v="'+e.id+'">'+(sg?'✓ Seguindo':'+ Seguir')+'</button>'+

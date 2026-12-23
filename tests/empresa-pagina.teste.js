@@ -186,6 +186,22 @@ async function abre(page,w,h){
   ok(!(await page.$('[data-act="cfeNova"]'))&&!(await page.$('[data-act="negVagaTira"]')),'membro: não publica nem tira vaga');
   ok(!/inove/i.test(await page.$eval('.cfe',x=>x.parentElement.innerText)),'nada da Inove para usuário comum');
 
+  // Rede: clicar no cartão da clínica abre o perfil com etiquetas
+  const page3=await nova(1366,900);await page3.goto(URL);await page3.waitForTimeout(1200);await page3.evaluate(injeta);
+  await page3.evaluate(()=>{var PF={id:'E00077',nome:'Clínica Exemplo',tipo:'clinica',cidade:'Rio de Janeiro',uf:'RJ',sobre:'Clínica de teste.',vagas:[{cargo:'ASB',area:'ASB / TSB',det:'CLT'}]};
+    window._pedidos=[];SB.rpc=function(n,a){window._pedidos.push(n+':'+(a&&a.p_id||''));return Promise.resolve({data:n==='odo_empresa_perfil'?PF:[],error:null});};
+    REDE_EMP.clinicas=[{id:'E00077',nome:'Clínica Exemplo',cid:'Rio de Janeiro / RJ',loc:'Rio de Janeiro / RJ',tags:['Clínica'],ok:0},{id:'F00001',nome:'Clínica Pré',cid:'Rio de Janeiro / RJ',loc:'Rio de Janeiro / RJ',tags:['Clínica'],ok:0,pre:true}];REDE_REAL.emp=true;S.cfgOn=false;S.redeOn=true;S.rede.sec='clinicas';render();});
+  await page3.waitForTimeout(900);
+  ok((await page3.$$eval('.rcard',x=>x.length))>=2,'Rede mostra os cartões das clínicas');
+  const cx=await (await page3.$('.rc-ab .rc-tags')).boundingBox();await page3.mouse.click(cx.x+cx.width-6,cx.y+cx.height/2);await page3.waitForTimeout(400);
+  ok(!!(await page3.$('.epv .ets'))&&/Clínica Exemplo/.test(await page3.$eval('.epv',x=>x.innerText))&&(await page3.evaluate(()=>window._pedidos.includes('odo_empresa_perfil:E00077'))),'clicar no cartão abre o perfil certo, com etiquetas');
+  await page3.click('.epv [data-epvt="vagas"]');await page3.waitForTimeout(150);
+  ok(/ASB/.test(await page3.$eval('.epv .ets-p',x=>x.innerText)),'perfil aberto pela Rede: etiquetas funcionam');
+  await page3.screenshot({path:path.join(saida,'empresa-rede-pc.png')});
+  await page3.click('.epv-x');await page3.waitForTimeout(150);
+  await page3.click('.rc-ab [data-act="redeSeg"]');await page3.waitForTimeout(200);
+  ok(!(await page3.$('.epv')),'botão Seguir não abre o perfil');
+
   // celular (contexto próprio: resize no app recarrega a página quando <1024px)
   const page2=await nova(390,844);
   await page2.goto(URL);await page2.waitForTimeout(1200);
