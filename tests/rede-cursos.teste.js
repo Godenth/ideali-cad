@@ -1,11 +1,11 @@
 // Rede · Cursos e lives (protótipo sem banco): aluno, professor e aprovação. O servidor local (porta 8765) é iniciado pelo próprio teste.
 const {chromium}=require('playwright');const http=require('http');const fs=require('fs');const path=require('path');let falhas=0;const R=[];const ok=(c,t)=>{R.push((c?'ok   ':'FALHOU ')+t);if(!c)falhas++;};
-const DIR=process.argv[2]||path.join(__dirname,'dados'),SAIDA=path.join(__dirname,'saida');
+let APP='http://localhost:8765/odonto/app/';const DIR=process.argv[2]||path.join(__dirname,'dados'),SAIDA=path.join(__dirname,'saida');
 const VID=path.join(__dirname,'..','app','img','temas','cystreet.mp4');
 const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.webm':'video/webm','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
-(async()=>{const srv=await new Promise(res=>{const s=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u.endsWith('/'))u+='index.html';fs.readFile(path.join(__dirname,'..',u),(e,d)=>{if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'Content-Type':MIME[path.extname(u).toLowerCase()]||'application/octet-stream'});r.end(d);});});s.listen(8765,()=>res(s));});
+(async()=>{let srv=null;for(var _pt=8765;!srv;_pt++){srv=await new Promise(function(res){var s=http.createServer(function(q,r){var u=decodeURIComponent(q.url.split('?')[0]);if(u.endsWith('/'))u+='index.html';fs.readFile(path.join(__dirname,'..',u),function(e,d){if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'Content-Type':MIME[path.extname(u).toLowerCase()]||'application/octet-stream'});r.end(d);});});s.on('error',function(){res(null);});s.listen(_pt,function(){res(s);});});if(srv)APP='http://localhost:'+_pt+'/odonto/app/';}
 const b=await chromium.launch();const p=await b.newPage({viewport:{width:1440,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('dialog',d=>d.accept(d.type()==='prompt'?'Áudio ruim':undefined));
- await p.goto('http://localhost:8765/odonto/app/');await p.waitForTimeout(1000);
+ await p.goto(APP);await p.waitForTimeout(1000);
  await p.evaluate(()=>{try{localStorage.clear();}catch(e){}document.documentElement.setAttribute('data-theme','light');if(!S.dent)S.dent=dCarrega()||dSeed('Carla');S.role='dent';RL.admin=true;S.redeOn=true;S.rede.sec='cursos';CUR.d=null;CUR.v='explorar';render();});
  await p.waitForTimeout(500);
  ok(/Cursos e lives/.test(await p.$eval('.rs-menu',x=>x.innerText)),'menu da Rede mostra "Cursos e lives"');
