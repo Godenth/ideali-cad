@@ -1,9 +1,10 @@
 // Parte D: conferencia visual da tela nova de detalhe do mes (Financeiro do laboratorio).
-// Roda contra o servidor local: python -m http.server 8765 na raiz do repo.
+// O servidor local (porta 8765) é iniciado pelo próprio teste.
 // node tests/fdet-visual.teste.js
 const {chromium}=require('playwright');
-const path=require('path'),fs=require('fs');
-const URL='http://localhost:8765/odonto/app/';
+const http=require('http');const path=require('path'),fs=require('fs');
+const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
+const URL='http://localhost:8767/odonto/app/';
 const saida=path.join(__dirname,'saida');
 if(!fs.existsSync(saida))fs.mkdirSync(saida,{recursive:true});
 let falhas=0;const R=[];const errs=[];
@@ -124,7 +125,10 @@ async function abre(page,theme,admin){
 }
 
 (async()=>{
-  const b=await chromium.launch();
+  const srv=await new Promise(res=>{const s=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u.endsWith('/'))u+='index.html';fs.readFile(path.join(__dirname,'..',u),(e,d)=>{if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'Content-Type':MIME[path.extname(u).toLowerCase()]||'application/octet-stream'});r.end(d);});});s.listen(8767,()=>res(s));});
+  process.on('unhandledRejection',e=>{console.error('ERRO: '+(e&&e.message||e));try{srv.close();}catch(_){}process.exit(1);});
+
+  const b=await chromium.launch({args:['--disable-gpu','--disable-software-rasterizer']});
   const ctx=await b.newContext({viewport:{width:1366,height:900}});
   const page=await ctx.newPage();
   page.on('pageerror',e=>errs.push(e.message));
@@ -135,34 +139,39 @@ async function abre(page,theme,admin){
 
   await page.screenshot({path:path.join(saida,'fdet-pc-claro.png'),fullPage:true});
 
+  await page.click('[data-act="finPagAbre"]');
+  await page.waitForTimeout(200);
   const v=await page.evaluate(()=>{
-    var falta=document.querySelector('.fdet-falta-v'),bar=document.querySelector('.fdet-bar i');
+    var bs=[].slice.call(document.querySelectorAll('.fdet-bloco')),fb=bs.filter(function(b){return /Falta pagar/.test(b.innerText);})[0];
+    var cob=[].slice.call(document.querySelectorAll('[data-act="cobMonta"]')).map(function(b){return b.getAttribute('data-v');});
+    var docs=[].slice.call(document.querySelectorAll('.fdet-doc-it')).map(function(d){return d.innerText.replace(/\s+/g,' ');}).join(' | ');
     return {
-      steps:document.querySelectorAll('.fdet-step').length,
-      fpObs:!!document.querySelector('#fp-obs'),
-      fpArq:!!document.querySelector('#fp-arq'),
+      resumo:bs.length,
+      falta:fb?((fb.querySelector('b')||{}).innerText||''):'',
+      bar:(document.querySelector('.fdet-bar i')||{}).style?(document.querySelector('.fdet-bar i').style.width||''):'',
+      cob:cob,
       fxArq:!!document.querySelector('#fx-arq'),
-      falta:falta?falta.innerText.trim():'',
-      bar:bar?bar.style.width:'',
-      bia:!!document.querySelector('.fdet-card.fdet-bia'),
-      cobMonta:!!document.querySelector('.fdet-bia [data-act="cobMonta"]'),
-      extratoNome:(document.querySelector('.fdet-arq-n')||{}).innerText||'',
-      finArqVer:!!document.querySelector('[data-act="finArqVer"]'),
-      anulado:!!document.querySelector('.finpag.anulado'),
-      desanula:!!document.querySelector('[data-act="pagDesanula"]'),
+      docs:docs,
+      verExt:!!document.querySelector('[data-act="finArqVer"]'),
+      modal:!!document.querySelector('#fp-obs')&&!!document.querySelector('#fp-arq'),
+      modalVal:(document.querySelector('#fp-valor')||{}).value||'',
       credito:(document.body.innerText||'').indexOf('No m\u00eas anterior pagou')>=0&&(document.body.innerText||'').indexOf('R$ 600,00')>=0,
       finkpis:!!document.querySelector('.finkpis')
     };
   });
-  ok(v.steps===4,'4 etapas na tela (achou '+v.steps+')');
-  ok(v.fpObs&&v.fpArq&&v.fxArq,'campos #fp-obs, #fp-arq e #fx-arq existem');
-  ok(v.falta==='R$ 770,00','falta receber mostra R$ 770,00 (mostrou "'+v.falta+'")');
+  ok(v.resumo===3,'3 blocos no resumo (Total do mês, Pago, Falta pagar) (achou '+v.resumo+')');
+  ok(v.falta==='R$ 770,00','falta pagar mostra R$ 770,00 (mostrou "'+v.falta+'")');
   ok(v.bar==='67%','barra de progresso em 67% (mostrou "'+v.bar+'")');
-  ok(v.bia&&v.cobMonta,'card da Bia com o botao [data-act="cobMonta"]');
-  ok(/2026-11\.pdf/.test(v.extratoNome)&&v.finArqVer,'extrato mostra o nome do PDF e o botao finArqVer');
-  ok(v.anulado&&v.desanula,'pagamento anulado com a classe anulado e botao pagDesanula');
+  ok(v.cob.indexOf('m1')>=0&&v.cob.indexOf('m2')>=0&&v.cob.indexOf('bia')>=0,'outras formas de cobrar: extrato (m1), lembrete (m2) e atraso (Bia)');
+  ok(v.fxArq&&v.verExt&&/Extrato \(PDF\)/.test(v.docs)&&/2026-11\.pdf/.test(v.docs)&&/Comprovantes/.test(v.docs),'documentos: extrato 2026-11.pdf com finArqVer e comprovantes');
+  ok(v.modal,'modal Registrar pagamento abre com #fp-obs e #fp-arq');
+  ok(v.modalVal==='770,00','modal de pagamento já vem com o valor que falta (770,00) (mostrou "'+v.modalVal+'")');
   ok(v.credito,'aviso de credito com o texto "No m\u00eas anterior pagou" e "R$ 600,00"');
   ok(!v.finkpis,'sem a ancora antiga .finkpis');
+  await page.click('[data-act="finPagFecha"]');await page.waitForTimeout(150);
+  await page.click('[data-act="finAnulVer"]');await page.waitForTimeout(200);
+  const an=await page.evaluate(()=>({anu:!!document.querySelector('.fdet-tl-it.anu'),des:!!document.querySelector('[data-act="pagDesanula"]'),mot:(document.body.innerText||'').indexOf('Duplicado')>=0}));
+  ok(an.anu&&an.des&&an.mot,'anulado aparece no histórico (motivo "Duplicado") com botão pagDesanula');
 
   await page.click('[data-act="finDetMes"][data-v="-1"]');
   await page.waitForTimeout(200);
@@ -208,21 +217,21 @@ async function abre(page,theme,admin){
   });
   await cen.screenshot({path:path.join(saida,'fdet-pc-anterior.png'),fullPage:true});
   const a1=await cen.evaluate(()=>{
-    var q=document.querySelector('.fdet-quebra');
+    var fb=[].slice.call(document.querySelectorAll('.fdet-bloco')).filter(function(b){return /Falta pagar/.test(b.innerText);})[0];
+    var lk=document.querySelector('.fdet-link');
     return {
-      txt:q?q.innerText:'',
-      link:!!document.querySelector('.fdet-quebra [data-act="finDetMes"][data-v="-1"]'),
+      falta:fb?((fb.querySelector('b')||{}).innerText||''):'',
+      link:lk?(lk.innerText||''):'',
+      temLink:!!lk,
       comp:document.body.innerText.indexOf('Componentes')
     };
   });
-  ok(a1.txt.indexOf('Em aberto do m\u00eas anterior')>=0,'card mostra "Em aberto do m\u00eas anterior"');
-  ok(a1.txt.indexOf('R$ 700,00')>=0,'valor em aberto R$ 700,00 (mostrou "'+a1.txt.replace(/\n/g,' | ')+'")');
-  ok(a1.link,'link "ver outubro" existe no card');
-  await cen.click('.fdet-quebra [data-act="finDetMes"][data-v="-1"]');
+  ok(a1.temLink&&/R\$\s*700,00/.test(a1.link)&&/outubro/i.test(a1.link),'link do mês anterior no bloco "Falta pagar": "+ R$ 700,00 de outubro · ver" (mostrou "'+a1.link+'")');
+  await cen.click('.fdet-link');
   await cen.waitForTimeout(200);
-  const a2=await cen.evaluate(()=>({mes:(document.querySelector('.fdet-mes b')||{}).innerText||'',falta:(document.querySelector('.fdet-falta-v')||{}).innerText||''}));
+  const a2=await cen.evaluate(()=>{var fb=[].slice.call(document.querySelectorAll('.fdet-bloco')).filter(function(b){return /Falta pagar/.test(b.innerText);})[0];return {mes:(document.querySelector('.fdet-mes b')||{}).innerText||'',falta:fb?((fb.querySelector('b')||{}).innerText||''):''};});
   ok(a2.mes==='Outubro de 2026','link abre outubro/2026 (mostrou "'+a2.mes+'")');
-  ok(a2.falta==='R$ 700,00','em outubro o faltar mostra R$ 700,00 (mostrou "'+a2.falta+'")');
+  ok(a2.falta==='R$ 700,00','em outubro o bloco "Falta pagar" mostra R$ 700,00 (mostrou "'+a2.falta+'")');
   ok(a1.comp<0,'tela n\u00e3o mostra "Componentes" (anterior)');
 
   await abreCenario({
@@ -236,12 +245,11 @@ async function abre(page,theme,admin){
   });
   await cen.screenshot({path:path.join(saida,'fdet-pc-quitado.png'),fullPage:true});
   const q1=await cen.evaluate(()=>({
-    txt:(document.querySelector('.fdet-quebra')||{}).innerText||'',
-    link:!!document.querySelector('.fdet-quebra [data-act="finDetMes"]'),
+    temLink:!!document.querySelector('.fdet-link'),
+    link:(document.querySelector('.fdet-link')||{}).innerText||'',
     comp:document.body.innerText.indexOf('Componentes')
   }));
-  ok(q1.txt.indexOf('Em aberto do m\u00eas anterior')<0,'quitado n\u00e3o mostra "Em aberto do m\u00eas anterior"');
-  ok(!q1.link,'quitado n\u00e3o tem link finDetMes no card');
+  ok(!q1.temLink,'quitado n\u00e3o tem link do mês anterior (mostrou "'+q1.link+'")');
   ok(q1.comp<0,'tela n\u00e3o mostra "Componentes" (quitado)');
 
   async function abreLuiz(page,admin){
@@ -261,12 +269,19 @@ async function abre(page,theme,admin){
   await abreLuiz(cen,true);
   await cen.screenshot({path:path.join(saida,'fdet-luiz-master.png'),fullPage:true});
   const lz=await cen.evaluate(()=>{
-    var q=document.querySelector('.fdet-quebra'),inp=document.querySelector('[data-fm="valor_componente"]'),falta=document.querySelector('.fdet-falta-v');
-    return {txt:q?q.innerText:'',inp:inp?inp.value:null,falta:falta?falta.innerText.trim():''};
+    var fb=[].slice.call(document.querySelectorAll('.fdet-bloco')).filter(function(b){return /Falta pagar/.test(b.innerText);})[0];
+    return {falta:fb?((fb.querySelector('b')||{}).innerText||''):'',aj:!!document.querySelector('[data-act="finAjAbre"]')};
   });
-  ok(lz.txt.indexOf('Componentes')>=0&&lz.txt.indexOf('R$ 468,60')>=0,'card mostra "Componentes" e "R$ 468,60" (mostrou "'+lz.txt.replace(/\n/g,' | ')+'")');
-  ok(lz.inp==='468,60','input [data-fm="valor_componente"] vale 468,60 (mostrou "'+lz.inp+'")');
-  ok(lz.falta==='R$ 1.700,00','Falta receber continua R$ 1.700,00 sem o componente (mostrou "'+lz.falta+'")');
+  ok(lz.aj,'botão "Ajustar valores do mês" existe no menu Mais ações');
+  await cen.click('.fdet-mais summary');await cen.waitForTimeout(150);
+  await cen.click('.fdet-mais [data-act="finAjAbre"]');await cen.waitForTimeout(200);
+  const lz2=await cen.evaluate(()=>{
+    var inp=document.querySelector('[data-fm="valor_componente"]');
+    return {inp:inp?inp.value:null,tit:(document.body.innerText||'').indexOf('Componentes (R$)')>=0};
+  });
+  ok(lz2.tit&&lz2.inp==='468,60','modal de ajuste mostra "Componentes (R$)" com o input valendo 468,60 (mostrou "'+lz2.inp+'")');
+  ok(lz.falta==='R$ 1.700,00','bloco "Falta pagar" continua R$ 1.700,00 sem o componente (mostrou "'+lz.falta+'")');
+  await cen.click('[data-act="finAjFecha"]');await cen.waitForTimeout(150);
 
   await abreLuiz(cen,false);
   await cen.screenshot({path:path.join(saida,'fdet-luiz-comum.png'),fullPage:true});
@@ -284,6 +299,8 @@ async function abre(page,theme,admin){
 
   console.log(R.join('\n'));
   console.log('\n'+(R.length-falhas)+' passaram, '+falhas+' falharam · PNGs em tests/saida/');
+  try{srv.close();}catch(e){}
+  try{srv.close();}catch(e){}
   await b.close();
   process.exit(falhas?1:0);
 })();
