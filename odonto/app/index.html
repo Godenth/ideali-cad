@@ -2,6 +2,13 @@
 <script>try{var _t=localStorage.getItem('io_tema');if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t);}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<script>
+/* alguns celulares escurecem o site por cima e estragam as cores: nesse caso usa o tema escuro de verdade do Ideali. Quem escolheu claro continua no claro. */
+function temaMeta(){var R=document.documentElement,m=document.querySelector('meta[name="color-scheme"]'),t=R.getAttribute('data-theme');if(!t){try{t=localStorage.getItem('io_tema');}catch(e){}}
+  if(t!=='light'&&t!=='dark'){t='';try{var d=document.createElement('div');d.style.cssText='display:none;background-color:canvas;color-scheme:light';R.appendChild(d);var c=getComputedStyle(d).backgroundColor;R.removeChild(d);if(/^rgb/.test(c)&&c.replace(/\s/g,'')!=='rgb(255,255,255)'){t='dark';R.setAttribute('data-theme','dark');R.classList.add('auto-esc');}}catch(e){}}
+  if(m)m.setAttribute('content',t==='dark'?'dark':t==='light'?'only light':'light dark');}
+temaMeta();
+</script>
 <title>Ideali Odonto</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -2319,6 +2326,8 @@ body:has(.rsx.rs-claro){background:#F3F4F6}body:has(.rsx:not(.rs-claro)){backgro
 .rl-h .ilogo{font-size:1.4rem}
 .rct-marca .ilogo{font-size:clamp(3rem,8vw,5.2rem);color:#fff}.rct-marca{align-items:baseline!important}
 .rct-marca em{font-family:'Outfit',ui-sans-serif,system-ui,sans-serif;font-weight:300}
+html.auto-esc,html.auto-esc *{color-scheme:only light!important}
+@media (max-width:700px){.rct-marca{flex-direction:column;align-items:center!important;gap:6px}.rct-marca .ilogo{font-size:min(11vw,3.4rem)}.rct-marca em{font-size:min(9vw,2.6rem);line-height:1.1}.rct-t small{font-size:.7rem;letter-spacing:.2em!important}.rct-t:before{inset:-60px -40px}}
 /* celular: topo limpo + menu ☰ */
 .ab-burg{display:none}
 @media (max-width:760px){
@@ -8762,7 +8771,7 @@ function pcmOuve(){if(PCM.on){pcmPara();return;}var R=window.SpeechRecognition||
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-pcmic]');if(!b||!PC.on)return;e.preventDefault();pcmOuve();});
 (function(){var f=pcFecha;pcFecha=function(){pcmPara();return f.apply(this,arguments);};})();
 
-ACT.temaTroca=function(){var n=temaEscuro()?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('io_tema',n);}catch(e){}render();};
+ACT.temaTroca=function(){var n=temaEscuro()?'light':'dark';document.documentElement.classList.remove('auto-esc');document.documentElement.setAttribute('data-theme',n);temaMeta();try{localStorage.setItem('io_tema',n);}catch(e){}render();};
 /* =====================================================================================
    ÁREA DA CLÍNICA (conta real) — módulo único
    Início com painel · Laboratório › Pedidos · Financeiro · Laboratórios.
