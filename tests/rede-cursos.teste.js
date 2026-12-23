@@ -56,7 +56,11 @@ const b=await chromium.launch();const p=await b.newPage({viewport:{width:1440,he
  await p.reload();await p.waitForTimeout(1000);await p.evaluate(()=>{if(!S.dent)S.dent=dCarrega()||dSeed('Carla');S.role='dent';S.redeOn=true;S.rede.sec='cursos';CUR.v='meus';render();});await p.waitForTimeout(300);
  ok(/Maquiagem em zircônia/.test(await p.$eval('.cu',x=>x.innerText)),'depois de recarregar, "Meus cursos" continua com o curso concluído');
  // celular
- await p.setViewportSize({width:390,height:844});await p.evaluate(()=>{CUR.v='explorar';render();});await p.waitForTimeout(300);
+  // celular — ao encolher, o app às vezes recarrega a página (quadro 3D só no desktop); se rolar, reaplica o estado
+  await p.setViewportSize({width:390,height:844});
+  for(let i=0;i<3;i++){ try{ await p.waitForLoadState('load',{timeout:2500}); }catch(e){} await p.waitForTimeout(500);
+    try{ await p.evaluate(()=>{if(!S.dent)S.dent=dCarrega()||dSeed('Carla');S.role='dent';RL.admin=true;S.redeOn=true;S.rede.sec='cursos';CUR.d=null;CUR.v='explorar';render();}); break; }catch(e){ if(i===2)throw e; } }
+  await p.waitForTimeout(300);
  const larg=await p.evaluate(()=>{var o=[];document.querySelectorAll('body *').forEach(function(e){var r=e.getBoundingClientRect();if(r.right>392&&r.width>0)o.push((e.className||e.tagName)+' '+Math.round(r.right));});var a=document.querySelector('.cu'),c=[];while(a&&a!==document.body){c.push((a.className||a.tagName).toString().slice(0,30)+':'+Math.round(a.getBoundingClientRect().width)+':'+getComputedStyle(a).display);a=a.parentElement;}return [document.documentElement.scrollWidth,c.join(' < ')];});ok(larg[0]<=391,'celular sem rolagem para o lado'+(larg[0]>391?' → '+larg[1]:''));
  await p.screenshot({path:path.join(SAIDA,'cursos-7-celular.png'),fullPage:true});
  ok(errs.length===0,'nenhum erro de JavaScript'+(errs.length?' → '+errs.join(' ; '):''));
