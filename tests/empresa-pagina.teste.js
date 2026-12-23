@@ -188,6 +188,12 @@ async function abre(page,w,h){
   await page.screenshot({path:path.join(saida,'vaga-publica-pc.png')});await page.click('.epv-x');
   await page.screenshot({path:path.join(saida,'vaga-publicada-pc.png')});
   await page.click('[data-act="vagaOutra"]');ok((await page.evaluate(()=>S.vn.t==='area'&&!S.vn.esp.length&&!S.vn.cargo)),'Publicar outra começa em branco');
+  // listas de escolha legíveis nos dois temas
+  for(const tm of ['dark','light']){const c=await page.evaluate(tm=>{var R=document.documentElement,a=R.getAttribute('data-theme');R.setAttribute('data-theme',tm);
+    var L=c=>{var m=c.match(/[\d.]+/g).map(Number),g=m.slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});return [.2126*g[0]+.7152*g[1]+.0722*g[2],m.length>3?m[3]:1];},d=document.createElement('div');
+    d.innerHTML=['','rloc','fg-loc','pch-in','tv-f','redeamb rsx'].map(k=>'<div class="'+k+'"><select'+(k?'':' class="tv-nsel"')+'><option>SP</option></select></div>').join('');document.body.appendChild(d);
+    var min=99;d.querySelectorAll('option').forEach(o=>{var s=getComputedStyle(o),b=L(s.backgroundColor),t=L(s.color);min=Math.min(min,b[1]<1?0:(Math.max(t[0],b[0])+.05)/(Math.min(t[0],b[0])+.05));});d.remove();if(a)R.setAttribute('data-theme',a);else R.removeAttribute('data-theme');return min;},tm);
+    ok(c>=4.5,'listas legíveis no tema '+(tm==='dark'?'escuro':'claro')+' (contraste '+c.toFixed(1)+')');}
   // contar em uma frase
   const fr=await page.evaluate(()=>{var f=t=>{var P=vaFrase(t);if(!P)return 'nada';vnZera();P.forEach(x=>x(S.vn));return S.vn.area+'|'+S.vn.cargo+'|'+vnDet(S.vn).replace(/\u00a0/g,' ');};return [
     f('Preciso de 2 ceramistas com maquiagem avançado e facetas, CLT, presencial em Contagem, segunda a sexta de manhã, salário de 3 mil a 4,5 mil, com alojamento e vale transporte'),
