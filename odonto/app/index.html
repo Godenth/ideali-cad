@@ -3010,6 +3010,15 @@ body.espelho .elb-ban{display:none!important}
 .fdet-prox-f{font-size:14px;font-weight:600;color:var(--ink)}
 .fdet-tl-d{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:760px){.fdet-resum{grid-template-columns:1fr}.fdet-bloco b{font-size:18px}}
+/* página da empresa em Configurações */
+.cfe{padding-bottom:18px}
+.cfe .epf-capa{margin:0;border-radius:12px}
+.cfe-info{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:52px}
+.cfe-id{display:grid;gap:2px;min-width:0;flex:1 1 220px}
+.cfe-id h2{margin:0}
+.cfe-s{gap:10px}
+.cfe-ct{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+@media (max-width:560px){.cfe-info{margin-top:48px}}
 </style>
 
 <div class="site" id="site"><div class="ceu" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -3857,7 +3866,7 @@ function agAv(g,cl){return g.id==='ana'?'<img class="'+(cl||'agav')+'" src="'+AN
 function rDAgentes(D){var AGL=D.estud?AG_STU:D.corp?agCorp(D):D.chk?AG_ASB:D.fila?AG_PROT:AGENTES,VG=D.estud?EOPS:D.corp?(D.ind?IVAGAS:CVAGAS):D.chk?AVAGAS:D.fila?PVAGAS:DVAGAS,sel=D.agSel||'ana',g=AGL.filter(function(x){return x.id===sel;})[0];
   var lista='<div class="aglist">'+AGL.map(function(x){return '<button class="agcard'+(x.id===sel?' sel':'')+(x.on?'':' off')+'" data-act="dAgente" data-v="'+x.id+'">'+agAv(x)+'<span><b>'+esc(x.nome)+'</b><small>'+esc(x.papel)+'</small></span>'+(x.on?'<span class="pill ok">ativo</span>':'<span class="pill">em breve</span>')+'</button>';}).join('')+'<p class="small muted">Cada profissão vai ter os seus agentes. Novos agentes chegam aos poucos.</p></div>';
   var chat;
-  if(sel==='ana')chat='<div class="agchat"><div class="agchat-h">'+agAv(g)+'<span><b>Ana</b><small>Assistente · anota suas tarefas</small></span></div>'+rAnaChat(D)+'</div>';
+  if(sel==='ana')chat='<div class="agchat"><div class="agchat-h">'+agAv(g)+'<span><b>Ana</b><small>Assistente · anota suas tarefas</small></span></div><p class="small muted">Tarefas e lembretes agora ficam com o <b>Pedro</b>, o estagiário no canto da tela.</p><div class="row"><button type="button" class="btn" data-act="anaAbre">🔔 Abrir lembretes</button></div>'+rAnaChat(D)+'</div>';
   else if(sel==='vagas')chat='<div class="agchat"><div class="agchat-h">'+agAv(g)+'<span><b>Agente de vagas</b><small>Nome e rosto a definir · vagas fictícias para teste</small></span></div><div class="achat-m">'+
     '<div class="msg ela">Olá! Eu procuro vagas para '+(D.estud?'estudantes, como estágio e primeiro emprego,':D.corp?(D.ind?'indústria e comércio':'a área corporativa'):D.chk?'ASB e TSB':D.fila?'protéticos':'dentistas')+' na Rede Ideali e aviso você. Achei estas:</div>'+
     VG.map(function(v){var it=(D.vInt||{})[v.id];return '<div class="msg ela vcard"><b>'+esc(v.cargo)+(v.novo?' <span class="pill info">nova</span>':'')+'</b><span class="small">'+esc(v.emp)+' · '+esc(v.lugar)+'</span><span class="small muted">'+esc(v.det)+'</span>'+
@@ -4912,7 +4921,7 @@ function negResp(){var F=S.negF,R=F.r,T=NEG_TIPOS[R.tipo],ch=function(L,sel,act)
   return '<div class="pch-r"><button class="btn pri" data-act="negFim">Ver meu upgrade ✨</button></div>';}
 function negLe(){var F=S.negF,R=F.r,n=$('ng-nome'),c=$('ng-cid'),r=$('ng-rt');if(n)R.nome=n.value.trim();if(c)R.cid=c.value;if(r)R.rt=r.value.trim();var cg=$('ng-cargo');if(cg)R.cargo=cg.value;}
 var NEG_ACT={
-  pUpgrade:function(){if(S.neg){S.negOn=true;render();return;}S.negF={k:0,r:{tipo:'',nome:'',uf:'',cid:'',papel:'',rt:'',servs:[],eq:[]}};negAbre();},
+  pUpgrade:function(){if(S.neg){ACT.cfgVai('empresa');return;}S.negF={k:0,r:{tipo:'',nome:'',uf:'',cid:'',papel:'',rt:'',servs:[],eq:[]}};negAbre();},
   negSai:function(){S.negF=null;negAbre();toast('Tudo bem! Quando quiser, toque em "Quero criar meu negócio".');},
   negTipo:function(v){S.negF.r.tipo=v;S.negF.k=1;negAbre();},
   negPapel:function(v){negLe();S.negF.r.papel=v;S.negF.erro='';negAbre();},
@@ -4938,7 +4947,7 @@ var NEG_ACT={
   negEq:function(){var n=$('ne-n'),f=$('ne-f'),t=(n&&n.value||'').trim();if(t.split(/\s+/).length<2){toast('Digite nome e sobrenome.');return;}S.neg.eq.push({n:t,f:f.value,st:'convite enviado'});negSalva();render();toast('Convite enviado para '+t.split(' ')[0]+' (exemplo).');},
   negEqTira:function(v){S.neg.eq.splice(+v,1);negSalva();render();},
   negVaga:function(){var c=$('nv-cargo'),a=$('nv-area'),k=$('nv-ct'),d=$('nv-det'),cf=$('nv-conf'),t=(c&&c.value||'').trim();if(t.length<3){toast('Digite o cargo da vaga.');return;}
-    S.neg.vagas.unshift({id:'nv_'+Date.now(),cargo:t,area:a.value,det:k.value+(d.value.trim()?' · '+d.value.trim():''),conf:cf.checked,quando:new Date().toISOString().slice(0,10)});negSalva();negRede();render();toast('Vaga publicada na Rede!');},
+    S.neg.vagas.unshift({id:'nv_'+Date.now(),cargo:t,area:a.value,det:k.value+(d.value.trim()?' · '+d.value.trim():''),conf:cf?cf.checked:false,quando:new Date().toISOString().slice(0,10)});negSalva();negRede();render();toast('Vaga publicada na página da sua empresa!');},
   negVagaTira:function(v){S.neg.vagas=S.neg.vagas.filter(function(x){return x.id!==v;});negSalva();negRede();render();},
   negVerRede:function(v){S.negOn=false;redeTransicao(true,v||'vagas');},
   negApaga:function(){if(!S.neg)return;S.neg=null;S.negOn=false;negSalva();['clinicas','labs','comercio'].forEach(function(k){REDE_EMP[k]=REDE_EMP[k].filter(function(e){return e.id!=='rneg';});});Object.keys(NEG_AREA).forEach(function(a){var L=NEG_AREA[a];for(var i=L.length-1;i>=0;i--)if(String(L[i].id).indexOf('nv_')===0)L.splice(i,1);});S.inst=S.inst.filter(function(i){return i.id!=='i_neg';});instSalva();render();toast('Negócio de teste apagado.');}};
@@ -4959,8 +4968,25 @@ function rConfig(){var a=S.cfgAba||'conta',N=S.neg,abas=[['conta','Minha conta']
 function rCfgConta(){var R=typeof RL!=='undefined'?RL:{},p=R.perfil||{},c=S.cad,em=(R.user&&R.user.email)||c.email||'';
   return '<section class="card cfg-c"><h2>Minha conta</h2>'+[['Nome',p.nome||c.nome],['E-mail de acesso',em],['WhatsApp',p.whats?rlTel(p.whats):c.whats],['Profissão',p.prof||c.prof],['Cargo',p.cargo||c.cargo],['Cidade',(p.cidade||c.cidade||'')+((p.uf||c.uf)?' / '+(p.uf||c.uf):'')],['Tipo de conta',R.admin?'👑 Conta master':'Profissional']].map(function(x){return '<div class="cfg-l"><span>'+x[0]+'</span><b>'+esc(x[1]||'—')+'</b></div>';}).join('')+
     '<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn" data-act="cfgVai" data-v="perfil">Editar currículo</button>'+(R.user?'<button class="btn" data-act="cfgSenha">Trocar senha</button><button class="btn danger" data-rl="sair">Sair</button>':'')+'</div></section>';}
-function rCfgEmpresa(N){var T=negT();return '<section class="card cfg-c"><h2>'+T.ic+' Minha empresa</h2>'+(typeof labVRecebidos==='function'?labVRecebidos():'')+[EMP.row&&EMP.row.codigo?['Seu ID no Ideali',labIdTxt(EMP.row.codigo)+' (passe este número para os dentistas te convidarem)']:null,['Nome',N.nome],['Tipo',T.t],['Cidade',N.cid+' / '+N.uf],['Seu papel',N.papel==='faz'?'Dono e responsável técnico':'Dono, cuida da gestão'],N.rt?['Responsável técnico',N.rt]:null,['Criada em',N.criado?String(N.criado).split('-').reverse().join('/'):'—']].filter(Boolean).map(function(x){return '<div class="cfg-l"><span>'+x[0]+'</span><b>'+esc(x[1]||'—')+'</b></div>';}).join('')+
-  '<div class="row" style="margin-top:12px"><button class="btn danger" data-act="negApaga">Apagar empresa de teste</button></div></section>'+
+function rCfgEmpresa(N){var T=negT(),P=(typeof EMP!=='undefined'&&EMP.row&&EMP.row.perfil)||{},ed=!MEM.dono,nome=N.nome||(EMP.row&&EMP.row.nome)||'',cid=(N.cid||(EMP.row&&EMP.row.cidade)||'')+' / '+(N.uf||(EMP.row&&EMP.row.uf)||'');
+  var cap=P.capa&&typeof epfImg==='function'&&epfImg(P.capa),lg=P.logo&&typeof epfImg==='function'&&epfImg(P.logo);
+  if(typeof EMP!=='undefined'&&EMP.row&&typeof epfUrls==='function'&&typeof epfPaths==='function')epfUrls(epfPaths(P));
+  var topo='<section class="card cfg-c cfe"><div class="epf-capa cfe-capa"'+(cap?' style="background-image:url(\''+cap+'\')"':'')+'><span class="epf-logo">'+(lg?'<img src="'+lg+'" alt="Logo">':'<span>'+esc((nome||'?').charAt(0))+'</span>')+'</span></div>'+
+    '<div class="cfe-info"><div class="cfe-id"><h2>'+esc(nome||'Minha empresa')+'</h2><span class="small muted">'+esc(T.t)+' · '+esc(cid)+'</span></div><span class="spacer"></span><div class="row wrap" style="gap:8px">'+(ed&&!lg?'<button class="btn sm" data-act="epfAbre">📷 Pôr logo</button>':'')+(ed?'<button class="btn sm" data-act="epfAbre">✏️ Editar página</button>':'')+'<button class="btn sm" data-act="redeVer" data-v="rneg">👁 Ver como os outros veem</button></div></div></section>';
+  var fotos=(P.fotos||[]).filter(function(c){return c.f&&c.f.length;}),vazio=!P.sobre&&!(P.esp&&P.esp.length)&&!fotos.length,sobre='<section class="card cfg-c cfe-s"><h2>Sobre a empresa</h2>';
+  if(vazio)sobre+='<p class="small muted">Conte o que a sua empresa faz: quem te conhece pela Rede entende melhor o seu trabalho.</p><div class="row"><button class="btn sm pri" data-act="epfAbre">✏️ Completar página</button></div>';
+  else{if(P.sobre)sobre+='<p class="epv-sobre">'+esc(P.sobre)+'</p>';
+    if(P.esp&&P.esp.length)sobre+='<div class="epv-chips">'+P.esp.map(function(x){return '<span>'+esc(x)+'</span>';}).join('')+'</div>';
+    if(fotos.length)sobre+='<div class="epv-albs">'+fotos.map(function(c){var u=typeof epfImg==='function'?epfImg(c.f[0]):'';return '<div class="epv-alb"><span class="epv-albc">'+(u?'<img src="'+u+'" alt="'+esc(c.cat)+'" loading="lazy">':'<span class="epf-ld"></span>')+'</span><b>'+esc(c.cat)+'</b><small>'+c.f.length+' foto'+(c.f.length>1?'s':'')+'</small></div>';}).join('')+'</div>';
+    if(P.horario)sobre+='<p class="small">🕒 '+esc(P.horario)+'</p>';
+    var ct='';if(P.whats&&P.whats_ab)ct+='<a class="epv-ct" href="https://wa.me/55'+String(P.whats).replace(/\D/g,'').replace(/^55/,'')+'" target="_blank" rel="noopener">WhatsApp '+esc(P.whats)+'</a>';
+    if(P.insta&&P.insta_ab)ct+='<a class="epv-ct" href="https://instagram.com/'+encodeURIComponent(String(P.insta).replace(/^@/,''))+'" target="_blank" rel="noopener">Instagram '+esc(P.insta)+'</a>';
+    if(P.whats&&!P.whats_ab)ct+='<span class="epv-lk">'+LOCK_IC+' WhatsApp liberado após o contato</span>';
+    if(P.insta&&!P.insta_ab)ct+='<span class="epv-lk">'+LOCK_IC+' Instagram liberado após o contato</span>';
+    if(ct)sobre+='<div class="cfe-ct">'+ct+'</div>';}
+  sobre+='</section>';
+  return topo+sobre+rNegVagas(N,T)+
+  '<section class="card cfg-c">'+(typeof labVRecebidos==='function'?labVRecebidos():'')+[EMP.row&&EMP.row.codigo?['Seu ID no Ideali',labIdTxt(EMP.row.codigo)+' (passe este número para os dentistas te convidarem)']:null,['Nome',N.nome],['Tipo',T.t],['Cidade',N.cid+' / '+N.uf],['Seu papel',N.papel==='faz'?'Dono e responsável técnico':'Dono, cuida da gestão'],N.rt?['Responsável técnico',N.rt]:null,['Criada em',N.criado?String(N.criado).split('-').reverse().join('/'):'—']].filter(Boolean).map(function(x){return '<div class="cfg-l"><span>'+x[0]+'</span><b>'+esc(x[1]||'—')+'</b></div>';}).join('')+'</section>'+
   ((typeof negEhLab==='function'&&negEhLab(N)&&!ESP.dono)?'<section class="card cfg-c"><h2>Operação</h2><p class="small muted">Atalhos do dia a dia dos pedidos.</p><div class="row wrap" style="gap:8px;margin-top:8px"><button class="btn" data-act="cfgOper" data-v="cadistas">✏️ Cadistas</button><button class="btn" data-act="cfgOper" data-v="pfx">🧹 Fechar antigos</button><button class="btn" data-act="cfgOper" data-v="prazos">⏱️ Mapa de prazos</button></div></section>':'');}
 function rCfgArmaz(){var R=typeof RL!=='undefined'?RL:{},N=S.neg,cli=(typeof EMP!=='undefined'&&EMP.cli)?EMP.cli.length:0;
   var it=[['Clientes',cli],['Itens na tabela de preços',N?N.servs.length:0],['Foto do perfil',R.perfil&&R.perfil.foto?'1 imagem':'nenhuma']];
@@ -4982,7 +5008,7 @@ function rNegocio(){var N=S.neg,T=negT(),a=N.aba||'inicio';if(!T.abas.some(funct
     '<div class="dcont">'+corpo+'</div></div>';}
 function rNegInicio(N,T){var tem=function(k){return T.abas.some(function(x){return x[0]===k;});},passos=[[true,'Negócio criado','Você continua com o seu painel de antes.'],[N.servs.some(function(s){return s[1];}),T.abas.filter(function(x){return x[0]==='servicos';})[0][1]+': coloque os valores','Toque em "'+T.abas.filter(function(x){return x[0]==='servicos';})[0][1]+'" e preencha os preços.','servicos']];
   if(tem('equipe'))passos.push([N.eq.length>0,'Convide a sua equipe','Cada pessoa entra com login próprio e vê só o que você liberar.','equipe']);
-  if(tem('vagas'))passos.push([N.vagas.length>0,'Publique a primeira vaga','A vaga aparece na Rede Ideali para quem está procurando.','vagas']);
+  if(tem('vagas'))passos.push([N.vagas.length>0,'Publique a primeira vaga','A vaga aparece na página da sua empresa para quem está procurando.','vagas']);
   if(T.rede||N.tipo==='escola')passos.push([true,'Página do negócio na Rede','Já aparece como "em conferência" na aba '+(N.tipo==='escola'?'de instituições do cadastro':{clinicas:'Clínicas',labs:'Laboratórios',comercio:'Comércio'}[T.rede])+'.',T.rede?'rede:'+T.rede:'']);
   var feitos=passos.filter(function(p){return p[0];}).length;
   return '<section class="card"><div class="row"><h2>Primeiros passos</h2><span class="spacer"></span><b class="neg-prog">'+feitos+' de '+passos.length+'</b></div><div class="neg-barra"><i style="width:'+Math.round(feitos/passos.length*100)+'%"></i></div>'+
@@ -5007,14 +5033,14 @@ function rNegEquipe(N,T){return '<div class="dtop"><div><h2>Equipe</h2><p class=
   '<section class="card">'+(N.eq.length?N.eq.map(function(p,i){return '<div class="neg-li"><span class="dlab-av" style="width:38px;height:38px;background:linear-gradient(135deg,#1F4E8C,#122C55)">'+esc(p.n[0])+'</span><span style="flex:1"><b>'+esc(p.n)+'</b><small class="muted" style="display:block">'+esc(p.f)+'</small></span><span class="pill warn">'+esc(p.st)+'</span><button class="btn sm" data-act="negEqTira" data-v="'+i+'" aria-label="Tirar">✕</button></div>';}).join(''):'<div class="empty">Ninguém na equipe ainda.</div>')+
   '<div class="neg-li neg-add"><input id="ne-n" placeholder="Nome e sobrenome" maxlength="50"><select id="ne-f">'+T.funcs.map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select><button class="btn sm pri" data-act="negEq">Convidar</button></div></section>';}
 function rNegVagas(N,T){var areas=N.tipo==='escola'?['Estágio','Corporativo']:['Dentista','Protético','ASB / TSB','Corporativo','Indústria e comércio','Estágio'],ar0={clinica:'Dentista',lab:'Protético',centro:'Protético',dental:'Indústria e comércio',escola:'Estágio'}[N.tipo];
-  return '<div class="dtop"><div><h2>'+(N.tipo==='escola'?'Vagas de estágio':'Vagas')+'</h2><p class="small muted">A vaga aparece na Rede Ideali. Quem tiver interesse aparece para você, com o currículo.</p></div></div>'+
+  return '<div class="dtop"><div><h2>'+(N.tipo==='escola'?'Vagas de estágio':'Vagas')+'</h2><p class="small muted">A vaga aparece na página da sua empresa. Quem tiver interesse aparece para você, com o currículo.</p></div></div>'+
     '<section class="card"><h2>Publicar vaga</h2><div class="neg-form"><label><span>Cargo</span><input id="nv-cargo" maxlength="60" placeholder="Ex.: '+({clinica:'ASB para cirurgia',lab:'Ceramista',centro:'Cadista Exocad',dental:'Vendedor externo',escola:'Estágio na secretaria'}[N.tipo]||'Cargo')+'"></label>'+
       '<label><span>Área</span><select id="nv-area">'+areas.map(function(a){return '<option'+(a===ar0?' selected':'')+'>'+a+'</option>';}).join('')+'</select></label>'+
       '<label><span>Contrato</span><select id="nv-ct">'+['CLT','PJ','Freela','Estágio','Temporário'].map(function(x){return '<option>'+x+'</option>';}).join('')+'</select></label>'+
       '<label><span>Horário e detalhes</span><input id="nv-det" maxlength="60" placeholder="Ex.: seg a sex · manhã"></label></div>'+
-      '<label class="neg-conf"><input type="checkbox" id="nv-conf"> <span><b>Vaga confidencial</b><br><small class="muted">O nome do negócio fica escondido. Aparece só "'+({clinica:'Clínica',dental:'Empresa',escola:'Empresa'}[N.tipo]||'Laboratório')+' confidencial em '+esc(N.cid)+'".</small></span></label>'+
-      '<button class="btn pri" data-act="negVaga">Publicar na Rede</button></section>'+
-    '<section class="card"><div class="row"><h2>Minhas vagas</h2><span class="spacer"></span>'+(N.vagas.length?'<button class="btn sm" data-act="negVerRede" data-v="vagas">Ver na Rede →</button>':'')+'</div>'+(N.vagas.length?N.vagas.map(function(v){return '<div class="neg-li"><span style="flex:1"><b>'+esc(v.cargo)+'</b><small class="muted" style="display:block">'+esc(v.area+' · '+v.det)+(v.conf?' · 🔒 confidencial':'')+'</small></span><span class="pill ok">no ar</span><span class="small muted">0 interessados</span><button class="btn sm" data-act="negVagaTira" data-v="'+v.id+'">Tirar do ar</button></div>';}).join(''):'<div class="empty">Nenhuma vaga publicada ainda.</div>')+'</section>';}
+      '<label class="neg-conf" style="display:none"><input type="checkbox" id="nv-conf"> <span><b>Vaga confidencial</b><br><small class="muted">O nome do negócio fica escondido. Aparece só "'+({clinica:'Clínica',dental:'Empresa',escola:'Empresa'}[N.tipo]||'Laboratório')+' confidencial em '+esc(N.cid)+'".</small></span></label>'+
+      '<button class="btn pri" data-act="negVaga">Publicar vaga</button></section>'+
+    '<section class="card"><div class="row"><h2>Minhas vagas</h2><span class="spacer"></span>'+(N.vagas.length?'<button class="btn sm" data-act="redeVer" data-v="rneg">Ver como os outros veem</button>':'')+'</div>'+(N.vagas.length?N.vagas.map(function(v){return '<div class="neg-li"><span style="flex:1"><b>'+esc(v.cargo)+'</b><small class="muted" style="display:block">'+esc(v.area+' · '+v.det)+'</small>'+(v.conf?'<small class="muted">⚠️ Esta vaga está aparecendo com o nome da sua empresa.</small>':'')+'</span><span class="pill ok">no ar</span><button class="btn sm" data-act="negVagaTira" data-v="'+v.id+'">Tirar do ar</button></div>';}).join(''):'<div class="empty">Nenhuma vaga publicada ainda.</div>')+'</section>';}
 function rNegVazio(a,T){var V=NEG_VAZIO[a]||['🧩','Em breve',''],nm=(T.abas.filter(function(x){return x[0]===a;})[0]||[a,a])[1];
   return '<div class="dtop"><div><h2>'+esc(nm)+'</h2></div></div><section class="ptrava neg-vz"><div class="neg-vz-ic">'+V[0]+'</div><h2>'+esc(V[1])+'</h2><p>'+esc(V[2])+'</p><span class="pill warn">tela de exemplo no protótipo</span></section>';}
 
@@ -10340,7 +10366,7 @@ function epfNorm(p){p=JSON.parse(JSON.stringify(p||{}));['esp','softs','maqs','e
 function epfAbre(){if(!epfTem()){toast('Cadastre sua empresa primeiro (aba Equipe / Minha empresa).');return;}EPF.p=epfNorm(EMP.row.perfil);EPF.on=true;S.rede.menu=false;render();epfPinta();epfUrls(epfPaths(EPF.p));}
 function epfPaths(p){var L=[];if(!p)return L;if(p.logo)L.push(p.logo);if(p.capa)L.push(p.capa);(p.fotos||[]).forEach(function(c){(c.f||[]).forEach(function(x){L.push(x);});});return L;}
 function epfUrls(L){L=L.filter(function(x){return x&&!EPF.urls[x];});if(!L.length)return;
-  SB.storage.from(EPF_BK).createSignedUrls(L,3600).then(function(r){(r.data||[]).forEach(function(x){if(x.signedUrl)EPF.urls[x.path]=x.signedUrl;});epfPinta();});}
+  SB.storage.from(EPF_BK).createSignedUrls(L,3600).then(function(r){var ok=false;(r.data||[]).forEach(function(x){if(x.signedUrl){EPF.urls[x.path]=x.signedUrl;ok=true;}});if(ok){epfPinta();if(S.cfgOn&&S.cfgAba==='empresa')render();}});}
 function epfImg(path){return EPF.urls[path]||'';}
 /* foto: reduz para no máximo 1600px, JPEG ~300 KB */
 function epfReduz(file,lado){lado=lado||1600;return new Promise(function(ok,no){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var k=Math.min(1,lado/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
@@ -10352,26 +10378,28 @@ function epfChips(k,L){var P=EPF.p,sel=P[k],todos=L.concat(sel.filter(function(x
     '<span class="epf-add"><input data-epfadd="'+k+'" placeholder="+ outro" maxlength="60"></span></div>';}
 function epfCad(on,k,txt){return '<button type="button" class="epf-lk'+(on?' ab':'')+'" data-epf="lk" data-k="'+k+'" title="'+(on?'Aberto: aparece no perfil':'Fechado: só aparece se você liberar')+'">'+(on?LOCK_AB:LOCK_IC)+' '+(on?'aberto':'fechado')+'</button>';}
 function epfHtml(){var P=EPF.p,E=EMP.row,cap=P.capa&&epfImg(P.capa),lg=P.logo&&epfImg(P.logo);
+  var tipo=(S.neg&&S.neg.tipo)||'lab',clin=tipo==='clinica',fr={clinica:'a sua clínica',lab:'o laboratório',dental:'a sua loja',escola:'a sua escola'}[tipo]||'o laboratório',ig={clinica:'@suaclinica',lab:'@sualaboratorio',dental:'@sualoja',escola:'@suaescola'}[tipo]||'@sualaboratorio',ents=EPF_ENT;
+  if(tipo!=='lab'&&tipo!=='centro'){ents=EPF_ENT.map(function(x){return x==='Retirada no laboratório'?'Retirada no local':x;});P.entrega=(P.entrega||[]).map(function(x){return x==='Retirada no laboratório'?'Retirada no local':x;});}
   return '<div class="epf-ov"><div class="epf" role="dialog" aria-modal="true" aria-label="Editar minha empresa">'+
   '<header class="epf-h"><div><small>Editar minha empresa</small><h2>'+esc(E.nome)+'</h2><span class="muted small">'+esc((E.cidade||'')+(E.uf?' / '+E.uf:''))+' · o endereço completo nunca aparece, só cidade e estado</span></div><span class="spacer"></span>'+
     '<button class="btn" data-epf="previa">👁 Ver como os outros veem</button><button class="pv-x" data-epf="fecha" aria-label="Fechar">✕</button></header>'+
   '<div class="epf-capa"'+(cap?' style="background-image:url(\''+cap+'\')"':'')+'><label class="epf-cbt">📷 '+(P.capa?'Trocar capa':'Pôr foto de capa')+'<input type="file" accept="image/*" data-epff="capa" hidden></label>'+
     '<label class="epf-logo">'+(lg?'<img src="'+lg+'" alt="">':'<span>'+esc((E.nome||'?')[0])+'</span>')+'<i>📷</i><input type="file" accept="image/*" data-epff="logo" hidden></label></div>'+
   '<div class="epf-g">'+
-   '<section><h3>Sobre a empresa</h3><textarea id="epf-sobre" rows="4" maxlength="1000" placeholder="Conte em poucas linhas o que o laboratório faz de melhor.">'+esc(P.sobre)+'</textarea></section>'+
-   '<section><h3>Especialidades</h3>'+epfChips('esp',EPF_ESP)+'</section>'+
+   '<section><h3>Sobre a empresa</h3><textarea id="epf-sobre" rows="4" maxlength="1000" placeholder="Conte em poucas linhas o que '+fr+' faz de melhor.">'+esc(P.sobre)+'</textarea></section>'+
+   (clin?'':'<section><h3>Especialidades</h3>'+epfChips('esp',EPF_ESP)+'</section>')+
    '<section class="epf-fts"><h3>Fotos dos trabalhos <small>(até '+EPF_MAXF+' por categoria)</small></h3>'+P.fotos.map(function(c,i){return '<div class="epf-cat"><div class="epf-cath"><input data-epfcat="'+i+'" value="'+esc(c.cat)+'" maxlength="40"><span class="muted small">'+c.f.length+'/'+EPF_MAXF+'</span><button type="button" class="epf-x" data-epf="cattira" data-v="'+i+'" title="Tirar categoria">✕</button></div>'+
       '<div class="epf-gal">'+c.f.map(function(x,j){var u=epfImg(x);return '<div class="epf-ft">'+(u?'<img src="'+u+'" alt="">':'<span class="epf-ld"></span>')+'<button type="button" data-epf="fttira" data-v="'+i+'" data-j="'+j+'" aria-label="Tirar foto">✕</button></div>';}).join('')+
       (c.f.length<EPF_MAXF?'<label class="epf-ftadd">＋<input type="file" accept="image/*" multiple data-epff="foto" data-i="'+i+'" hidden></label>':'')+'</div></div>';}).join('')+
      (P.fotos.length<EPF_MAXC?'<button type="button" class="btn sm" data-epf="catadd">+ Nova categoria</button>':'')+'</section>'+
-   '<section><h3>Softwares</h3>'+epfChips('softs',EPF_SOFT)+'<h3>Máquinas</h3>'+epfChips('maqs',EPF_MAQ)+'</section>'+
+   '<section><h3>Softwares</h3>'+epfChips('softs',EPF_SOFT)+(clin?'':'<h3>Máquinas</h3>'+epfChips('maqs',EPF_MAQ))+'</section>'+
    '<section><h3>Prazo médio por trabalho</h3><div class="epf-pz">'+P.prazos.map(function(x,i){return '<div class="epf-pzl"><input data-epfpz="'+i+'" data-c="t" value="'+esc(x.t)+'" maxlength="60" placeholder="Trabalho"><input data-epfpz="'+i+'" data-c="d" type="number" min="0" max="60" value="'+esc(x.d==null?'':x.d)+'" placeholder="dias"><span class="muted small">dias úteis</span><button type="button" class="epf-x" data-epf="pztira" data-v="'+i+'">✕</button></div>';}).join('')+'</div>'+
      '<div class="row wrap" style="gap:6px"><button type="button" class="btn sm" data-epf="pzadd">+ Prazo</button>'+(S.neg&&S.neg.servs&&S.neg.servs.length?'<button type="button" class="btn sm" data-epf="pztab">Puxar da minha tabela de preços</button>':'')+'</div>'+
-     '<h3>Entrega</h3>'+epfChips('entrega',EPF_ENT)+'<h3>Horário de atendimento</h3><input id="epf-hor" maxlength="120" value="'+esc(P.horario)+'" placeholder="Ex.: seg a sex, 8h às 18h · sáb 8h às 12h"></section>'+
+     '<h3>Entrega</h3>'+epfChips('entrega',ents)+'<h3>Horário de atendimento</h3><input id="epf-hor" maxlength="120" value="'+esc(P.horario)+'" placeholder="Ex.: seg a sex, 8h às 18h · sáb 8h às 12h"></section>'+
    '<section><h3>Contato direto</h3><p class="muted small">Com o cadeado <b>fechado</b>, o contato não aparece: a pessoa usa "Pedir contato".</p>'+
      '<div class="epf-ct"><label>WhatsApp<input id="epf-wa" inputmode="tel" maxlength="20" value="'+esc(P.whats)+'" placeholder="(11) 99999-9999"></label>'+epfCad(!!P.whats_ab,'whats_ab')+'</div>'+
-     '<div class="epf-ct"><label>Instagram<input id="epf-ig" maxlength="40" value="'+esc(P.insta)+'" placeholder="@seulaboratorio"></label>'+epfCad(!!P.insta_ab,'insta_ab')+'</div></section>'+
-   '<section><h3>Vagas</h3><p class="muted small">'+((S.neg&&S.neg.vagas||[]).length?'As '+S.neg.vagas.length+' vaga(s) que você publicou aparecem no perfil.':'Nenhuma vaga publicada.')+' Você publica e tira vagas em <b>Equipe → Vagas</b>.</p></section>'+
+     '<div class="epf-ct"><label>Instagram<input id="epf-ig" maxlength="40" value="'+esc(P.insta)+'" placeholder="'+ig+'"></label>'+epfCad(!!P.insta_ab,'insta_ab')+'</div></section>'+
+   '<section><h3>Vagas</h3><p class="muted small">'+((S.neg&&S.neg.vagas||[]).length?'As '+S.neg.vagas.length+' vaga(s) que você publicou aparecem no perfil.':'Nenhuma vaga publicada.')+' Você publica e tira vagas em <b>Minha empresa</b>.</p></section>'+
   '</div><footer class="epf-f">'+(EPF.msg?'<span class="muted small">'+esc(EPF.msg)+'</span>':'')+'<span class="spacer"></span><button class="btn" data-epf="fecha">Fechar</button><button class="btn pri" data-epf="salva"'+(EPF.busy?' disabled':'')+'>'+(EPF.busy?'Salvando…':'Salvar perfil')+'</button></footer></div></div>';}
 function epfLe(){var P=EPF.p;if(!P)return;var g=function(i){var x=document.getElementById(i);return x?x.value:null;};var v;
   if((v=g('epf-sobre'))!=null)P.sobre=v.slice(0,1000);if((v=g('epf-hor'))!=null)P.horario=v.slice(0,120);if((v=g('epf-wa'))!=null)P.whats=v.replace(/[^\d()+\- ]/g,'').slice(0,20);if((v=g('epf-ig'))!=null)P.insta=v.trim().slice(0,40);
@@ -10386,7 +10414,7 @@ function epfSalva(){epfLe();var P=EPF.p;EPF.busy=true;epfPinta();
     whats:P.whats.trim(),whats_ab:!!P.whats_ab,insta:P.insta.trim(),insta_ab:!!P.insta_ab,logo:P.logo||null,capa:P.capa||null,fotos:P.fotos.filter(function(c){return (c.cat||'').trim()||c.f.length;}).map(function(c){return {cat:(c.cat||'Fotos').trim(),f:c.f.slice(0,EPF_MAXF)};})};
   SB.from('odo_empresas').update({perfil:limpo}).eq('id',EMP.row.id).then(function(r){EPF.busy=false;if(r.error){epfPinta();epfErro(r.error);return;}
     var velhos=epfPaths(EMP.row.perfil||{}).filter(function(x){return epfPaths(limpo).indexOf(x)<0;});if(velhos.length)SB.storage.from(EPF_BK).remove(velhos).then(function(){});
-    EMP.row.perfil=limpo;try{negRede();}catch(e){}EPF.p=epfNorm(limpo);EPF.msg='Salvo às '+new Date().toTimeString().slice(0,5);epfPinta();toast('Perfil da empresa salvo. ✅');});}
+    EMP.row.perfil=limpo;try{negRede();}catch(e){}EPF.p=epfNorm(limpo);EPF.msg='Salvo às '+new Date().toTimeString().slice(0,5);epfPinta();toast('Perfil da empresa salvo. ✅');if(S.cfgOn&&S.cfgAba==='empresa')render();});}
 document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-epf]');if(!b)return;ev.preventDefault();ev.stopPropagation();var k=b.getAttribute('data-epf'),P=EPF.p;
   if(k==='fecha'){EPF.on=false;epfPinta();return;}
   if(!P)return;epfLe();
