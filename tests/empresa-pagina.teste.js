@@ -111,22 +111,36 @@ async function abre(page,w,h){
 
   // vagas
   await vai('vagas');
-  ok(!(await page.$('#nv-cargo')),'formulário de vaga começa fechado');
-  await page.click('[data-act="cfeNova"]');await page.waitForTimeout(200);
-  await page.screenshot({path:path.join(saida,'empresa-vagas-pc.png')});
+  ok(!(await page.$('#nv-cargo')),'sem formulário solto em Vagas');
   ok(/A vaga aparece na página da sua empresa/.test(await txt()),'subtítulo novo das vagas');
   ok(!/A vaga aparece na Rede Ideali/.test(await txt()),'subtítulo antigo sumiu');
-  ok(!!(await page.$('[data-act="negVaga"]'))&&/Publicar vaga/.test(await page.$eval('[data-act="negVaga"]',x=>x.innerText)),'botão Publicar vaga');
+  ok(/Publicar vaga/.test(await page.$eval('[data-act="vagaNova"]',x=>x.innerText)),'botão Publicar vaga');
   ok(!/Publicar na Rede/.test(await txt()),'botão "Publicar na Rede" sumiu');
-  const conf=await page.$eval('.neg-conf',x=>getComputedStyle(x).display);
-  ok(conf==='none','bloco Vaga confidencial escondido (código preservado)');
   ok((await page.$$eval('.neg-li .small.muted',x=>x.join('|'))).indexOf('0 interessados')<0,'lista sem "0 interessados"');
   ok(/Ver como os outros veem/.test(await page.$eval('.card .row [data-act="redeVer"]',x=>x.innerText)),'botão Ver como os outros veem em Minhas vagas');
   ok(/Esta vaga está aparecendo com o nome da sua empresa/.test(await txt()),'aviso da vaga confidencial publicada');
   ok((await page.$$eval('[data-act="negVagaTira"]',x=>x.length))===2,'Tirar do ar em cada vaga');
 
-  await page.fill('#nv-cargo','Cadista');await page.click('[data-act="negVaga"]');await page.waitForTimeout(300);
-  ok(/Cadista/.test(await painel())&&!(await page.$('#nv-cargo')),'publicar: continua em Vagas e fecha o formulário');
+  // página especial de vaga, dentro da Rede
+  await page.click('[data-act="vagaNova"]');await page.waitForSelector('#vn-f',{timeout:6000});await page.waitForFunction(()=>!document.querySelector('.rct'),null,{timeout:9000});await page.waitForTimeout(1500);
+  ok(!(await page.$('.vn.pausa')),'animação da página começa quando a cortina abre');
+  ok(await page.evaluate(()=>S.redeOn&&!S.cfgOn&&S.rede.sec==='publicar'),'+ Publicar vaga sai das Configurações e entra na Rede');
+  ok(!(await page.$('.rct')),'transição termina e some');
+  await page.screenshot({path:path.join(saida,'vaga-nova-pc.png')});
+  await page.click('.vn-pub');ok(/Digite o cargo/.test(await page.$eval('#vn-erro',x=>x.innerText))&&!(await page.$('.vn-ok')),'sem cargo: avisa e não publica');
+  await page.click('[data-vn="area"][data-v="Corporativo"]');
+  ok(/Recepcionista/.test(await page.$eval('#vn-sug',x=>x.innerText)),'sugestões de cargo acompanham a área');
+  await page.click('[data-vn="cargo"][data-v="Gerente"]');ok((await page.$eval('#vn-cargo',x=>x.value))==='Gerente','sugestão preenche o cargo');
+  await page.fill('#vn-cargo','Cadista <b>');await page.click('[data-vn="ct"][data-v="PJ"]');await page.fill('#vn-det','seg a sex');
+  ok(/Cadista <b>[\s\S]*Corporativo[\s\S]*PJ[\s\S]*seg a sex/.test(await page.$eval('#vn-prev',x=>x.innerText)),'cartão acompanha o que a pessoa escolhe, sem aceitar HTML');
+  await page.evaluate(()=>render());ok((await page.$eval('#vn-det',x=>x.value+(document.activeElement===x)))==='seg a sextrue','redesenho no meio não perde o texto nem o cursor');
+  await page.fill('#vn-cargo','Cadista');await page.keyboard.press('Enter');await page.waitForTimeout(2300);
+  ok(/Vaga publicada/.test(await page.$eval('.vn-ok',x=>x.innerText)),'publicar mostra a confirmação');
+  const nv=await page.evaluate(()=>S.neg.vagas[0]);ok(nv.cargo==='Cadista'&&nv.area==='Corporativo'&&nv.det==='PJ · seg a sex'&&(await page.evaluate(()=>S.neg.vagas.length))===3,'vaga gravada certa, uma vez só');
+  await page.screenshot({path:path.join(saida,'vaga-publicada-pc.png')});
+  await page.click('[data-act="vagaOutra"]');ok((await page.$eval('#vn-cargo',x=>x.value))==='','Publicar outra começa em branco');
+  await page.click('[data-act="vagaVolta"]');await page.waitForSelector('.cfe',{timeout:6000});await page.waitForFunction(()=>!document.querySelector('.rct'),null,{timeout:9000});await page.waitForTimeout(300);
+  ok(/Cadista/.test(await painel())&&/Minhas vagas/.test(await painel()),'voltar cai em Minha empresa, etiqueta Vagas');
   await page.click('[data-act="negVagaTira"]');await page.waitForTimeout(200);
   ok((await page.$$eval('[data-act="negVagaTira"]',x=>x.length))===2&&/Minhas vagas/.test(await painel()),'tirar do ar: continua em Vagas');
   await vai('sobre');
@@ -183,7 +197,7 @@ async function abre(page,w,h){
   ok(!!(await page.$('[data-act="redeVer"][data-v="rneg"]')),'membro: Ver como os outros veem continua');
 
   await vai('vagas');
-  ok(!(await page.$('[data-act="cfeNova"]'))&&!(await page.$('[data-act="negVagaTira"]')),'membro: não publica nem tira vaga');
+  ok(!(await page.$('[data-act="vagaNova"]'))&&!(await page.$('[data-act="negVagaTira"]')),'membro: não publica nem tira vaga');
   ok(!/inove/i.test(await page.$eval('.cfe',x=>x.parentElement.innerText)),'nada da Inove para usuário comum');
 
   // Rede: clicar no cartão da clínica abre o perfil com etiquetas
@@ -202,6 +216,9 @@ async function abre(page,w,h){
   await page3.click('.rc-ab [data-act="redeSeg"]');await page3.waitForTimeout(200);
   ok(!(await page3.$('.epv')),'botão Seguir não abre o perfil');
 
+  await page.evaluate(()=>{S.cfgOn=false;S.redeOn=true;S.rede.sec='publicar';S.vn=null;render();});
+  ok(!(await page.$('#vn-f'))&&/Só o dono/.test(await page.$eval('.vn',x=>x.innerText)),'membro: página de vaga não abre pelo endereço');
+
   // celular (contexto próprio: resize no app recarrega a página quando <1024px)
   const page2=await nova(390,844);
   await page2.goto(URL);await page2.waitForTimeout(1200);
@@ -215,6 +232,10 @@ async function abre(page,w,h){
   await vai('dados',page2);
   ok(await page2.$eval('.cfe .ets',n=>{var b=n.querySelector('[aria-selected="true"]').getBoundingClientRect();return b.right<=391&&b.left>=0;}),'celular: etiqueta escolhida fica à vista');
   await page2.evaluate(()=>document.documentElement.setAttribute('data-theme','dark'));await page2.screenshot({path:path.join(saida,'empresa-dados-cel-escuro.png')});
+
+  await page2.evaluate(()=>{S.cfeT='vagas';render();});await page2.click('[data-act="vagaNova"]');await page2.waitForSelector('#vn-f',{timeout:6000});await page2.waitForFunction(()=>!document.querySelector('.rct'),null,{timeout:9000});await page2.waitForTimeout(1500);
+  ok((await page2.evaluate(()=>document.documentElement.scrollWidth))<=391,'celular: página de vaga sem rolagem para o lado');
+  await page2.screenshot({path:path.join(saida,'vaga-nova-cel.png'),fullPage:true});
 
   ok(errs.length===0,'nenhum erro de JavaScript'+(errs.length?' → '+errs.join(' ; '):''));
   console.log(R.join('\n'));console.log(falhas?('\n'+falhas+' FALHA(S)'):'\nTUDO PASSOU ('+R.length+' conferências)');
