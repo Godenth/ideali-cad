@@ -257,6 +257,25 @@ async function abre(page,w,h){
   await page.evaluate(()=>{S.cfgOn=false;S.redeOn=true;S.rede.sec='publicar';S.vn=null;render();});
   ok(!(await page.$('#vn-f'))&&/Só o dono/.test(await page.$eval('.vn',x=>x.innerText)),'membro: página de vaga não abre pelo endereço');
 
+  // cadastro do perfil: mesmos cargos e mesmos conhecimentos da vaga
+  const page4=await nova(1366,1000);await page4.goto(URL);await page4.waitForTimeout(1200);
+  const uni=await page4.evaluate(()=>{var f=[];[['Corporativo',['atend','adm','com','compras','mkt','rh']],['Indústria e comércio',['loja','dist','fab','assist']]].forEach(p=>{var L=[].concat.apply([],p[1].map(k=>CARGOS[k]));if(JSON.stringify(L)!==JSON.stringify(vagaCargos(p[0])))f.push(p[0]);if(new Set(L).size!==L.length)f.push('repetido '+p[0]);});return f;});
+  ok(!uni.length,'Corporativo e Indústria: entrevista e vaga com a mesma lista'+uni.join());
+  const cad=(prof,setor,cargo)=>page4.evaluate(([prof,setor,cargo])=>{ACT.cadReset();S.role='novo';var c=S.cad;Object.assign(c,{nome:'Pessoa Teste',prof:prof,passo:4,modo:'func',local:'pres',entOk:true,areas:['x']});if(setor){var d=entDe(c,prof);d.setor=setor;d.cargo=cargo;d.exp='0-3';}else entDe(c,prof).exp='0-3';ACT.cadIr(5);},[prof,setor,cargo]);
+  await cad('Corporativo','atend','Recepcionista');
+  ok(/Recepcionista · da entrevista/.test(await page4.$eval('#main',x=>x.innerText))&&!(await page4.$('.cg-ch'))&&(await page4.evaluate(()=>S.cad.cargo))==='Recepcionista','cargo da entrevista não é perguntado de novo');
+  await page4.click('[data-act="cadCgTroca"]');await page4.click('[data-act="cadCargo"][data-v="Social media"]');ok((await page4.evaluate(()=>S.cad.cargo))==='Social media','dá para procurar outro cargo');
+  await page4.evaluate(()=>{ACT.cadIr(4);ACT.cadIr(5);});ok((await page4.evaluate(()=>S.cad.cargo))==='Social media','voltar um passo não troca o cargo escolhido');
+  await cad('Protético');ok(!!(await page4.$('.cg-ch')),'protético continua escolhendo o cargo no último passo');
+  const falta=await page4.evaluate(()=>{var f=[];['Dentista','Protético','ASB / TSB','Corporativo','Indústria e comércio','Estudante'].forEach(p=>{var a=p==='Estudante'?'Estágio':p,v=vagaCon(a).map(g=>g[1]),c=cadConGrupos({prof:p,outras:[]}).filter(g=>g[0]==='con').map(g=>g[2]);if(JSON.stringify(v)!==JSON.stringify(c))f.push(p);});return f;});
+  ok(!falta.length,'conhecimentos do perfil = conhecimentos da vaga, em todas as profissões'+falta.join());
+  await page4.click('[data-act="cadCon"][data-v="Negociar e fechar"]');await page4.click('[data-act="cadCon"][data-v="Radiologia"]');await page4.click('[data-act="cadCon"][data-v="Cirurgia"]');await page4.click('[data-act="cadCon"][data-v="Cirurgia"]');await page4.click('[data-act="cadCon"][data-v="Excel"]');
+  await page4.click('[data-act="cadCargo"][data-v="Ceramista"]');
+  ok((await page4.$eval('[data-act="cadCon"][data-v="Radiologia"]',x=>x.getAttribute('aria-pressed')+x.innerText))==='true✓ Radiologia (raio-X)','marcação continua depois de escolher o cargo');
+  await page4.screenshot({path:path.join(saida,'cadastro-conhecimentos-pc.png'),fullPage:true});
+  const row=await page4.evaluate(()=>{RL.user=RL.user||{id:'u'};var k=rlCadRow().cadastro;return JSON.stringify([k.con,k.equip]);});ok(row==='[["Negociar e fechar","Radiologia"],["Excel"]]','conhecimentos vão no que é gravado do cadastro → '+row);
+  const volta=await page4.evaluate(()=>{rlParaCad({nome:'Antiga Conta',prof:'Protético',cargo:'Ceramista',idade:30,sexo:'Feminino',uf:'SP',cidade:'Campinas',cadastro:{areas:['Fresagem']}});return JSON.stringify([S.cad.con,S.cad.cargo,S.cad.areas]);});ok(volta==='[[],"Ceramista",["Fresagem"]]','conta antiga abre igual');
+
   // celular (contexto próprio: resize no app recarrega a página quando <1024px)
   const page2=await nova(390,844);
   await page2.goto(URL);await page2.waitForTimeout(1200);

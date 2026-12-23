@@ -3019,6 +3019,7 @@ body.espelho .elb-ban{display:none!important}
 .cfe-s{gap:10px}
 .cfe-ct{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 @media (max-width:560px){.cfe-info{margin-top:48px}}
+.cad-con{border:1px solid var(--line);border-radius:16px;margin:16px 0 0;padding:14px 16px 16px;min-width:0;display:grid;gap:14px}.cad-con legend{padding:0 6px;font-weight:700}.cad-con p{margin:0}
 /* Rede · Publicar vaga */
 .vn{max-width:1120px;margin:0 auto;padding:22px 20px 90px}
 .vn h1{margin:0;font-size:clamp(1.7rem,3.6vw,2.7rem);line-height:1.1;letter-spacing:-.02em}
@@ -3441,8 +3442,7 @@ function uid(){return Math.random().toString(36).slice(2,9);}
 var CARGOS_PROF={'Dentista':['Clínico geral','Implantodontista','Ortodontista','Endodontista','Periodontista','Protesista','Odontopediatra','Cirurgião bucomaxilofacial','Harmonização orofacial','Dono de clínica'],
   'Protético':['Cadista','Ceramista','Técnico em prótese total','Técnico em PPR','Protético de carga imediata','Operador de fresadora','Operador de impressora 3D','Auxiliar de bancada','Dono de laboratório'],
   'ASB / TSB':['ASB','TSB','ASB de cirurgia','Instrumentador(a)','Auxiliar de esterilização'],
-  'Corporativo':['Recepcionista','Gerente de clínica','Financeiro','Consultor(a) de orçamentos','Comprador(a)','Marketing / social media','RH'],
-  'Indústria e comércio':['Vendedor(a)','Representante comercial','Consultor(a) técnico','Técnico de equipamentos','Gerente regional'],
+  /* Corporativo e Indústria e comércio vêm de CARGOS (por setor) */
   'Estudante':['Estágio em clínica','Estágio em laboratório','Monitoria','Primeiro emprego']};
 function cargosDe(c){var L=(CARGOS_PROF[c.prof]||[]).slice();(c.outras||[]).forEach(function(o){(CARGOS_PROF[o]||[]).forEach(function(x){if(L.indexOf(x)<0)L.push(x);});});if(c.digital==='so'){L=L.filter(function(x){return x!=='Técnico em prótese total'&&x!=='Técnico em PPR';});}L.push('Não estou procurando agora');return L;}
 var S={
@@ -3476,7 +3476,7 @@ var S={
   p6:{prof:'Dentista',outras:['Protético'],areas:['Prótese','Implantodontia'],equip:['Scanner intraoral'],modo:'dono',local:'pres'},
   p7:{prof:'ASB / TSB',outras:[],areas:['Instrumentação','Biossegurança','Radiologia'],equip:[],modo:'func',local:'pres'}};
   [S.eu].concat(S.outros).forEach(function(p){Object.assign(p,X[p.id]||{});});})();
-S.cad={passo:0,nome:'',email:'',whats:'',prof:'',outras:[],digital:'',areas:[],equip:[],modo:'',local:'',cargo:'',cidade:'',uf:'',idade:'',sexo:'',escola:'Técnico',sit:'',inst:'',anos:'',ent:entNovo(),ents:{},entP:0,entQ:0,entOk:false,erro:''};
+S.cad={passo:0,nome:'',email:'',whats:'',prof:'',outras:[],digital:'',areas:[],equip:[],con:[],modo:'',local:'',cargo:'',cidade:'',uf:'',idade:'',sexo:'',escola:'Técnico',sit:'',inst:'',anos:'',ent:entNovo(),ents:{},entP:0,entQ:0,entOk:false,erro:''};
 S.tab.novo='cad';S.tab.dent='inicio';S.inst=instCarrega();S.eu.sit='Concluído';S.eu.inst='i_senac';
 S.outros.forEach(function(p){if(p.escola==='Superior completo')p.escola='Graduação';});
 /* ===== Utilidades ===== */
@@ -3699,10 +3699,11 @@ function rCadastro(){var c=S.cad,P=c.passo,tot=5;
   else if(P===4)h='<section class="card cad entra">'+barra+'<h2>Como você trabalha hoje?</h2><p class="small muted">Isso define as ferramentas do seu painel.</p>'+opcoes('cad','modo',MODOS,c.modo)+
     '<div class="fld"><span>Onde você topa trabalhar?</span>'+opcoes('cad','local',c.digital==='so'?LOCAIS:LOCAIS,c.local)+(c.digital==='so'?'<span class="hint">Cadista só digital costuma aceitar home office.</span>':'')+'</div>'+nav()+'</section>';
   else if(P===5)h='<section class="card cad entra">'+barra+'<h2>Seu currículo rápido</h2><p class="small muted">Só o essencial agora. Formação, cursos e experiências detalhadas você coloca depois.</p>'+
-    '<div class="fld"><span>Seu cargo ou o que você procura</span><div class="chips cg-ch">'+cargosDe(c).map(function(x){return '<button type="button" class="chip'+(c.cargo===x?' on':'')+'" data-act="cadCargo" data-v="'+esc(x)+'">'+(c.cargo===x?'✓ ':'')+esc(x)+'</button>';}).join('')+'<button type="button" class="chip'+(c.cargoOutro?' on':'')+'" data-act="cadCargoOutro">Outro…</button></div>'+(c.cargoOutro?'<input type="text" id="cd-cargo" data-c="cargo" maxlength="60" placeholder="Escreva o cargo" value="'+esc(c.cargo)+'" style="margin-top:8px">':'')+'</div>'+
+    (cadCargoEnt(c)&&!c.cgTroca?'<div class="fld"><span>Seu cargo</span><div class="row wrap"><span class="pill info">'+esc(c.cargo)+' · da entrevista</span><button type="button" class="btn sm" data-act="cadCgTroca">Procuro outro cargo</button></div></div>':'<div class="fld"><span>Seu cargo ou o que você procura</span><div class="chips cg-ch">'+cargosDe(c).map(function(x){return '<button type="button" class="chip'+(c.cargo===x?' on':'')+'" data-act="cadCargo" data-v="'+esc(x)+'">'+(c.cargo===x?'✓ ':'')+esc(x)+'</button>';}).join('')+'<button type="button" class="chip'+(c.cargoOutro?' on':'')+'" data-act="cadCargoOutro">Outro…</button></div>'+(c.cargoOutro?'<input type="text" id="cd-cargo" data-c="cargo" maxlength="60" placeholder="Escreva o cargo" value="'+esc(c.cargo)+'" style="margin-top:8px">':'')+'</div>')+
     '<div class="grid2">'+
     (c.entOk&&profList(c).length&&entDe(c,profList(c)[0]).exp?'<div class="fld"><span>Experiência</span><span class="pill info" style="justify-self:start">'+esc(ENT.exp.filter(function(o){return o[0]===entDe(c,profList(c)[0]).exp;})[0][1])+' · da entrevista</span></div>':'<label class="fld"><span>Anos de experiência</span><input type="number" min="0" max="60" id="cd-anos" data-c="anos" value="'+esc(c.anos)+'"></label>')+
     '</div>'+
+    cadConHtml(c)+
     '<p class="hint">Você começa <b>invisível</b> para as empresas. Quando quiser aparecer, ligue "Estou aberto a oportunidades" no seu perfil.</p>'+nav('Criar minha conta')+'</section>';
   else{var B=blocos(c),V=vagasPara(c).slice(0,3),feito=[c.nome,c.prof,c.areas.length,c.modo,c.local,c.cargo,c.cidade].filter(Boolean).length,pc=Math.round(feito/12*100);
     h='<section class="card"><div class="row"><h2>Bem-vindo, '+esc(c.nome.split(' ')[0]||'')+'! Este é o seu painel</h2><span class="spacer"></span><button class="btn sm" data-act="cadReset">Recomeçar simulação</button></div>'+
@@ -3715,6 +3716,12 @@ function rCadastro(){var c=S.cad,P=c.passo,tot=5;
       '<h3>Empresas novas no Ideali</h3>'+S.empresas.filter(function(e){return e.status==='aprovada';}).map(function(e){return '<div class="vaga"><b>'+esc(e.fantasia)+'</b><span class="small muted">'+esc(e.tipo)+' · '+esc(e.cidade)+' / '+esc(e.uf)+'</span></div>';}).join('')+
       '<h3>Agenda</h3><div class="vaga"><b>🗓 Hoje</b><span class="small muted">Nenhum compromisso. Toque em + para criar um lembrete.</span></div></section></div>';}
   return h;}
+/* Corporativo e Indústria já dizem o cargo na entrevista: não perguntar de novo */
+function cadCargoEnt(c){if(!c.entOk||(c.prof!=='Corporativo'&&c.prof!==IND))return '';var g=entDe(c,c.prof).cargo||'';return g&&c.cargo===g?g:'';}
+function cadCargoPuxa(c){if(!c.entOk||(c.prof!=='Corporativo'&&c.prof!==IND))return;var g=entDe(c,c.prof).cargo||'';if(g&&(!c.cargo||c.cargo===c.cgAuto)){c.cargo=g;c.cgAuto=g;c.cgTroca=false;c.cargoOutro=false;}}
+/* "O que mais você sabe fazer?": as MESMAS opções do passo Conhecimentos da vaga (VN_CON e EQUIP). Fica em cadastro.con / cadastro.equip */
+function cadConGrupos(c){var E=areasDe(c);return VN_CON.map(function(g){return ['con',g[0],g[1].filter(function(x){return E.indexOf(x)<0;})];}).concat([['equip','Softwares e equipamentos',EQUIP]]).filter(function(g){return g[2].length;});}
+function cadConHtml(c){return '<fieldset class="cad-con"><legend>O que mais você sabe fazer? <span class="muted">(opcional)</span></legend><p class="small muted">Vale para qualquer profissão. São as mesmas opções que as empresas marcam na vaga.</p>'+cadConGrupos(c).map(function(g){return '<div class="fld"><span>'+g[1]+'</span><div class="chips">'+g[2].map(function(x){var on=(c[g[0]]||[]).indexOf(x)>=0;return '<button type="button" class="chip" aria-pressed="'+on+'" data-act="cadCon" data-k="'+g[0]+'" data-v="'+esc(x)+'">'+(on?'✓ ':'')+esc(VN_ROT[x]||x)+'</button>';}).join('')+'</div></div>';}).join('')+'</fieldset>';}
 function cadValida(de){var c=S.cad;
   if(de===2){if(c.nome.trim().split(/\s+/).length<2)return 'Digite nome e sobrenome.';if(c.whats.replace(/\D/g,'').length<10)return 'Digite o WhatsApp com DDD.';c.email=emailLimpo(c.email);if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email))return 'Digite um e-mail válido.';if(!(+c.idade>=14&&+c.idade<=90))return 'Digite a sua idade.';if(!c.sexo)return 'Escolha uma opção em Sexo.';if(!c.uf)return 'Escolha o seu estado.';if(!c.cidade.trim())return 'Digite a sua cidade.';if(!munExiste(c.uf,c.cidade))return 'Escolha a cidade na lista do estado '+c.uf+'.';c.cidade=munNome(c.uf,c.cidade);if(!c.sit)return 'Marque se você está cursando ou já concluiu.';if(precisaInst(c)&&!c.inst)return 'Escolha a instituição de ensino (ou adicione, se não estiver na lista).';}
   if(de===1&&!c.prof)return 'Toque na sua profissão principal.';
@@ -3970,7 +3977,7 @@ var VT=[['Cadastro',[['esc','Escolha da profissão'],['ana','Ana se apresenta'],
   ['Outros',[['site','Site (home)'],['prof','Currículo do profissional'],['emp','Painel da empresa'],['dono','Painel do dono (instituições)']]]];
 function vtCad(extra){ACT.cadReset();var c=S.cad;Object.assign(c,{nome:'Rafael Souza',whats:'(19) 99999-0101',email:'rafael@exemplo.com',cidade:'Campinas',uf:'SP',escola:'Técnico',sit:'Concluído',inst:'i_senac',prof:PROFS[1],anaOi:true,maisVisto:true},extra||{});S.role='novo';return c;}
 function vtEnt(c){c.digital='mais';var e=entDe(c,PROFS[1]);e.sub='tpd';e.exp='3-7';e.anat='a';ENT.soft.forEach(function(n,i){e.nv['soft|'+n]=['a','b','0'][i];});['gesso','metal','flex'].forEach(function(k){ENT[k].forEach(function(n,i){e.nv[k+'|'+n]=['m','b','0','a'][i%4];});});
-  var a=entDe(c,PROFS[3]);a.setor='atend';a.cargo='Recepção';a.exp='0-3';gruposDe(c,PROFS[3]).forEach(function(g,x){g.i.forEach(function(n,i){a.nv['g'+x+'|'+n]=['m','b','a','0'][i%4];});});}
+  var a=entDe(c,PROFS[3]);a.setor='atend';a.cargo='Recepcionista';a.exp='0-3';gruposDe(c,PROFS[3]).forEach(function(g,x){g.i.forEach(function(n,i){a.nv['g'+x+'|'+n]=['m','b','a','0'][i%4];});});}
 function vtVai(k){var t=$('vt');if(t)t.hidden=true;window.scrollTo(0,0);var c;S.redeOn=false;
   if(k==='site'){S.role='site';render();return;}
   if(k==='prof'||k==='emp'||k==='dono'){S.role=k;render();return;}
@@ -3978,9 +3985,9 @@ function vtVai(k){var t=$('vt');if(t)t.hidden=true;window.scrollTo(0,0);var c;S.
   if(k==='s-ent'){c=vtCad({prof:'Estudante',passo:3,outras:[]});render();return;}
   if(k.indexOf('s-')===0){S.stu=sSeed('Bianca');S.role='stu';var sv=k.slice(2);S.tab.stu=sv==='forma'?'inicio':sv;render();if(sv==='forma'){S.cad.nome='Bianca Alves';ACT.sForma();}return;}
   if(k==='i-ent'){c=vtCad({prof:IND,passo:3,outras:[]});render();return;}
-  if(k.indexOf('i-')===0){var is=k.slice(2),ic={dist:'Gerente regional',loja:'Vendedor de balcão',fab:'Consultor técnico',assist:'Técnico de equipamentos'}[is];S.ind=iSeed('Lucas',is,ic);S.role='ind';S.tab.ind='inicio';render();return;}
+  if(k.indexOf('i-')===0){var is=k.slice(2),ic={dist:'Gerente regional',loja:'Vendedor de balcão',fab:'Consultor(a) técnico',assist:'Técnico de equipamentos'}[is];S.ind=iSeed('Lucas',is,ic);S.role='ind';S.tab.ind='inicio';render();return;}
   if(k==='c-ent'){c=vtCad({prof:'Corporativo',passo:3,outras:[]});render();return;}
-  if(k.indexOf('c-')===0){var st=k.slice(2),cg={atend:'Gerente de atendimento',atend2:'Recepção',adm:'Financeiro',com:'Consultor de orçamentos',compras:'Comprador',mkt:'Social media',rh:'Gerente de RH'}[st];S.corp=cSeed(st==='atend2'?'Renata':'Júlia',st==='atend2'?'atend':st,cg);S.role='corp';S.tab.corp='inicio';render();return;}
+  if(k.indexOf('c-')===0){var st=k.slice(2),cg={atend:'Gerente de atendimento',atend2:'Recepcionista',adm:'Financeiro',com:'Consultor(a) de orçamentos',compras:'Comprador(a)',mkt:'Social media',rh:'Gerente de RH'}[st];S.corp=cSeed(st==='atend2'?'Renata':'Júlia',st==='atend2'?'atend':st,cg);S.role='corp';S.tab.corp='inicio';render();return;}
   if(k.indexOf('a-')===0){if(!S.asb){S.asb=aCarrega()||aSeed('Patrícia');}var av=k.slice(2);S.role='asb';S.asb.anaAberta=av==='ana';S.asb.modal=null;S.tab.asb=av==='ana'?'inicio':av;render();return;}
   if(k.indexOf('p-')===0){if(!S.prot){S.prot=pCarrega()||pSeed('Rafael');}var pv=k.slice(2);S.role='prot';S.prot.anaAberta=pv==='ana';S.tab.prot=pv==='ana'?'inicio':pv;render();return;}
   if(k.indexOf('d-')===0){if(!S.dent){S.dent=dCarrega()||dSeed('Carla');}var v=k.slice(2);S.role='dent';PN().modal=null;PN().anaAberta=v==='ana';PN().vis=v==='semana'?'semana':'dia';PN().dia=dHoje();
@@ -4130,8 +4137,9 @@ function rAsb(){var D=S.asb;if(!D){D=S.asb=aCarrega()||aSeed((S.cad.nome||'').sp
 
 /* ===================== CORPORATIVO (setor → cargo) ===================== */
 var SETORES=[['adm','Administrativo','Financeiro, gestão e rotina'],['atend','Atendimento','Recepção, CRC e leads'],['com','Comercial / Vendas','Orçamentos, vendas e representação'],['compras','Compras e materiais','Fornecedores e estoque'],['mkt','Marketing','Redes sociais e anúncios'],['rh','RH','Escala, ponto e contratação']];
-var CARGOS={adm:['Auxiliar administrativo','Financeiro','Gerente administrativo'],atend:['Recepção','CRC (call center)','Leads','Gerente de atendimento'],com:['Consultor de orçamentos','Vendedor / representante','Gerente comercial'],
-  compras:['Comprador','Estoquista','Gerente de compras'],mkt:['Social media','Tráfego / anúncios','Designer','Gerente de marketing'],rh:['Auxiliar de RH','Departamento pessoal','Gerente de RH']};
+/* lista ÚNICA de cargos por setor: vale na entrevista, no último passo do cadastro e na vaga (vira CARGOS_PROF logo abaixo de CARGOS.loja) */
+var CARGOS={adm:['Auxiliar administrativo','Financeiro','Gerente administrativo','Gerente de clínica'],atend:['Recepcionista','CRC (call center)','Atendente de leads','Gerente de atendimento'],com:['Consultor(a) de orçamentos','Vendedor(a)','Gerente comercial'],
+  compras:['Comprador(a)','Estoquista','Gerente de compras'],mkt:['Social media','Tráfego / anúncios','Designer','Gerente de marketing'],rh:['Auxiliar de RH','Departamento pessoal','Gerente de RH']};
 var GRUPOS_C={adm:[{t:'Financeiro',f:'Começando pelo financeiro.',i:['Contas a pagar e receber','Fluxo de caixa','Emissão de notas','Cobrança']},{t:'Rotina',f:'E na rotina administrativa?',i:['Planilhas e relatórios','Contratos e documentos','Gestão da equipe']}],
   atend:[{t:'Recepção',f:'Na recepção, como você se sai?',i:['Agendamento','Confirmação de pacientes','Atendimento no WhatsApp','Convênios']},{t:'CRC e leads',f:'E no relacionamento e nos leads?',i:['Responder leads de anúncios','Ligações ativas (call center)','Recuperar pacientes sumidos','Pesquisa de satisfação']}],
   com:[{t:'Vendas',f:'O que você faz em vendas?',i:['Apresentar orçamento','Negociar e fechar','Venda de materiais e equipamentos','Representação comercial']},{t:'Relacionamento',f:'E depois da venda?',i:['Pós-venda','Prospecção de clientes','Metas e funil (CRM)']}],
@@ -4170,7 +4178,7 @@ function cSeed(nome,setor,cargo){var h=dHoje(),I=function(t,s,v,st){return {id:'
       escala:[I('Júlia · Recepção','seg a sex · 8h às 17h','','ok'),I('Marcos · CRC','seg a sex · 12h às 20h','','ok'),I('Bruna · ASB','sáb · 8h às 12h','','folga')],
       contrat:[I('Vaga · TSB','12 candidatos','','entrev'),I('Vaga · Recepção (sábados)','4 candidatos','','aberta')]},
     metas:{fechados:3,meta:8,valor:'R$ 30.000',feito:'R$ 12.000'},
-    equipe:[{id:'q1',nome:'Marcos',cargo:'CRC (call center)',st:'aceito',num:'7 confirmações · 3 leads hoje'},{id:'q2',nome:'Renata',cargo:'Recepção',st:'aceito',num:'5 confirmações · 1 lead hoje'},{id:'q3',nome:'Caio',cargo:'Leads',st:'pendente',num:''}],
+    equipe:[{id:'q1',nome:'Marcos',cargo:'CRC (call center)',st:'aceito',num:'7 confirmações · 3 leads hoje'},{id:'q2',nome:'Renata',cargo:'Recepcionista',st:'aceito',num:'5 confirmações · 1 lead hoje'},{id:'q3',nome:'Caio',cargo:'Atendente de leads',st:'pendente',num:''}],
     est:[{id:'e1',nome:'Luvas de procedimento M',un:'caixa',qtd:3,min:5},{id:'e2',nome:'Resina A2',un:'seringa',qtd:1,min:2},{id:'e3',nome:'Sugador descartável',un:'pacote',qtd:6,min:3},{id:'e4',nome:'Algodão rolete',un:'pacote',qtd:0,min:2}],
     tar:[{id:'t1',txt:'Retornar o lead do Instagram',feito:false,q:'hoje'}],conv:[{de:'ana',t:'Oi! Pode me pedir para anotar qualquer coisa. Ex.: "anota ligar para o fornecedor amanhã".'}]};}
 function cCarrega(){try{var x=JSON.parse(localStorage.getItem(lsU('io_corp_v1'))||'null');if(x&&x.corp)return pedMig(x);}catch(e){}return null;}
@@ -4223,7 +4231,8 @@ function rCorp(k){k=k||'corp';var D=S[k];if(!D){D=S[k]=k==='ind'?(iCarrega()||iS
 var IND='Indústria e comércio';
 var PEND_TXT={conf:'para confirmar',leads:'leads novos',contas:'contas em aberto',orc:'orçamentos em aberto',clientes:'clientes sem comprar',pedforn:'pedidos em andamento',camp:'campanhas pausadas',posts:'posts por fazer',escala:'faltas na escala',contrat:'vagas abertas',visitas:'visitas marcadas',vped:'pedidos em aberto',chamados:'chamados abertos'};
 var SETORES_I=[['loja','Loja dental','Venda no balcão e externa'],['dist','Distribuidora','Representação e televendas'],['fab','Fabricante / marca','Consultoria técnica e produto'],['assist','Assistência técnica','Instalação e manutenção de equipamentos']];
-CARGOS.loja=['Vendedor de balcão','Vendedor externo','Gerente de loja'];CARGOS.dist=['Representante','Televendas','Gerente regional'];CARGOS.fab=['Consultor técnico','Especialista de produto','Gerente de marca'];CARGOS.assist=['Técnico de equipamentos','Instalador'];
+CARGOS.loja=['Vendedor de balcão','Vendedor externo','Gerente de loja'];CARGOS.dist=['Representante comercial','Televendas','Gerente regional'];CARGOS.fab=['Consultor(a) técnico','Especialista de produto','Gerente de marca'];CARGOS.assist=['Técnico de equipamentos','Instalador'];
+CARGOS_PROF['Corporativo']=[].concat(CARGOS.atend,CARGOS.adm,CARGOS.com,CARGOS.compras,CARGOS.mkt,CARGOS.rh);CARGOS_PROF['Indústria e comércio']=[].concat(CARGOS.loja,CARGOS.dist,CARGOS.fab,CARGOS.assist);
 GRUPOS_C.loja=[{t:'Produtos',f:'Quais linhas de produto você conhece bem?',i:['Materiais de consumo','Instrumentais','Prótese e laboratório','Implantes e componentes']},{t:'Vendas',f:'E no atendimento e nas vendas?',i:['Atendimento no balcão','Venda externa (visitas)','Orçamentos e negociação']}];
 GRUPOS_C.dist=[{t:'Produtos',f:'Quais linhas você vende?',i:['Materiais de consumo','Equipamentos','Implantes e componentes','Digital (scanners e impressoras)']},{t:'Vendas',f:'E no dia a dia comercial?',i:['Visitas a clínicas e laboratórios','Televendas','Carteira de clientes (CRM)']}];
 GRUPOS_C.fab=[{t:'Produto',f:'O que você domina do produto?',i:['Treinamento de clientes','Demonstração técnica','Cursos e eventos']},{t:'Mercado',f:'E no mercado?',i:['Relacionamento com distribuidores','Lançamentos','Pós-venda técnico']}];
@@ -4242,7 +4251,7 @@ AGS_SET.loja='Agente de vendas';AGS_SET.dist='Agente de vendas';AGS_SET.fab='Age
 var IVAGAS=[{id:'iv1',cargo:'Representante comercial',emp:'Distribuidora Exemplo',lugar:'Campinas e região',det:'Fixo + comissão',novo:true},{id:'iv2',cargo:'Consultor técnico de implantes',emp:'Marca Exemplo',lugar:'São Paulo / SP',det:'CLT',novo:true},{id:'iv3',cargo:'Técnico de equipamentos',emp:'Assistência Exemplo',lugar:'Curitiba / PR',det:'CLT',novo:false},{id:'iv4',cargo:'Vendedor de balcão',emp:'Loja Dental Exemplo',lugar:'Santos / SP',det:'CLT',novo:false}];
 var ICAT={venda:[['Luvas de procedimento','Consumo','Em estoque'],['Resina composta (kit)','Consumo','Em estoque'],['Disco de zircônia 98 mm','Laboratório','Em estoque'],['Kit cirúrgico para implantes','Implantes','Sob encomenda'],['Componente protético (Ti-Base)','Implantes','Em estoque'],['Scanner intraoral','Digital','Sob encomenda']],
   assist:[['Kit de vedação para autoclave','Peças','Em estoque'],['Válvula do compressor','Peças','Sob encomenda'],['Refletor LED para cadeira','Peças','Em estoque'],['Sensor de raio X','Peças','Sob encomenda']]};
-function iSeed(nome,setor,cargo){var D=cSeed(nome||'Lucas',setor||'dist',cargo||'Representante'),I=function(t,s,v,st){return {id:'i'+uid(),t:t,s:s,v:v||'',st:st};};D.ind=true;D.empresa={loja:'Loja Dental Exemplo',dist:'Distribuidora Exemplo',fab:'Marca Exemplo',assist:'Assistência Técnica Exemplo'}[D.setor]||'Distribuidora Exemplo';
+function iSeed(nome,setor,cargo){var D=cSeed(nome||'Lucas',setor||'dist',cargo||'Representante comercial'),I=function(t,s,v,st){return {id:'i'+uid(),t:t,s:s,v:v||'',st:st};};D.ind=true;D.empresa={loja:'Loja Dental Exemplo',dist:'Distribuidora Exemplo',fab:'Marca Exemplo',assist:'Assistência Técnica Exemplo'}[D.setor]||'Distribuidora Exemplo';
   D.L.clientes=[I('Clínica Sorriso Pleno','Última compra há 6 dias · (11) 99999-0202','','ativo'),I('Laboratório Bela Arte','Última compra há 41 dias · (19) 99999-0201','','parado'),I('Consultório Exemplo','Última compra há 35 dias · (19) 99999-3001','','parado'),I('Prótese Horizonte','Última compra ontem · (13) 99999-0203','','ativo')];
   D.L.visitas=[I('Clínica Sorriso Pleno','hoje 10h · reposição · (11) 99999-0202','','marcada'),I('Laboratório Bela Arte','hoje 15h · demonstração de zircônia · (19) 99999-0201','','marcada'),I('Clínica Exemplo Norte','amanhã 9h · apresentação','','remarcar'),I('Consultório Exemplo','ontem · visita de rotina','','feita')];
   D.L.vped=[I('Laboratório Bela Arte','2 discos de zircônia','R$ 1.900','pedido'),I('Clínica Sorriso Pleno','Luvas e resina','R$ 640','faturado'),I('Prótese Horizonte','Kit de componentes','R$ 2.300','orcado'),I('Clínica Exemplo Norte','Anestésicos','R$ 820','entregue')];
@@ -4715,7 +4724,7 @@ var ACT={
     if(k==='prof'){o.outras=(o.outras||[]).filter(function(x){return x!==v;});var ok=areasDe(o);o.areas=(o.areas||[]).filter(function(a){return ok.indexOf(a)>=0;});if([v].concat(o.outras).indexOf('Protético')<0)o.digital='';}
     if(k==='digital'&&v==='so'&&!o.local)o.local='home';if(k==='digital'&&v!=='nao'&&(o.areas||[]).indexOf('CAD / Exocad')<0)(o.areas=o.areas||[]).push('CAD / Exocad');
     S.cad.erro='';render();},
-  cadIr:function(v){var c=S.cad,n=+v;if(n>c.passo){var e=cadValida(c.passo);if(e){c.erro=e;render();return;}if(n===6&&c.passo===5){c.erro='';grandeFinal();return;}if(c.passo===2&&n===3&&!c.maisVisto){c.erro='';c.mais=true;render();return;}}c.erro='';c.passo=Math.max(0,n);render();window.scrollTo(0,0);},
+  cadIr:function(v){var c=S.cad,n=+v;if(n>c.passo){var e=cadValida(c.passo);if(e){c.erro=e;render();return;}if(n===6&&c.passo===5){c.erro='';grandeFinal();return;}if(c.passo===2&&n===3&&!c.maisVisto){c.erro='';c.mais=true;render();return;}}c.erro='';c.passo=Math.max(0,n);if(n===5)cadCargoPuxa(c);render();window.scrollTo(0,0);},
   cadVer:function(v){S.cad.ver=v||null;S.cad.erro='';render();},
   cadSexo:function(v){S.cad.sexo=v;render();},
   entNv:function(v,b){entCur(S.cad).nv[b.dataset.k]=v;S.cad.erro='';render();},
@@ -4734,6 +4743,8 @@ var ACT={
   entRefaz:function(v){var c=S.cad;c.entOk=false;c.entP=+v||0;c.entQ=0;c.entIntro=false;c.entSo=true;c.entAnim=true;render();window.scrollTo(0,0);},
   anaOk:function(){S.cad.anaOi=true;render();var n=$('cd-nome');if(n)n.focus();},
   cadSemOutra:function(){var c=S.cad;c.outras=[];c.entOk=false;c.entP=0;c.entQ=0;c.entIntro=false;c.entSo=false;var ok=areasDe(c);c.areas=c.areas.filter(function(a){return ok.indexOf(a)>=0;});if(c.prof!=='Protético')c.digital='';c.maisVisto=true;c.erro='';c.passo=3;render();window.scrollTo(0,0);},
+  cadCgTroca:function(){S.cad.cgTroca=true;render();},
+  cadCon:function(v,b){var k=b.getAttribute('data-k'),L=S.cad[k]=S.cad[k]||[],i=L.indexOf(v);if(i>=0)L.splice(i,1);else L.push(v);b.setAttribute('aria-pressed',i<0);b.textContent=(i<0?'✓ ':'')+(VN_ROT[v]||v);},
   cadCargo:function(v){S.cad.cargo=v;S.cad.cargoOutro=false;S.cad.erro='';render();},cadCargoOutro:function(){S.cad.cargoOutro=true;if(cargosDe(S.cad).indexOf(S.cad.cargo)>=0)S.cad.cargo='';render();var i=$('cd-cargo');if(i)i.focus();},
   cadMais:function(v){var c=S.cad;c.mais=false;c.maisVisto=true;c.passo=v==='sim'?2.5:3;render();window.scrollTo(0,0);},
   cadSec:function(v){var c=S.cad,i=c.outras.indexOf(v);c.entOk=false;c.entP=0;c.entQ=0;c.entIntro=false;c.entSo=false;if(i>=0)c.outras.splice(i,1);else c.outras.push(v);var ok=areasDe(c);c.areas=c.areas.filter(function(a){return ok.indexOf(a)>=0;});if([c.prof].concat(c.outras).indexOf('Protético')<0)c.digital='';c.erro='';render();},
@@ -4856,7 +4867,7 @@ var ACT={
   dRede:function(){toast('Em breve: encontrar laboratórios e cadistas verificados na Rede Ideali.');},
 
   cadEntrar:function(){toast('Simulação: aqui entraria no painel. Use "Cadastre-se" para ver o fluxo novo.');},
-  cadReset:function(){S.cad={passo:0,nome:'',email:'',whats:'',prof:'',outras:[],digital:'',areas:[],equip:[],modo:'',local:'',cargo:'',cidade:'',uf:'',idade:'',sexo:'',escola:'Técnico',sit:'',inst:'',anos:'',ent:entNovo(),ents:{},entP:0,entQ:0,entOk:false,erro:''};render();window.scrollTo(0,0);},
+  cadReset:function(){S.cad={passo:0,nome:'',email:'',whats:'',prof:'',outras:[],digital:'',areas:[],equip:[],con:[],modo:'',local:'',cargo:'',cidade:'',uf:'',idade:'',sexo:'',escola:'Técnico',sit:'',inst:'',anos:'',ent:entNovo(),ents:{},entP:0,entQ:0,entOk:false,erro:''};render();window.scrollTo(0,0);},
   role:function(v){if(cvAtivo())lerCv();S.redeOn=false;S.role=v;render();window.scrollTo(0,0);},
   tab:function(v){if(cvAtivo())lerCv();S.tab[S.role]=v;render();},
   cursoAdd:function(){lerCv();var v=S.novoCurso.trim();if(!v)return;if(temContato(v)){toast('Curso não pode ter contato.');return;}S.eu.cursos.push(v.slice(0,60));S.novoCurso='';render();},
@@ -5149,7 +5160,7 @@ var SUPA_URL='https://qxspiaqaigjkmilxxfri.supabase.co',SUPA_KEY='eyJhbGciOiJIUz
 var SB=window.supabase?window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 var RL={user:null,perfil:null,admin:false,modo:'entrar',email:'',erro:'',msg:'',busy:false,salvoT:null,cadNome:'',cadTel:''};
 var ROLE_DE={'Dentista':'dent','Protético':'prot','ASB / TSB':'asb','Corporativo':'corp','Indústria e comércio':'ind','Estudante':'stu'};
-var CAD_KEYS=['outras','digital','areas','equip','modo','local','escola','sit','inst','anos','ents','ent','entOk','formacao'];
+var CAD_KEYS=['outras','digital','areas','equip','con','modo','local','escola','sit','inst','anos','ents','ent','entOk','formacao'];
 function rlMsg(e){var m=(e&&e.message)||'';
   if(/Invalid login credentials/i.test(m))return 'E-mail ou senha incorretos.';
   if(/Email not confirmed/i.test(m))return 'Confirme seu e-mail antes de entrar. Procure a mensagem na caixa de entrada e no spam.';
