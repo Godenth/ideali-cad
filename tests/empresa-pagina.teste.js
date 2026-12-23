@@ -85,15 +85,35 @@ async function abre(page,w,h){
   ok(!/Apagar negócio de teste/.test(await txt()),'botão Apagar negócio de teste não aparece aqui');
   await page.screenshot({path:path.join(saida,'empresa-pagina-pc.png'),fullPage:true});
 
+  // etiquetas clicáveis
+  const vai=async(t,p)=>{await (p||page).click('.cfe .ets [data-v="'+t+'"]');await (p||page).waitForTimeout(200);};
+  const painel=()=>page.$eval('.ets-p',x=>x.innerText);
+  ok((await page.$$eval('.cfe .ets button',x=>x.map(b=>b.getAttribute('data-v')).join()))==='sobre,fotos,vagas,contato,equipe,dados','6 etiquetas na ordem certa');
+  ok(await page.$eval('.cfe .ets [data-v="sobre"]',x=>x.getAttribute('aria-selected')==='true'),'abre em Sobre');
+  for(const [t,re] of [['fotos',/Colocar fotos/],['vagas',/Minhas vagas/],['contato',/Colocar contato/],['equipe',/Equipe/],['dados',/Otávio Souza/],['sobre',/Completar página/]]){
+    await vai(t);ok(re.test(await painel())&&(await page.$$eval('.cfe .ets [aria-selected="true"]',x=>x.map(b=>b.getAttribute('data-v')).join()))===t,'clique em '+t+' troca o conteúdo');}
+  ok(!/Minhas vagas|Dados da empresa|Contato para as clínicas|Convidar/.test(await page.$eval('.cfe',x=>x.parentElement.innerText)),'só aparece uma parte por vez, sem cartão solto embaixo');
+  await vai('contato');ok(/Contato para as clínicas/.test(await painel()),'formulário de contato das clínicas fica em Contato');
+  ok(await page.evaluate(()=>getComputedStyle(document.querySelector('.cfe')).animationName==='none'),'trocar de etiqueta não pisca a página');
+  await vai('sobre');
+  await page.keyboard.press('ArrowRight');await page.waitForTimeout(150);
+  ok(await page.$eval('.cfe .ets [data-v="fotos"]',x=>x.getAttribute('aria-selected')==='true'&&document.activeElement===x),'seta do teclado passa para a próxima etiqueta');
+  await vai('sobre');
+
   // perfil preenchido
   await page.evaluate(injetaPerfil);await page.waitForTimeout(400);
   ok(/Fazemos zircônia fresada/.test(await page.$eval('.cfe-s',x=>x.innerText)),'Sobre a empresa mostra o texto do perfil');
   ok((await page.$$eval('.cfe-s .epv-chips span',x=>x.length))>=2,'chips de especialidades no Sobre');
-  ok((await page.$$eval('.cfe-s .epv-albs .epv-alb',x=>x.length))>=1,'mini-galeria de fotos no Sobre');
+  await vai('fotos');ok((await page.$$eval('.cfe-s .epv-gal img',x=>x.length))===2,'Fotos mostra as 2 fotos');
+  await vai('contato');
   ok(/liberado após o contato/.test(await page.$eval('.cfe-s',x=>x.innerText)),'contato fechado mostra cadeado "liberado após o contato"');
-  ok(/Instagram @labteste/.test(await page.$eval('.cfe-s',x=>x.innerText)),'contato aberto mostra o Instagram');
+  ok(/Instagram\s+@labteste/.test(await page.$eval('.cfe-s',x=>x.innerText)),'contato aberto mostra o Instagram');
 
   // vagas
+  await vai('vagas');
+  ok(!(await page.$('#nv-cargo')),'formulário de vaga começa fechado');
+  await page.click('[data-act="cfeNova"]');await page.waitForTimeout(200);
+  await page.screenshot({path:path.join(saida,'empresa-vagas-pc.png')});
   ok(/A vaga aparece na página da sua empresa/.test(await txt()),'subtítulo novo das vagas');
   ok(!/A vaga aparece na Rede Ideali/.test(await txt()),'subtítulo antigo sumiu');
   ok(!!(await page.$('[data-act="negVaga"]'))&&/Publicar vaga/.test(await page.$eval('[data-act="negVaga"]',x=>x.innerText)),'botão Publicar vaga');
@@ -104,6 +124,29 @@ async function abre(page,w,h){
   ok(/Ver como os outros veem/.test(await page.$eval('.card .row [data-act="redeVer"]',x=>x.innerText)),'botão Ver como os outros veem em Minhas vagas');
   ok(/Esta vaga está aparecendo com o nome da sua empresa/.test(await txt()),'aviso da vaga confidencial publicada');
   ok((await page.$$eval('[data-act="negVagaTira"]',x=>x.length))===2,'Tirar do ar em cada vaga');
+
+  await page.fill('#nv-cargo','Cadista');await page.click('[data-act="negVaga"]');await page.waitForTimeout(300);
+  ok(/Cadista/.test(await painel())&&!(await page.$('#nv-cargo')),'publicar: continua em Vagas e fecha o formulário');
+  await page.click('[data-act="negVagaTira"]');await page.waitForTimeout(200);
+  ok((await page.$$eval('[data-act="negVagaTira"]',x=>x.length))===2&&/Minhas vagas/.test(await painel()),'tirar do ar: continua em Vagas');
+  await vai('sobre');
+
+  // como os outros veem
+  const publico=async d=>{await page.evaluate(d=>{EPF.ver={id:'x',d:d};epvPinta();},d);await page.waitForTimeout(200);};
+  const PUB={id:'E00042',nome:'Lab Teste',tipo:'lab',cidade:'Belo Horizonte',uf:'MG',sobre:'Texto público.',esp:['Zircônia'],fotos:[{cat:'Protocolos',f:['f/1.jpg','f/2.jpg']}],vagas:[{cargo:'Ceramista',area:'Protético',det:'CLT'}],tem_whats:true,horario:'8h às 18h'};
+  await publico(PUB);
+  ok((await page.$$eval('.epv .ets button',x=>x.map(b=>b.getAttribute('data-epvt')).join()))==='sobre,fotos,vagas,contato','público: mesmas etiquetas, sem Dados');
+  ok(!!(await page.$('.epv [data-act="redeCont"]')),'público: Pedir contato sempre à vista');
+  for(const [t,re] of [['vagas',/Ceramista/],['contato',/liberado após o contato[\s\S]*8h às 18h/],['fotos',/Protocolos/],['sobre',/Texto público/]]){
+    await page.click('.epv [data-epvt="'+t+'"]');await page.waitForTimeout(150);ok(re.test(await page.$eval('.epv .ets-p',x=>x.innerText)),'público: clique em '+t);}
+  await page.screenshot({path:path.join(saida,'empresa-publica-pc.png')});
+  await page.click('.epv [data-epvt="fotos"]');await page.click('.epv [data-epa]');await page.waitForTimeout(150);
+  ok(!!(await page.$('.epa')),'público: foto abre grande');
+  await page.click('[data-epa2="fecha"]');
+  await publico({id:'E00043',nome:'Vazia',tipo:'lab'});
+  ok((await page.$$eval('.epv .ets button',x=>x.length))===2,'público: etiqueta sem conteúdo não aparece');
+  await page.click('.epv-x');await page.waitForTimeout(150);
+  ok(!(await page.$('.epv')),'público: fechar funciona');
 
   // editor (lab)
   await page.click('.cfe button[data-act="epfAbre"]:has-text("Editar página")');await page.waitForSelector('.epf');await page.waitForTimeout(400);
@@ -139,6 +182,10 @@ async function abre(page,w,h){
   ok(!(await page.$('.cfe [data-act="epfAbre"]')),'membro: Editar página/Pôr logo escondidos');
   ok(!!(await page.$('[data-act="redeVer"][data-v="rneg"]')),'membro: Ver como os outros veem continua');
 
+  await vai('vagas');
+  ok(!(await page.$('[data-act="cfeNova"]'))&&!(await page.$('[data-act="negVagaTira"]')),'membro: não publica nem tira vaga');
+  ok(!/inove/i.test(await page.$eval('.cfe',x=>x.parentElement.innerText)),'nada da Inove para usuário comum');
+
   // celular (contexto próprio: resize no app recarrega a página quando <1024px)
   const page2=await nova(390,844);
   await page2.goto(URL);await page2.waitForTimeout(1200);
@@ -148,6 +195,10 @@ async function abre(page,w,h){
   ok(larg<=391,'celular sem rolagem para o lado');
   try{await page2.screenshot({path:path.join(saida,'empresa-pagina-cel.png'),fullPage:true});}
   catch(e){await page2.waitForTimeout(800);await page2.screenshot({path:path.join(saida,'empresa-pagina-cel.png')});}
+
+  await vai('dados',page2);
+  ok(await page2.$eval('.cfe .ets',n=>{var b=n.querySelector('[aria-selected="true"]').getBoundingClientRect();return b.right<=391&&b.left>=0;}),'celular: etiqueta escolhida fica à vista');
+  await page2.evaluate(()=>document.documentElement.setAttribute('data-theme','dark'));await page2.screenshot({path:path.join(saida,'empresa-dados-cel-escuro.png')});
 
   ok(errs.length===0,'nenhum erro de JavaScript'+(errs.length?' → '+errs.join(' ; '):''));
   console.log(R.join('\n'));console.log(falhas?('\n'+falhas+' FALHA(S)'):'\nTUDO PASSOU ('+R.length+' conferências)');

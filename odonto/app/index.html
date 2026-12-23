@@ -3019,6 +3019,20 @@ body.espelho .elb-ban{display:none!important}
 .cfe-s{gap:10px}
 .cfe-ct{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 @media (max-width:560px){.cfe-info{margin-top:48px}}
+/* etiquetas clicáveis do perfil da empresa (Minha empresa e página pública) */
+.ets{display:flex;flex-wrap:wrap;gap:8px}
+.ets button{display:inline-flex;align-items:center;gap:7px;flex:none;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:9px 17px;font:inherit;font-size:.92rem;font-weight:700;cursor:pointer}
+.ets button:hover{border-color:#0F766E}
+.ets button[aria-selected="true"]{background:#0F766E;border-color:#0F766E;color:#fff}
+.ets button:focus-visible{outline:3px solid color-mix(in srgb,#14B8A6 55%,transparent);outline-offset:2px}
+.ets i{font-style:normal;font-size:.78rem;min-width:20px;text-align:center;border-radius:999px;padding:1px 6px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.ets button[aria-selected="true"] i{background:rgba(255,255,255,.24)}
+.cfe .ets{margin-top:14px;padding-top:16px;border-top:1px solid var(--line)}
+.cfe-ft{display:block;width:150px;height:150px;border-radius:12px;overflow:hidden}.cfe-s .epv-cat{padding:6px 0}.cfe-s .epv-gal img{width:150px;height:150px;object-fit:cover;border-radius:12px;display:block}
+.epv-ped{justify-self:start}.dcont.ets-q>*,.ets-q *{animation:none!important}
+.ets-p{display:grid;gap:12px;align-content:start;min-height:180px}
+.epv .ets-p{min-height:230px}
+@media (max-width:560px){.ets{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-6px;padding-bottom:2px}.ets::-webkit-scrollbar{display:none}.ets button{padding:9px 14px}}
 </style>
 
 <div class="site" id="site"><div class="ceu" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -4947,7 +4961,7 @@ var NEG_ACT={
   negEq:function(){var n=$('ne-n'),f=$('ne-f'),t=(n&&n.value||'').trim();if(t.split(/\s+/).length<2){toast('Digite nome e sobrenome.');return;}S.neg.eq.push({n:t,f:f.value,st:'convite enviado'});negSalva();render();toast('Convite enviado para '+t.split(' ')[0]+' (exemplo).');},
   negEqTira:function(v){S.neg.eq.splice(+v,1);negSalva();render();},
   negVaga:function(){var c=$('nv-cargo'),a=$('nv-area'),k=$('nv-ct'),d=$('nv-det'),cf=$('nv-conf'),t=(c&&c.value||'').trim();if(t.length<3){toast('Digite o cargo da vaga.');return;}
-    S.neg.vagas.unshift({id:'nv_'+Date.now(),cargo:t,area:a.value,det:k.value+(d.value.trim()?' · '+d.value.trim():''),conf:cf?cf.checked:false,quando:new Date().toISOString().slice(0,10)});negSalva();negRede();render();toast('Vaga publicada na página da sua empresa!');},
+    S.neg.vagas.unshift({id:'nv_'+Date.now(),cargo:t,area:a.value,det:k.value+(d.value.trim()?' · '+d.value.trim():''),conf:cf?cf.checked:false,quando:new Date().toISOString().slice(0,10)});S.cfeNv=false;negSalva();negRede();render();toast('Vaga publicada na página da sua empresa!');},
   negVagaTira:function(v){S.neg.vagas=S.neg.vagas.filter(function(x){return x.id!==v;});negSalva();negRede();render();},
   negVerRede:function(v){S.negOn=false;redeTransicao(true,v||'vagas');},
   negApaga:function(){if(!S.neg)return;S.neg=null;S.negOn=false;negSalva();['clinicas','labs','comercio'].forEach(function(k){REDE_EMP[k]=REDE_EMP[k].filter(function(e){return e.id!=='rneg';});});Object.keys(NEG_AREA).forEach(function(a){var L=NEG_AREA[a];for(var i=L.length-1;i>=0;i--)if(String(L[i].id).indexOf('nv_')===0)L.splice(i,1);});S.inst=S.inst.filter(function(i){return i.id!=='i_neg';});instSalva();render();toast('Negócio de teste apagado.');}};
@@ -4973,28 +4987,37 @@ function rCfgEmpresa(N){var T=negT(),P=(typeof EMP!=='undefined'&&EMP.row&&EMP.r
   if(typeof EMP!=='undefined'&&EMP.row&&typeof epfUrls==='function'&&typeof epfPaths==='function')epfUrls(epfPaths(P));
   var topo='<section class="card cfg-c cfe"><div class="epf-capa cfe-capa"'+(cap?' style="background-image:url(\''+cap+'\')"':'')+'><span class="epf-logo">'+(lg?'<img src="'+lg+'" alt="Logo">':'<span>'+esc((nome||'?').charAt(0))+'</span>')+'</span></div>'+
     '<div class="cfe-info"><div class="cfe-id"><h2>'+esc(nome||'Minha empresa')+'</h2><span class="small muted">'+esc(T.t)+' · '+esc(cid)+'</span></div><span class="spacer"></span><div class="row wrap" style="gap:8px">'+(ed&&!lg?'<button class="btn sm" data-act="epfAbre">📷 Pôr logo</button>':'')+(ed?'<button class="btn sm" data-act="epfAbre">✏️ Editar página</button>':'')+'<button class="btn sm" data-act="redeVer" data-v="rneg">👁 Ver como os outros veem</button></div></div></section>';
-  var fotos=(P.fotos||[]).filter(function(c){return c.f&&c.f.length;}),vazio=!P.sobre&&!(P.esp&&P.esp.length)&&!fotos.length,sobre='<section class="card cfg-c cfe-s"><h2>Sobre a empresa</h2>';
-  if(vazio)sobre+='<p class="small muted">Conte o que a sua empresa faz: quem te conhece pela Rede entende melhor o seu trabalho.</p><div class="row"><button class="btn sm pri" data-act="epfAbre">✏️ Completar página</button></div>';
-  else{if(P.sobre)sobre+='<p class="epv-sobre">'+esc(P.sobre)+'</p>';
-    if(P.esp&&P.esp.length)sobre+='<div class="epv-chips">'+P.esp.map(function(x){return '<span>'+esc(x)+'</span>';}).join('')+'</div>';
-    if(fotos.length)sobre+='<div class="epv-albs">'+fotos.map(function(c){var u=typeof epfImg==='function'?epfImg(c.f[0]):'';return '<div class="epv-alb"><span class="epv-albc">'+(u?'<img src="'+u+'" alt="'+esc(c.cat)+'" loading="lazy">':'<span class="epf-ld"></span>')+'</span><b>'+esc(c.cat)+'</b><small>'+c.f.length+' foto'+(c.f.length>1?'s':'')+'</small></div>';}).join('')+'</div>';
-    if(P.horario)sobre+='<p class="small">🕒 '+esc(P.horario)+'</p>';
-    var ct='';if(P.whats&&P.whats_ab)ct+='<a class="epv-ct" href="https://wa.me/55'+String(P.whats).replace(/\D/g,'').replace(/^55/,'')+'" target="_blank" rel="noopener">WhatsApp '+esc(P.whats)+'</a>';
-    if(P.insta&&P.insta_ab)ct+='<a class="epv-ct" href="https://instagram.com/'+encodeURIComponent(String(P.insta).replace(/^@/,''))+'" target="_blank" rel="noopener">Instagram '+esc(P.insta)+'</a>';
-    if(P.whats&&!P.whats_ab)ct+='<span class="epv-lk">'+LOCK_IC+' WhatsApp liberado após o contato</span>';
-    if(P.insta&&!P.insta_ab)ct+='<span class="epv-lk">'+LOCK_IC+' Instagram liberado após o contato</span>';
-    if(ct)sobre+='<div class="cfe-ct">'+ct+'</div>';}
-  sobre+='</section>';
-  return topo+sobre+rNegVagas(N,T)+
-  '<section class="card cfg-c">'+(typeof labVRecebidos==='function'?labVRecebidos():'')+[EMP.row&&EMP.row.codigo?['Seu ID no Ideali',labIdTxt(EMP.row.codigo)+' (passe este número para os dentistas te convidarem)']:null,['Nome',N.nome],['Tipo',T.t],['Cidade',N.cid+' / '+N.uf],['Seu papel',N.papel==='faz'?'Dono e responsável técnico':'Dono, cuida da gestão'],N.rt?['Responsável técnico',N.rt]:null,['Criada em',N.criado?String(N.criado).split('-').reverse().join('/'):'—']].filter(Boolean).map(function(x){return '<div class="cfg-l"><span>'+x[0]+'</span><b>'+esc(x[1]||'—')+'</b></div>';}).join('')+'</section>'+
-  ((typeof negEhLab==='function'&&negEhLab(N)&&!ESP.dono)?'<section class="card cfg-c"><h2>Operação</h2><p class="small muted">Atalhos do dia a dia dos pedidos.</p><div class="row wrap" style="gap:8px;margin-top:8px"><button class="btn" data-act="cfgOper" data-v="cadistas">✏️ Cadistas</button><button class="btn" data-act="cfgOper" data-v="pfx">🧹 Fechar antigos</button><button class="btn" data-act="cfgOper" data-v="prazos">⏱️ Mapa de prazos</button></div></section>':'');}
+  var fotos=(P.fotos||[]).filter(function(c){return c.f&&c.f.length;}),nf=fotos.reduce(function(n,c){return n+c.f.length;},0),nv=(N.vagas||[]).length;
+  var ab=[['sobre','Sobre'],['fotos','Fotos',nf],['vagas','Vagas',nv],['contato','Contato']],eq=typeof rEquipe==='function'?rEquipe():'',a=S.cfeT;if(eq)ab.push(['equipe','Equipe']);ab.push(['dados','Dados']);if(!ab.some(function(x){return x[0]===a;}))a='sobre';
+  var falta=function(t,b){return '<p class="small muted">'+t+'</p>'+(ed?'<div class="row"><button class="btn sm pri" data-act="epfAbre">✏️ '+b+'</button></div>':'');},c='';
+  if(a==='sobre'){c='<section class="card cfg-c cfe-s"><h2>Sobre a empresa</h2>'+(P.sobre?'<p class="epv-sobre">'+esc(P.sobre)+'</p>':'')+(P.esp&&P.esp.length?'<div class="epv-chips">'+P.esp.map(function(x){return '<span>'+esc(x)+'</span>';}).join('')+'</div>':'')+
+    (!P.sobre?falta(ed?'Conte o que a sua empresa faz: quem te conhece pela Rede entende melhor o seu trabalho.':'A empresa ainda não escreveu esta parte.','Completar página'):'')+'</section>';}
+  else if(a==='fotos'){c='<section class="card cfg-c cfe-s"><h2>Fotos</h2>'+(fotos.length?fotos.map(function(k){return '<div class="epv-cat"><b>'+esc(k.cat)+'</b><div class="epv-gal">'+k.f.map(function(f){var u=typeof epfImg==='function'?epfImg(f):'';return u?'<img src="'+u+'" alt="'+esc(k.cat)+'" loading="lazy">':'<span class="cfe-ft"><span class="epf-ld"></span></span>';}).join('')+'</div></div>';}).join(''):falta(ed?'Mostre os seus trabalhos: foto é o que mais chama atenção na Rede.':'Nenhuma foto ainda.','Colocar fotos'))+'</section>';}
+  else if(a==='vagas'){c='<div class="dtop"><p class="small muted" style="margin:0;flex:1 1 260px">A vaga aparece na página da sua empresa. Quem tiver interesse aparece para você, com o currículo.</p>'+(ed?'<button class="btn '+(S.cfeNv?'':'pri')+'" data-act="cfeNova" aria-expanded="'+!!S.cfeNv+'">'+(S.cfeNv?'Cancelar':'+ Publicar vaga')+'</button>':'')+'</div>'+(ed&&S.cfeNv?negVagaForm(N):'')+negVagaLista(N,ed);}
+  else if(a==='contato'){var ct='';
+    if(P.whats)ct+='<div class="cfg-l"><span>WhatsApp</span>'+(P.whats_ab?'<a class="epv-ct" href="https://wa.me/55'+String(P.whats).replace(/\D/g,'').replace(/^55/,'')+'" target="_blank" rel="noopener">'+esc(P.whats)+'</a>':'<span class="epv-lk">'+LOCK_IC+' liberado após o contato</span>')+'</div>';
+    if(P.insta)ct+='<div class="cfg-l"><span>Instagram</span>'+(P.insta_ab?'<a class="epv-ct" href="https://instagram.com/'+encodeURIComponent(String(P.insta).replace(/^@/,''))+'" target="_blank" rel="noopener">'+esc(P.insta)+'</a>':'<span class="epv-lk">'+LOCK_IC+' liberado após o contato</span>')+'</div>';
+    if(P.horario)ct+='<div class="cfg-l"><span>Horário</span><b>'+esc(P.horario)+'</b></div>';
+    c='<section class="card cfg-c cfe-s"><h2>Contato</h2>'+(ct||falta(ed?'Coloque WhatsApp, Instagram e horário. Você escolhe se aparece para todos ou só depois do contato.':'A empresa ainda não colocou o contato.','Colocar contato'))+'</section>'+(typeof ctForm==='function'?ctForm():'');}
+  else if(a==='equipe')c=eq;
+  else c='<section class="card cfg-c"><h2>Dados da empresa</h2>'+[EMP.row&&EMP.row.codigo?['Seu ID no Ideali',labIdTxt(EMP.row.codigo)+' (passe este número para os dentistas te convidarem)']:null,['Nome',N.nome],['Tipo',T.t],['Cidade',N.cid+' / '+N.uf],['Seu papel',N.papel==='faz'?'Dono e responsável técnico':'Dono, cuida da gestão'],N.rt?['Responsável técnico',N.rt]:null,['Criada em',N.criado?String(N.criado).split('-').reverse().join('/'):'—']].filter(Boolean).map(function(x){return '<div class="cfg-l"><span>'+x[0]+'</span><b>'+esc(x[1]||'—')+'</b></div>';}).join('')+'</section>'+
+  ((typeof negEhLab==='function'&&negEhLab(N)&&!ESP.dono)?'<section class="card cfg-c"><h2>Operação</h2><p class="small muted">Atalhos do dia a dia dos pedidos.</p><div class="row wrap" style="gap:8px;margin-top:8px"><button class="btn" data-act="cfgOper" data-v="cadistas">✏️ Cadistas</button><button class="btn" data-act="cfgOper" data-v="pfx">🧹 Fechar antigos</button><button class="btn" data-act="cfgOper" data-v="prazos">⏱️ Mapa de prazos</button></div></section>':'');
+  var conv=typeof labVRecebidos==='function'?labVRecebidos():'';
+  return (conv?'<section class="card cfg-c">'+conv+'</section>':'')+topo.replace(/<\/section>$/,function(){return etsHtml(ab,a,'data-act="cfeEt" data-v')+'</section>';})+'<div class="ets-p" role="tabpanel" aria-label="'+ab.filter(function(x){return x[0]===a;})[0][1]+'">'+c+'</div>';}
+/* etiquetas clicáveis: L=[[chave,nome,quantidade]], at = atributo que recebe a chave */
+function etsHtml(L,a,at){return '<div class="ets" role="tablist" aria-label="Partes do perfil">'+L.map(function(x){var on=x[0]===a;return '<button type="button" role="tab" aria-selected="'+on+'" tabindex="'+(on?0:-1)+'" '+at+'="'+x[0]+'">'+x[1]+(x[2]?'<i>'+x[2]+'</i>':'')+'</button>';}).join('')+'</div>';}
+function etsQuieto(){[].forEach.call(document.querySelectorAll('.dcont'),function(x){x.classList.add('ets-q');});}
+function etsFoco(q){var n=document.querySelector(q),b=n&&n.querySelector('[aria-selected="true"]');if(!b)return;b.focus({preventScroll:true});var d=b.offsetLeft-n.offsetLeft;if(n.scrollWidth>n.clientWidth)n.scrollLeft=Math.max(0,d-(n.clientWidth-b.offsetWidth)/2);}
+document.addEventListener('keydown',function(ev){var t=ev.target,n=t.closest&&t.closest('.ets');if(!n||(ev.key!=='ArrowRight'&&ev.key!=='ArrowLeft'))return;var L=[].slice.call(n.children),i=L.indexOf(t);if(i<0)return;ev.preventDefault();L[(i+(ev.key==='ArrowRight'?1:-1)+L.length)%L.length].click();});
 function rCfgArmaz(){var R=typeof RL!=='undefined'?RL:{},N=S.neg,cli=(typeof EMP!=='undefined'&&EMP.cli)?EMP.cli.length:0;
   var it=[['Clientes',cli],['Itens na tabela de preços',N?N.servs.length:0],['Foto do perfil',R.perfil&&R.perfil.foto?'1 imagem':'nenhuma']];
   return '<section class="card cfg-c"><h2>💾 Armazenamento utilizado</h2><div class="cfg-bar"><i style="width:2%"></i></div><p class="small muted">Por enquanto você usa só dados de texto, que ocupam muito pouco. Os <b>arquivos da produção</b> (escaneamentos, STL e fotos) entram na etapa de pedidos e passam a contar aqui.</p>'+
     it.map(function(x){return '<div class="cfg-l"><span>'+x[0]+'</span><b>'+esc(String(x[1]))+'</b></div>';}).join('')+'</section>';}
 Object.assign(ACT,{
   cfgMenu:function(){S.cfgMenu=!S.cfgMenu;render();},
-  cfgVai:function(v){S.cfgMenu=false;if(v==='perfil'){S.cfgOn=false;ACT.dTab('perfil');return;}S.cfgOn=true;S.cfgAba=v;S.redeOn=false;render();window.scrollTo(0,0);},
+  cfgVai:function(v){S.cfgMenu=false;S.cfeT='sobre';S.cfeNv=false;if(v==='perfil'){S.cfgOn=false;ACT.dTab('perfil');return;}S.cfgOn=true;S.cfgAba=v;S.redeOn=false;render();window.scrollTo(0,0);},
+  cfeEt:function(v){S.cfeT=v;S.cfeNv=false;render();etsQuieto();etsFoco('.cfe .ets');},
+  cfeNova:function(){S.cfeNv=!S.cfeNv;render();etsQuieto();var c=$('nv-cargo');if(c)c.focus();},
   cfgSai:function(){S.cfgOn=false;render();window.scrollTo(0,0);},
   cfgOper:function(v){S.cfgOn=false;S.redeOn=false;if(v==='cadistas'){if(typeof PED!=='undefined'){PED.vcad=true;PED.ed=null;}}else if(v==='pfx'){if(typeof PFX!=='undefined'){PFX.on=true;PFX.sel=null;}}else if(v==='prazos'){if(typeof PZM!=='undefined'){PZM.on=true;PZM.envCarregado=false;}}if(typeof ACT.dTab==='function')ACT.dTab(S.role==='prot'?'producao':'pedidos');else render();window.scrollTo(0,0);},
   cfgSenha:function(){if(typeof RL==='undefined'||!RL.user)return;SB.auth.resetPasswordForEmail(emailLimpo(RL.user.email),{redirectTo:location.href.split('#')[0].split('?')[0]}).then(function(r){toast(r.error?'Não consegui enviar agora.':'Enviamos um link para criar a nova senha no seu e-mail.');});}});
@@ -5032,15 +5055,16 @@ function rNegTabela(N){var tem={},gr={},ordem=TAB_GR.map(function(g){return g[0]
 function rNegEquipe(N,T){return '<div class="dtop"><div><h2>Equipe</h2><p class="small muted">Cada pessoa entra com login próprio. Ela continua com o currículo dela na Rede.</p></div></div>'+
   '<section class="card">'+(N.eq.length?N.eq.map(function(p,i){return '<div class="neg-li"><span class="dlab-av" style="width:38px;height:38px;background:linear-gradient(135deg,#1F4E8C,#122C55)">'+esc(p.n[0])+'</span><span style="flex:1"><b>'+esc(p.n)+'</b><small class="muted" style="display:block">'+esc(p.f)+'</small></span><span class="pill warn">'+esc(p.st)+'</span><button class="btn sm" data-act="negEqTira" data-v="'+i+'" aria-label="Tirar">✕</button></div>';}).join(''):'<div class="empty">Ninguém na equipe ainda.</div>')+
   '<div class="neg-li neg-add"><input id="ne-n" placeholder="Nome e sobrenome" maxlength="50"><select id="ne-f">'+T.funcs.map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select><button class="btn sm pri" data-act="negEq">Convidar</button></div></section>';}
-function rNegVagas(N,T){var areas=N.tipo==='escola'?['Estágio','Corporativo']:['Dentista','Protético','ASB / TSB','Corporativo','Indústria e comércio','Estágio'],ar0={clinica:'Dentista',lab:'Protético',centro:'Protético',dental:'Indústria e comércio',escola:'Estágio'}[N.tipo];
-  return '<div class="dtop"><div><h2>'+(N.tipo==='escola'?'Vagas de estágio':'Vagas')+'</h2><p class="small muted">A vaga aparece na página da sua empresa. Quem tiver interesse aparece para você, com o currículo.</p></div></div>'+
-    '<section class="card"><h2>Publicar vaga</h2><div class="neg-form"><label><span>Cargo</span><input id="nv-cargo" maxlength="60" placeholder="Ex.: '+({clinica:'ASB para cirurgia',lab:'Ceramista',centro:'Cadista Exocad',dental:'Vendedor externo',escola:'Estágio na secretaria'}[N.tipo]||'Cargo')+'"></label>'+
+function negVagaForm(N){var areas=N.tipo==='escola'?['Estágio','Corporativo']:['Dentista','Protético','ASB / TSB','Corporativo','Indústria e comércio','Estágio'],ar0={clinica:'Dentista',lab:'Protético',centro:'Protético',dental:'Indústria e comércio',escola:'Estágio'}[N.tipo];
+  return '<section class="card"><h2>Publicar vaga</h2><div class="neg-form"><label><span>Cargo</span><input id="nv-cargo" maxlength="60" placeholder="Ex.: '+({clinica:'ASB para cirurgia',lab:'Ceramista',centro:'Cadista Exocad',dental:'Vendedor externo',escola:'Estágio na secretaria'}[N.tipo]||'Cargo')+'"></label>'+
       '<label><span>Área</span><select id="nv-area">'+areas.map(function(a){return '<option'+(a===ar0?' selected':'')+'>'+a+'</option>';}).join('')+'</select></label>'+
       '<label><span>Contrato</span><select id="nv-ct">'+['CLT','PJ','Freela','Estágio','Temporário'].map(function(x){return '<option>'+x+'</option>';}).join('')+'</select></label>'+
       '<label><span>Horário e detalhes</span><input id="nv-det" maxlength="60" placeholder="Ex.: seg a sex · manhã"></label></div>'+
       '<label class="neg-conf" style="display:none"><input type="checkbox" id="nv-conf"> <span><b>Vaga confidencial</b><br><small class="muted">O nome do negócio fica escondido. Aparece só "'+({clinica:'Clínica',dental:'Empresa',escola:'Empresa'}[N.tipo]||'Laboratório')+' confidencial em '+esc(N.cid)+'".</small></span></label>'+
-      '<button class="btn pri" data-act="negVaga">Publicar vaga</button></section>'+
-    '<section class="card"><div class="row"><h2>Minhas vagas</h2><span class="spacer"></span>'+(N.vagas.length?'<button class="btn sm" data-act="redeVer" data-v="rneg">Ver como os outros veem</button>':'')+'</div>'+(N.vagas.length?N.vagas.map(function(v){return '<div class="neg-li"><span style="flex:1"><b>'+esc(v.cargo)+'</b><small class="muted" style="display:block">'+esc(v.area+' · '+v.det)+'</small>'+(v.conf?'<small class="muted">⚠️ Esta vaga está aparecendo com o nome da sua empresa.</small>':'')+'</span><span class="pill ok">no ar</span><button class="btn sm" data-act="negVagaTira" data-v="'+v.id+'">Tirar do ar</button></div>';}).join(''):'<div class="empty">Nenhuma vaga publicada ainda.</div>')+'</section>';}
+      '<button class="btn pri" data-act="negVaga">Publicar vaga</button></section>';}
+function negVagaLista(N,ed){return '<section class="card"><div class="row"><h2>Minhas vagas</h2><span class="spacer"></span>'+(N.vagas.length?'<button class="btn sm" data-act="redeVer" data-v="rneg">Ver como os outros veem</button>':'')+'</div>'+(N.vagas.length?N.vagas.map(function(v){return '<div class="neg-li"><span style="flex:1"><b>'+esc(v.cargo)+'</b><small class="muted" style="display:block">'+esc(v.area+' · '+v.det)+'</small>'+(v.conf?'<small class="muted">⚠️ Esta vaga está aparecendo com o nome da sua empresa.</small>':'')+'</span><span class="pill ok">no ar</span>'+(ed?'<button class="btn sm" data-act="negVagaTira" data-v="'+v.id+'">Tirar do ar</button>':'')+'</div>';}).join(''):'<div class="empty">Nenhuma vaga publicada ainda.</div>')+'</section>';}
+function rNegVagas(N,T){
+  return '<div class="dtop"><div><h2>'+(N.tipo==='escola'?'Vagas de estágio':'Vagas')+'</h2><p class="small muted">A vaga aparece na página da sua empresa. Quem tiver interesse aparece para você, com o currículo.</p></div></div>'+negVagaForm(N)+negVagaLista(N,true);}
 function rNegVazio(a,T){var V=NEG_VAZIO[a]||['🧩','Em breve',''],nm=(T.abas.filter(function(x){return x[0]===a;})[0]||[a,a])[1];
   return '<div class="dtop"><div><h2>'+esc(nm)+'</h2></div></div><section class="ptrava neg-vz"><div class="neg-vz-ic">'+V[0]+'</div><h2>'+esc(V[1])+'</h2><p>'+esc(V[2])+'</p><span class="pill warn">tela de exemplo no protótipo</span></section>';}
 
@@ -7843,7 +7867,7 @@ document.addEventListener('change',function(e){if(!e.target||e.target.id!=='ct-l
   im.onload=function(){var M=200,k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);
     var d=cv.toDataURL('image/webp',.82);if(d.indexOf('data:image/webp')!==0)d=cv.toDataURL('image/png');if(d.length>40000){toast('Logo muito pesada. Tente outra imagem.');return;}var c=Object.assign({},empDados().contato||{});c.logo=d;ctGrava(c,'Logo salva.');};
   im.onerror=function(){toast('Não consegui ler essa imagem.');};im.src=u;});
-var _rCfgEmpCT=rCfgEmpresa;rCfgEmpresa=function(N){return _rCfgEmpCT(N)+ctForm();};
+/* ctForm entra na etiqueta Contato, em rCfgEmpresa */
 /* clínica: carrega os dados dos laboratórios parceiros */
 var LP={d:null,carregando:false};
 function lpCarrega(){if(!RL.user||LP.carregando)return;LP.carregando=true;SB.rpc('odo_labs_parceiros').then(function(r){LP.carregando=false;LP.d={};if(!r.error)(r.data||[]).forEach(function(x){LP.d[x.lab_id]=x;});render();});}
@@ -8151,7 +8175,7 @@ function rEquipe(){if(!RL.user||!S.neg)return '';
   h+=C.filter(function(c){return c.tipo==='funcionario';}).map(function(c){return '<div class="eq-li pend"><div><b>'+esc(c.nome||'Convite')+'</b><small>'+esc(c.cargo||'')+' · esperando aceitar (vale até '+new Date(c.expira_em).toLocaleDateString('pt-BR')+')</small></div><div class="row"><a class="btn sm" href="'+eqWa(c)+'" target="_blank" rel="noopener">WhatsApp</a><button class="btn sm" data-eq="copia" data-v="'+c.id+'">Copiar link</button><button class="btn sm" data-eq="cancela" data-v="'+c.id+'" aria-label="Cancelar">✕</button></div></div>';}).join('');
   h+='<div class="row eq-f"><input id="eq-n" maxlength="80" placeholder="Nome do funcionário"><select id="eq-c">'+NEG_CARGOS.map(function(c){return '<option>'+c+'</option>';}).join('')+'</select><button class="btn sm pri" data-eq="func"'+(EQ.busy?' disabled':'')+'>Convidar</button></div></section>';
   return h;}
-var _rCfgEmpresaEQ=rCfgEmpresa;rCfgEmpresa=function(){return _rCfgEmpresaEQ.apply(this,arguments)+rEquipe();};
+/* rEquipe entra na etiqueta Equipe, em rCfgEmpresa */
 function eqCria(tipo,nome,cargo){EQ.busy=true;render();SB.from('odo_convites_emp').insert({dono_id:RL.user.id,tipo:tipo,nome:nome||null,cargo:cargo||null}).select('*').single().then(function(r){EQ.busy=false;
   if(r.error){toast(/odo_convites_emp|does not exist|schema cache/.test(r.error.message||'')?'Falta rodar a atualização 068 no Supabase.':'Não consegui criar o convite.');render();return;}
   (EQ.C=EQ.C||[]).unshift(r.data);render();try{navigator.clipboard.writeText(eqLink(r.data.token));toast('Link copiado ✓ Mande pelo WhatsApp.');}catch(e){toast('Convite criado ✓');}});}
@@ -10442,20 +10466,22 @@ function epvAbre(id){EPF.ver={id:id,d:null};EPF.verBusy=true;epvPinta();
     EPF.ver.d=r.data;epvPinta();var L=[];if(r.data.logo)L.push(r.data.logo);if(r.data.capa)L.push(r.data.capa);(r.data.fotos||[]).forEach(function(c){(c.f||[]).forEach(function(x){L.push(x);});});epfUrls(L);},function(){EPF.verBusy=false;EPF.ver.erro='Sem conexão.';epvPinta();});}
 function epvHtml(){var V=EPF.ver,d=V.d;if(!d)return '<div class="epf-ov" data-epv="fora"><div class="epv"><button class="pv-x epv-x" data-epv="fecha">✕</button><p class="muted" style="padding:30px">'+(V.erro?esc(V.erro):'Carregando o perfil…')+'</p></div></div>';
   var ch=function(L){return (L||[]).length?'<div class="epv-chips">'+L.map(function(x){return '<span>'+esc(x)+'</span>';}).join('')+'</div>':'';},cap=d.capa&&epfImg(d.capa),lg=d.logo&&epfImg(d.logo);
-  var fotos=(d.fotos||[]).filter(function(c){return c.f&&c.f.length;});
+  var fotos=(d.fotos||[]).filter(function(c){return c.f&&c.f.length;}),mais=((d.softs||[]).length||(d.maqs||[]).length?'<div><h3>Softwares e máquinas</h3>'+ch((d.softs||[]).concat(d.maqs||[]))+'</div>':'')+
+     ((d.prazos||[]).length?'<div><h3>Prazo médio</h3>'+d.prazos.map(function(x){return '<div class="epv-pz"><span>'+esc(x.t)+'</span><b>'+(x.d==null?'—':x.d+' dias úteis')+'</b></div>';}).join('')+'</div>':'')+
+     ((d.entrega||[]).length?'<div><h3>Entrega</h3>'+ch(d.entrega)+'</div>':'');
+  var ab=[['sobre','Sobre']];if(fotos.length)ab.push(['fotos','Fotos',fotos.reduce(function(n,c){return n+c.f.length;},0)]);if((d.vagas||[]).length)ab.push(['vagas','Vagas',d.vagas.length]);ab.push(['contato','Contato']);
+  var a=V.t,c;if(!ab.some(function(x){return x[0]===a;}))a='sobre';
+  if(a==='fotos')c='<div class="epv-albs">'+fotos.map(function(c,i){var u=epfImg(c.f[0]),u2=c.f[1]&&epfImg(c.f[1]);return '<button type="button" class="epv-alb" data-epa="'+i+'"><span class="epv-albc">'+(u2?'<img class="b" src="'+u2+'" alt="">':'')+(u?'<img src="'+u+'" alt="" loading="lazy">':'<span class="epf-ld"></span>')+'</span><b>'+esc(c.cat)+'</b><small>'+c.f.length+' foto'+(c.f.length>1?'s':'')+'</small></button>';}).join('')+'</div>';
+  else if(a==='vagas')c=d.vagas.map(function(v){return '<div class="epv-vg"><b>'+esc(v.cargo||'Vaga')+'</b><span class="muted small">'+esc([v.area,v.det].filter(Boolean).join(' · '))+'</span></div>';}).join('');
+  else if(a==='contato'){c=(d.whats?'<a class="epv-ct" href="https://wa.me/55'+String(d.whats).replace(/\D/g,'').replace(/^55/,'')+'" target="_blank" rel="noopener">WhatsApp '+esc(d.whats)+'</a>':d.tem_whats?'<span class="epv-lk">'+LOCK_IC+' WhatsApp liberado após o contato</span>':'')+
+       (d.insta?'<a class="epv-ct" href="https://instagram.com/'+encodeURIComponent(String(d.insta).replace(/^@/,''))+'" target="_blank" rel="noopener">Instagram '+esc(d.insta)+'</a>':d.tem_insta?'<span class="epv-lk">'+LOCK_IC+' Instagram liberado após o contato</span>':'')+(d.horario?'<p class="small">🕒 '+esc(d.horario)+'</p>':'');if(!c)c='<p class="muted">Esta empresa ainda não colocou o contato.</p>';}
+  else{c=(d.sobre?'<p class="epv-sobre">'+esc(d.sobre)+'</p>':'')+ch(d.esp)+(mais?'<div class="epv-g">'+mais+'</div>':'');if(!c)c='<p class="muted">Esta empresa ainda não escreveu sobre ela.</p>';}
   return '<div class="epf-ov" data-epv="fora"><div class="epv" role="dialog" aria-modal="true" aria-label="'+esc(d.nome)+'"><button class="pv-x epv-x" data-epv="fecha" aria-label="Fechar">✕</button>'+
    '<div class="epf-capa epv-capa"'+(cap?' style="background-image:url(\''+cap+'\')"':'')+'><span class="epf-logo">'+(lg?'<img src="'+lg+'" alt="">':'<span>'+esc((d.nome||'?')[0])+'</span>')+'</span></div>'+
    '<div class="epv-c"><div class="epv-t"><h2>'+esc(d.nome)+'</h2><span class="muted">'+esc(({lab:'Laboratório',clinica:'Clínica',dental:'Loja',centro:'Centro radiológico'})[d.tipo]||'Empresa')+' · '+esc((d.cidade||'')+(d.uf?' / '+d.uf:''))+'</span>'+(d.eu?'<span class="epv-eu">Prévia: é assim que os outros veem</span>':'')+'</div>'+
-   (d.sobre?'<p class="epv-sobre">'+esc(d.sobre)+'</p>':'')+ch(d.esp)+
-   (fotos.length?'<h3>Trabalhos</h3><div class="epv-albs">'+fotos.map(function(c,i){var u=epfImg(c.f[0]),u2=c.f[1]&&epfImg(c.f[1]);return '<button type="button" class="epv-alb" data-epa="'+i+'"><span class="epv-albc">'+(u2?'<img class="b" src="'+u2+'" alt="">':'')+(u?'<img src="'+u+'" alt="" loading="lazy">':'<span class="epf-ld"></span>')+'</span><b>'+esc(c.cat)+'</b><small>'+c.f.length+' foto'+(c.f.length>1?'s':'')+'</small></button>';}).join('')+'</div>':'')+
-   '<div class="epv-g">'+((d.softs||[]).length||(d.maqs||[]).length?'<div><h3>Softwares e máquinas</h3>'+ch((d.softs||[]).concat(d.maqs||[]))+'</div>':'')+
-     ((d.prazos||[]).length?'<div><h3>Prazo médio</h3>'+d.prazos.map(function(x){return '<div class="epv-pz"><span>'+esc(x.t)+'</span><b>'+(x.d==null?'—':x.d+' dias úteis')+'</b></div>';}).join('')+'</div>':'')+
-     ((d.entrega||[]).length||d.horario?'<div><h3>Entrega e horário</h3>'+ch(d.entrega)+(d.horario?'<p class="small">🕒 '+esc(d.horario)+'</p>':'')+'</div>':'')+
-     '<div><h3>Contato</h3>'+(d.whats?'<a class="epv-ct" href="https://wa.me/55'+String(d.whats).replace(/\D/g,'').replace(/^55/,'')+'" target="_blank" rel="noopener">WhatsApp '+esc(d.whats)+'</a>':d.tem_whats?'<span class="epv-lk">'+LOCK_IC+' WhatsApp liberado após o contato</span>':'')+
-       (d.insta?'<a class="epv-ct" href="https://instagram.com/'+encodeURIComponent(String(d.insta).replace(/^@/,''))+'" target="_blank" rel="noopener">Instagram '+esc(d.insta)+'</a>':d.tem_insta?'<span class="epv-lk">'+LOCK_IC+' Instagram liberado após o contato</span>':'')+
-       (d.eu?'':'<button class="btn rpri" data-act="redeCont" data-v="'+esc(d.id)+'">Pedir contato</button>')+'</div></div>'+
-   ((d.vagas||[]).length?'<h3>Vagas abertas</h3>'+d.vagas.map(function(v){return '<div class="epv-vg"><b>'+esc(v.cargo||'Vaga')+'</b><span class="muted small">'+esc([v.area,v.det].filter(Boolean).join(' · '))+'</span></div>';}).join(''):'')+
-   '</div></div></div>';}
+   (d.eu?'':'<button class="btn rpri epv-ped" data-act="redeCont" data-v="'+esc(d.id)+'">Pedir contato</button>')+
+   etsHtml(ab,a,'data-epvt')+'<div class="ets-p" role="tabpanel">'+c+'</div></div></div></div>';}
+document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-epvt]');if(!b||!EPF.ver)return;ev.preventDefault();var o=document.querySelector('#epv-raiz .epv'),y=o?o.scrollTop:0;EPF.ver.t=b.getAttribute('data-epvt');epvPinta();o=document.querySelector('#epv-raiz .epv');if(o)o.scrollTop=y;etsFoco('#epv-raiz .ets');});
 function epaHtml(){var V=EPF.ver,a=V&&V.alb;if(!a)return '';var c=(V.d.fotos||[]).filter(function(c){return c.f&&c.f.length;})[a.c];if(!c)return '';var u=epfImg(c.f[a.i]);
   return '<div class="epa" data-epa2="fora"><div class="epa-h"><b>'+esc(c.cat)+'</b><span>'+(a.i+1)+' / '+c.f.length+'</span><button class="pv-x" data-epa2="fecha" aria-label="Fechar">✕</button></div>'+
     '<button class="epa-n p" data-epa2="ant" aria-label="Anterior">‹</button>'+(u?'<img src="'+u+'" alt="">':'<span class="epf-ld"></span>')+'<button class="epa-n n" data-epa2="prox" aria-label="Próxima">›</button>'+
