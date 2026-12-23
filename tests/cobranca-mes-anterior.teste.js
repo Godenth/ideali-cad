@@ -1,9 +1,10 @@
 // Frase "Consta também em aberto" nas 3 mensagens da Cobrança da Bia (mês anterior).
-// Servidor local na raiz do worktree: python -m http.server 8765
+// O servidor local (porta 8768) é iniciado pelo próprio teste.
 // node tests/cobranca-mes-anterior.teste.js
 const {chromium}=require('playwright');
-const path=require('path'),fs=require('fs');
-const APP='http://localhost:8765/odonto/app/';
+const http=require('http');const path=require('path'),fs=require('fs');
+const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
+const APP='http://localhost:8768/odonto/app/';
 const saida=process.env.COB_SAIDA||path.join(__dirname,'saida');
 if(!fs.existsSync(saida))fs.mkdirSync(saida,{recursive:true});
 let falhas=0;const R=[];const errs=[];
@@ -50,12 +51,23 @@ async function abre(page,o){
   await page.goto(APP);await page.waitForTimeout(1500);
   await page.evaluate(t=>document.documentElement.setAttribute('data-theme',t),'light');
   await page.evaluate(injeta,o);await page.waitForTimeout(500);
+  // os botões das cobranças ficam dentro de "Outras formas de cobrar" (details); abre para ficarem visíveis
+  await page.evaluate(()=>{var d=document.querySelector('.fdet-msgs');if(d)d.open=true;});
+  await page.waitForTimeout(150);
 }
 async function texto(page,tipo){
+  // cada cobMonta re-renderiza a tela e o details fecha de novo: reabre antes de cada clique
+  await page.evaluate(()=>{var d=document.querySelector('.fdet-msgs');if(d)d.open=true;});
   await page.click('[data-act=cobMonta][data-v='+tipo+']');await page.waitForTimeout(250);
   return page.evaluate(()=>{var t=document.getElementById('fc-txt');return t?t.value:null;});
 }
+async function foto(page,nome){
+  await page.waitForTimeout(600);
+  await page.screenshot({path:path.join(saida,nome)});
+}
 (async()=>{
+  const srv=await new Promise(res=>{const s=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u.endsWith('/'))u+='index.html';fs.readFile(path.join(__dirname,'..',u),(e,d)=>{if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'Content-Type':MIME[path.extname(u).toLowerCase()]||'application/octet-stream'});r.end(d);});});s.listen(8768,()=>res(s));});
+  process.on('unhandledRejection',e=>{console.error('ERRO: '+((e&&e.stack)||e.message||e));try{srv.close();}catch(_){}process.exit(1);});
   const b=await chromium.launch();
   const ctx=await b.newContext({viewport:{width:1366,height:950}});
   const page=await ctx.newPage();
@@ -78,13 +90,13 @@ async function texto(page,tipo){
     ok(!!t,'mensagem '+nomes[tipo]+' abre a prévia');
     ok((t||'').indexOf(FRASE_PAULO)>=0,'['+nomes[tipo]+'] tem a frase com R$ 3.100,00 referente a outubro/2026');
     ok((t||'').trim().slice(-FRASE_PAULO.length)===FRASE_PAULO,'['+nomes[tipo]+'] frase é o último parágrafo');
-    await page.locator('.fdet-bia').screenshot({path:path.join(saida,'cob-paulo-'+tipo+'.png')});
+    await foto(page,'cob-paulo-'+tipo+'.png');
   }
 
   // WhatsApp: volta para m1, captura o link gerado e confere o texto codificado (sem �).
   textos.m1=await texto(page,'m1');
   await page.evaluate(function(){cobMarcaEnviado=function(){};window.__wa=null;window.open=function(u){window.__wa=u;return {focus:function(){}};};});
-  await page.click('[data-act=cobEnvia]');await page.waitForTimeout(400);
+  await page.evaluate(()=>{var b=document.querySelector('[data-act=cobEnvia]');if(b)b.click();});await page.waitForTimeout(400);
   const wa=await page.evaluate(()=>window.__wa||'');
   ok(/^https:\/\/api\.whatsapp\.com\/send\?phone=\d+&text=/.test(wa),'botão Enviar no WhatsApp gera link api.whatsapp.com com ?phone= e &text=');
   let dec='';
@@ -109,11 +121,12 @@ async function texto(page,tipo){
     ok((t||'').indexOf('Consta também em aberto')<0,'['+nomes[tipo]+'] mês anterior quitado: sem a frase');
     ok((t||'').indexOf('referente a outubro/2026')<0,'['+nomes[tipo]+'] mês anterior quitado: sem "referente a outubro/2026"');
   }
-  await page.locator('.fdet-bia').screenshot({path:path.join(saida,'cob-marina-quitado.png')});
+  await foto(page,'cob-marina-quitado.png');
 
   ok(errs.length===0,'nenhum pageerror'+(errs.length?' → '+errs.join(' ; '):''));
   console.log(R.join('\n'));
   console.log('\n'+(R.length-falhas)+' passaram, '+falhas+' falharam · PNGs em '+saida);
+  try{srv.close();}catch(e){}
   await b.close();
   process.exit(falhas?1:0);
 })();
