@@ -6772,7 +6772,7 @@ function extSalvaCod(it){if(!it.d.cod||!it.cli)return;var m=empDados().inoveCod|
 function extAplicaItem(it,manter){var d=it.d,c=it.cli;if(!c||it.busy)return Promise.resolve();it.busy=true;var row=extRow(c.id,d.ano,d.mes);
   var pr=row?Promise.resolve(row):SB.from('odo_fin_meses').insert({user_id:RL.user.id,cliente_id:c.id,cliente_reg:c.reg||null,ano:d.ano,mes:d.mes,valor_mes:d.debitos}).select('*').single().then(function(r){if(r.error)throw r.error;finAtual(r.data);return r.data;});
   return pr.then(function(m){return finTrocaArq(it.file,'extratos/'+d.ano+'-'+String(d.mes).padStart(2,'0')).then(function(path){var up={extrato_path:path,extrato_recebido:true};if(row&&!manter&&it.st==='dif')up.valor_mes=d.debitos;var velho=m.extrato_path;
-    return SB.from('odo_fin_meses').update(up).eq('id',m.id).select('*').single().then(function(r){if(r.error)throw r.error;finAtual(r.data);if(velho&&velho!==path)SB.storage.from('odonto-fin').remove([velho]);it.st='feito';it.msgs=it.baixa>0?it.msgs.filter(function(x){return /⚠️/.test(x);}):[];extSalvaCod(it);if(it.baixa>0)extBaixaGuarda(it);});});})
+    return SB.from('odo_fin_meses').update(up).eq('id',m.id).select('*').single().then(function(r){if(r.error)throw r.error;finAtual(r.data);if(velho&&velho!==path)SB.storage.from('odonto-fin').remove([velho]);it.st='feito';it.msgs=it.baixa>0?it.msgs.filter(function(x){return /⚠️/.test(x);}):[];extSalvaCod(it);if(it.baixa>0)extBaixaGuarda(it);exbAutoBaixa(r.data);});});})
   .catch(function(){toast('Não consegui salvar o extrato de '+c.nome+'.');}).then(function(){it.busy=false;render();});}
 function extBaixaGuarda(it){var k='b|'+it.cli.id+'|'+it.d.ano+'-'+String(it.d.mes).padStart(2,'0');var B=empDados().baixa||{};if(B[k])return;empDadosGrava('baixa',k,{v:it.baixa,nome:it.cli.nome,mes:it.d.mes,ano:it.d.ano,em:dHoje()});}
 document.addEventListener('change',function(e){var t=e.target;if(t.id==='ext-arqs'){extLerArquivos(t.files);t.value='';}
@@ -6793,7 +6793,8 @@ var _anaAudX=anaAuditoria;anaAuditoria=function(){var R=_anaAudX.apply(this,argu
 document.addEventListener('change',function(e){var t=e.target;if(t.id!=='fx-arq')return;var f=(t.files||[])[0],m=FIN.M.filter(function(x){return x.id===FIN.ed;})[0];if(!f||!m||!/pdf/i.test(f.type))return;var c=finCliObj(m);if(!c)return;
   extTexto(f).then(function(tx){var it=extAnalisa({id:'x'+Date.now(),file:f,d:extParse(tx),cliId:c.id});if(it.d.cod&&it.cli)extSalvaCod(it);
     if(it.baixa>0){extBaixaGuarda(it);EXT.itens.push(it);EXT.msg=it.id;setTimeout(function(){AUD.res=anaAuditoria();if(AUD.res)audMostra();},1200);}
-    else if(it.st==='dif')setTimeout(function(){toast('Atenção: o extrato diz '+fmtR(it.d.debitos)+' e o lançado é '+fmtR(m.valor_mes)+'.');},1500);}).catch(function(){});},true);
+    else if(it.st==='dif')setTimeout(function(){toast('Atenção: o extrato diz '+fmtR(it.d.debitos)+' e o lançado é '+fmtR(m.valor_mes)+'.');},1500);
+    exbAutoBaixa(m,exbLinhasTx(tx));}).catch(function(){});},true);
 
 /* ===== Ana na aba Inove: a Inove (ou você) anexa extratos e comprovantes conversando com ela ===== */
 var TESS={js:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',wk:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',core:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',lang:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/por@1.0.0/4.0.0_best_int'};
@@ -6846,11 +6847,11 @@ function aiExtratos(fs){fs=fs.filter(function(f){return /pdf/i.test(f.type)||/\.
       var div=[];if(it.st==='dif'&&rx&&!mesmo)div.push('o extrato diz <b>'+fmtR(d.debitos)+'</b>, mas no sistema está lançado <b>'+fmtR(rx.valor_mes)+'</b>');
       if(it.baixa>0)div.push('no fim do extrato a Inove mostra <b>'+fmtR(it.inoveDeve)+'</b> devendo, mas pelos comprovantes daqui seria <b>'+fmtR(it.nossoDeve)+'</b>: <b>'+fmtR(it.baixa)+'</b> já pago sem baixa');
       if(it.inoveAMenos>0)div.push('o extrato já deu baixa de <b>'+fmtR(it.inoveAMenos)+'</b> que não tem comprovante no sistema (falta anexar comprovante)');
-      if(div.length&&(it.baixa>0||it.inoveAMenos>0)){if(it.baixa>0)extBaixaGuarda(it);alertas.push(c.nome);aiDiz('⛔ <b>Extrato NÃO anexado por divergência</b> · '+esc(c.nome)+' · '+MESES[d.mes-1]+'<br>• '+div.join('<br>• ')+'<br>Verifique e corrija antes de anexar de novo.<div class="ai-form"><button class="btn pri" data-ai="invest" data-v="'+c.id+'|'+d.ano+'|'+d.mes+'|'+(d.saldoAnt||0)+'|'+extInoveDeve(d)+'|'+(d.fim||'')+'">🔎 Investigar o ocorrido</button></div>',false,'erro');return;}
+      if(div.length&&(it.baixa>0||it.inoveAMenos>0)){if(it.baixa>0)extBaixaGuarda(it);exbAutoBaixa({cliente_id:c.id,ano:d.ano,mes:d.mes},exbLinhasTx(tx));alertas.push(c.nome);aiDiz('⛔ <b>Extrato NÃO anexado por divergência</b> · '+esc(c.nome)+' · '+MESES[d.mes-1]+'<br>• '+div.join('<br>• ')+'<br>Verifique e corrija antes de anexar de novo.<div class="ai-form"><button class="btn pri" data-ai="invest" data-v="'+c.id+'|'+d.ano+'|'+d.mes+'|'+(d.saldoAnt||0)+'|'+extInoveDeve(d)+'|'+(d.fim||'')+'">🔎 Investigar o ocorrido</button></div>',false,'erro');return;}
       if(div.length&&rx){var pid='d'+Date.now()+Math.random().toString(36).slice(2,7);(AI.extPend=AI.extPend||{})[pid]={file:f,it:it,c:c,d:d,row:rx};
-        alertas.push(c.nome);aiDiz('⚠️ <b>Valor diferente — confirme antes de anexar</b> · '+esc(c.nome)+' · '+MESES[d.mes-1]+'<br>No sistema: <b>'+fmtR(rx.valor_mes)+'</b> · No extrato: <b>'+fmtR(d.debitos)+'</b>.<div class="ai-form"><button class="btn pri" data-ai="extconf" data-v="'+pid+'">'+(temExt?'Substituir extrato':'Anexar extrato')+' e manter '+fmtR(rx.valor_mes)+'</button><button class="btn" data-ai="extpula" data-v="'+pid+'">Pular</button></div>',false,'erro');return;}
+        exbAutoBaixa({cliente_id:c.id,ano:d.ano,mes:d.mes},exbLinhasTx(tx));alertas.push(c.nome);aiDiz('⚠️ <b>Valor diferente — confirme antes de anexar</b> · '+esc(c.nome)+' · '+MESES[d.mes-1]+'<br>No sistema: <b>'+fmtR(rx.valor_mes)+'</b> · No extrato: <b>'+fmtR(d.debitos)+'</b>.<div class="ai-form"><button class="btn pri" data-ai="extconf" data-v="'+pid+'">'+(temExt?'Substituir extrato':'Anexar extrato')+' e manter '+fmtR(rx.valor_mes)+'</button><button class="btn" data-ai="extpula" data-v="'+pid+'">Pular</button></div>',false,'erro');return;}
       var row=rx,pm=row?Promise.resolve(row.id):SB.rpc('odo_inove_lanca_mes',{p_dono:donoId(),p_cliente:c.id,p_ano:d.ano,p_mes:d.mes,p_valor:d.debitos}).then(function(r){if(r.error)throw r.error;return r.data;});
-      return pm.then(function(mid){return aiUp(f,'extratos/'+d.ano+'-'+String(d.mes).padStart(2,'0')).then(function(path){return SB.rpc('odo_inove_extrato',{p_mes:mid,p_path:path}).then(function(r){if(r.error)throw r.error;});});})
+      return pm.then(function(mid){return aiUp(f,'extratos/'+d.ano+'-'+String(d.mes).padStart(2,'0')).then(function(path){return SB.rpc('odo_inove_extrato',{p_mes:mid,p_path:path}).then(function(r){if(r.error)throw r.error;exbAutoBaixa({cliente_id:c.id,ano:d.ano,mes:d.mes,extrato_path:path});});});})
         .then(function(){ok++;var linhas=[row?'✅ <b>Já lançado</b> · '+esc(c.nome)+' · '+MESES[d.mes-1]+': '+fmtR(row.valor_mes)+' já constava no Financeiro. Valor igual — só anexei o PDF, sem duplicar.':'✅ <b>'+esc(c.nome)+'</b> · '+MESES[d.mes-1]+': extrato anexado e lançado '+fmtR(d.debitos)+'.'];
           if(it.baixa>0){linhas.push('🚨 <b>Suspeita:</b> '+'no fim do extrato a Inove mostra <b>'+fmtR(it.inoveDeve)+'</b> devendo, mas pelos comprovantes daqui seria <b>'+fmtR(it.nossoDeve)+'</b>: <b>'+fmtR(it.baixa)+'</b> já pago sem baixa'+'.');extBaixaGuarda(it);alertas.push(c.nome);}
           if(it.inoveAMenos>0){linhas.push('🚨 <b>Suspeita:</b> o extrato já deu baixa de <b>'+fmtR(it.inoveAMenos)+'</b> que não tem comprovante no sistema. Está faltando anexar comprovante.');alertas.push(c.nome);}
@@ -6872,11 +6873,11 @@ function finLeExtrato(fs){fs=(fs||[]).filter(function(f){return /pdf/i.test(f.ty
     if(!d.ano||!d.mes){erros.push((d.nome||f.name)+': mês não identificado');return;}
     var kv=c.id+'|'+d.ano+'-'+d.mes;if(vistos[kv]){erros.push(c.nome+' '+MESES[d.mes-1]+': extrato repetido');return;}vistos[kv]=f.name;
     var rx=extRow(c.id,d.ano,d.mes),mesmo=!!rx&&Math.abs((+rx.valor_mes||0)-(+d.debitos||0))<0.01,temExt=!!rx&&!!(rx.extrato_path||rx.arquivo_legado);
-    if(it.baixa>0||it.inoveAMenos>0){erros.push(c.nome+' '+MESES[d.mes-1]+': divergência de baixa, NÃO anexei — mande este PDF pela Ana ("Enviar extratos (PDF)") para ver a diferença');return;}
+    if(it.baixa>0||it.inoveAMenos>0){exbAutoBaixa({cliente_id:c.id,ano:d.ano,mes:d.mes},exbLinhasTx(tx));erros.push(c.nome+' '+MESES[d.mes-1]+': divergência de baixa, NÃO anexei — mande este PDF pela Ana ("Enviar extratos (PDF)") para ver a diferença');return;}
     if(rx&&mesmo&&temExt){ja++;return;}
     if(rx&&!mesmo&&!confirm('Extrato de '+c.nome+' · '+MESES[d.mes-1]+':\nNo sistema: '+fmtR(rx.valor_mes)+'\nNo extrato: '+fmtR(d.debitos)+'\n\nAnexar o PDF mantendo o valor do sistema? Nada será duplicado.')){erros.push(c.nome+' '+MESES[d.mes-1]+': pulado por valor diferente');return;}
     var pm=rx?Promise.resolve(rx.id):SB.rpc('odo_inove_lanca_mes',{p_dono:donoId(),p_cliente:c.id,p_ano:d.ano,p_mes:d.mes,p_valor:d.debitos}).then(function(r){if(r.error)throw r.error;return r.data;});
-    return pm.then(function(mid){return aiUp(f,'extratos/'+d.ano+'-'+String(d.mes).padStart(2,'0')).then(function(path){return SB.rpc('odo_inove_extrato',{p_mes:mid,p_path:path}).then(function(r){if(r.error)throw r.error;});});})
+    return pm.then(function(mid){return aiUp(f,'extratos/'+d.ano+'-'+String(d.mes).padStart(2,'0')).then(function(path){return SB.rpc('odo_inove_extrato',{p_mes:mid,p_path:path}).then(function(r){if(r.error)throw r.error;exbAutoBaixa({cliente_id:c.id,ano:d.ano,mes:d.mes,extrato_path:path});});});})
       .then(function(){ok++;lanc.push(c.nome+' · '+MESES[d.mes-1]+' · '+(rx?'já lançado, PDF anexado (valor mantido)':'lançado '+fmtR(d.debitos)+' e extrato anexado'));})
       .catch(function(e){erros.push(c.nome+' '+MESES[d.mes-1]+': '+aiErro(e));});
   }).catch(function(){erros.push(f.name+': não consegui abrir');});});},Promise.resolve())
@@ -7316,7 +7317,7 @@ Object.assign(ACT,{chkAbre:function(){if(!FIN.carregado){toast('Abra o Financeir
   chkMes:function(v){var m=FIN.M.filter(function(x){return x.id===v;})[0];if(!m)return;CHKC.on=false;chkDesenha();if(typeof AI!=='undefined'&&AI.on&&typeof aiFecha==='function')aiFecha();FIN.ano=m.ano;FIN.mes=m.mes;FIN.aba='mes';FIN.ed=m.id;FIN.cob=null;ACT.dTab('financeiro');window.scrollTo(0,0);}});
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='chk-arq'&&e.target.files&&e.target.files[0])chkConfere(e.target.files[0]);});
 var _rFinChk=rFin;rFin=function(){var h=_rFinChk.apply(this,arguments),x='<button class="btn chk-bt" data-act="chkAbre"><img src="'+ANA_AV[0]+'" alt=""> Comprovante já anexado?</button>';
-  if(!(typeof ESP!=='undefined'&&ESP.dono))x+='<label class="btn chk-bt" title="A Ana lê os extratos da Inove e lança no mês de cada cliente"><img src="'+ANA_AV[0]+'" alt=""> Ler extrato da Inove<input type="file" id="fin-ai-ext" accept="application/pdf" multiple hidden></label>';
+  if(RL.admin&&!(typeof ESP!=='undefined'&&ESP.dono))x+='<label class="btn chk-bt" title="A Ana lê os extratos da Inove e lança no mês de cada cliente"><img src="'+ANA_AV[0]+'" alt=""> Ler extrato da Inove<input type="file" id="fin-ai-ext" accept="application/pdf" multiple hidden></label>';
   return h.replace('<div class="finabrow">','<div class="finabrow">'+x);};
 document.addEventListener('change',function(e){var t=e.target;if(!t||t.id!=='fin-ai-ext')return;var fs=[].slice.call(t.files||[]);t.value='';if(!fs.length)return;finLeExtrato(fs);});
 
@@ -9214,6 +9215,43 @@ ACT.pfxDesfaz=function(){var L=pfxLotes();if(!L.length)return;var u=L[L.length-1
     .then(function(){if(!u.criados||!u.criados.length)return;return pfxAplica(u.criados,{apagado:true}).then(function(){PED.L=PED.L.filter(function(p){return u.criados.indexOf(p.id)<0;});});})
     .then(function(){var d=Object.assign({},EMP.row.dados||{});d.lotes=L.slice(0,-1);return SB.from('odo_empresas').update({dados:d}).eq('id',EMP.row.id).select('*').single().then(function(r){if(!r.error)EMP.row=r.data;});})
     .then(function(){render();toast('Lote desfeito. Os pedidos voltaram como estavam.');}).catch(function(){toast('Não consegui desfazer tudo. Recarregue e confira.');});};
+/* baixa automática: no anexo do extrato, finaliza os pedidos que casam com certeza (nome forte, grupo pequeno, linha depois da entrada) */
+/* baixa automática: no anexo do extrato, finaliza só o que casa com certeza. Regras:
+   1 linha = no máximo 1 pedido · mesmo paciente com 2+ abertos só baixa se dente/trabalho/valor apontar um único
+   (ou pela ficha da Ana) · pedido marcado como repetição nunca é automático · a mesma linha do extrato
+   não é usada de novo quando o PDF é reanexado. O resto vai para a conferência na tela. */
+function exbAutoBaixa(m,L){if(typeof FIN==='undefined'||!FIN.carregado||!PED.carregado||(typeof ESP!=='undefined'&&ESP.dono))return Promise.resolve(0);
+  var pr=(L&&L.length)?Promise.resolve(L):exbLinhas(m);
+  return pr.then(function(Lx){if(!Lx||!Lx.length)return 0;
+    var Rr=exbCasa(m,Lx),grupos={},antes={},agora=new Date().toISOString(),nb=0,usadas=[];
+    var km=m.cliente_id+'|'+m.ano+'-'+String(m.mes).padStart(2,'0'),U=((empDados().exbUsadas||{})[km])||[];
+    var poe=function(p,patch){var k=JSON.stringify(patch);(grupos[k]=grupos[k]||{patch:patch,ids:[]}).ids.push(p.id);var ka=p.status+'|'+(p.arquivado?1:0)+'|'+(p.entregue_em||'')+'|'+(p.finalizado_em||'');(antes[ka]=antes[ka]||[]).push(p.id);};
+    var rep=function(p){return /repeti/i.test((p.obs||'')+' '+(p.trabalho||''));};
+    /* abertos de verdade do cliente, por paciente: para a regra dos 2+ pedidos do mesmo paciente */
+    var porPac={};exbPool(m).forEach(function(p){if(p.arquivado||p.apagado||EXB_AB.indexOf(p.status)<0)return;var k=exbTok(p.paciente).join(' ');(porPac[k]=porPac[k]||[]).push(p);});
+    Rr.baixa.forEach(function(x){
+      if(x.fraco)return;
+      var l=x.l;if(U.indexOf(l.ficha)>=0)return;
+      var C=x.peds.filter(function(p){return !p.arquivado&&!p.apagado&&!rep(p)&&String(p.criado_em).slice(0,10)<=l.data;});
+      if(!C.length)return;
+      var G=porPac[exbTok(C[0].paciente).join(' ')]||[],escolhido=null;
+      if(G.length===1)escolhido=C[0];
+      else{
+        var porFicha=G.filter(function(p){return (p.obs||'').indexOf('ficha '+l.ficha)>=0;});
+        if(porFicha.length===1&&C.indexOf(porFicha[0])>=0)escolhido=porFicha[0];
+        else{var porValor=G.filter(function(p){return p.valor!=null&&Math.abs(+p.valor-l.valor)<0.01;});if(porValor.length===1&&C.indexOf(porValor[0])>=0)escolhido=porValor[0];}
+      }
+      if(!escolhido)return;
+      var patch={status:'entregue',arquivado:true};if(!escolhido.finalizado_em)patch.finalizado_em=exbIsoPronto(l.data,escolhido.finalizado_em);
+      nb++;usadas.push(l.ficha);poe(escolhido,patch);
+    });
+    if(!nb)return 0;
+    return Object.keys(grupos).reduce(function(pk,k){var g=grupos[k];return pk.then(function(){return pfxAplica(g.ids,g.patch).then(function(){g.ids.forEach(function(id){var p=PED.L.filter(function(x){return x.id===id;})[0];if(p)Object.assign(p,g.patch);});});});},Promise.resolve())
+    .then(function(){var lotes=pfxLotes().concat([{em:agora,n:nb,desc:'pelo extrato de '+PMES[m.mes-1].toLowerCase()+' ('+finCliNome(m)+')',antes:antes,criados:[]}]).slice(-3),d=Object.assign({},EMP.row.dados||{});d.lotes=lotes;
+      var exu=Object.assign({},d.exbUsadas||{});exu[km]=(exu[km]||[]).concat(usadas);d.exbUsadas=exu;
+      return SB.from('odo_empresas').update({dados:d}).eq('id',EMP.row.id).select('*').single().then(function(r){if(!r.error)EMP.row=r.data;});})
+    .then(function(){toast(nb+' pedido'+(nb===1?'':'s')+' finalizado'+(nb===1?'':'s')+' pelo extrato de '+PMES[m.mes-1]+' de '+m.ano+'. Para voltar atrás, use "Desfazer" em Pedidos.');render();return nb;})
+    .catch(function(){return 0;});});}
 document.addEventListener('click',function(e){var t=e.target;if(!t.closest)return;var b=t.closest('[data-exb]'),el=document.getElementById('exb-ov');
   if(!b){if(el&&t===el&&!EXB.busy)exbFecha();return;}var a=b.getAttribute('data-exb');
   if(a==='fecha'){if(!EXB.busy)exbFecha();}
@@ -9685,7 +9723,7 @@ function h3dIni(){if(H3D.on||!h3dPode())return;var hero=document.querySelector('
   var NC=['rgba(45,212,191,A)','rgba(59,130,246,A)','rgba(99,102,241,A)','rgba(37,99,235,A)','rgba(168,85,247,A)','rgba(34,211,238,A)'].map(nuvem);
   var F=[];for(var f=0;f<30;f++)F.push({x:(Math.random()-.5)*3,y:(Math.random()-.5)*2.4,z:.3+Math.random()*PROF,img:NC[f%NC.length],s:1.4+Math.random()*2.2,rot:Math.random()*6.3,vr:(Math.random()-.5)*.08});
   function tam(){W=fixo.clientWidth;H=fixo.clientHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';}
-  tam();addEventListener('resize',function(){if(!h3dPode()){location.reload();return;}tam();});
+  tam();addEventListener('resize',function(){if(!H3D.on||!document.body.contains(cv)||!h3dPode())return;tam();});
   var ufs={};function ufsAt(){ufs={};((MPB.d&&MPB.d.ufs)||[]).forEach(function(u){ufs[u]=1;});}
   var ease=function(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;},cl=function(t){return t<0?0:t>1?1:t;};
   /* ciclo automático: mapa (6s) → solta (3s) → viagem (12s) → volta ao mapa (4s) */

@@ -31,7 +31,7 @@ Total de Débitos (D): -1.975,00
 24/07/2026 10:46:04`;
 (async()=>{let APP='http://localhost:8766/odonto/app/',srv=null;for(var _pt=8766;!srv;_pt++){srv=await new Promise(function(res){var s=http.createServer(function(q,r){var u=decodeURIComponent(q.url.split('?')[0]);if(u.endsWith('/'))u+='index.html';fs.readFile(path.join(__dirname,'..',u),function(e,d){if(e){r.writeHead(404);r.end();return;}r.writeHead(200,{'Content-Type':MIME[path.extname(u).toLowerCase()]||'application/octet-stream'});r.end(d);});});s.on('error',function(){res(null);});s.listen(_pt,function(){res(s);});});if(srv)APP='http://localhost:'+_pt+'/odonto/app/';}
 process.on('unhandledRejection',e=>{console.error('ERRO: '+((e&&e.stack)||e));try{console.log('--- checks ate aqui ---');console.log(R.join('\n'));}catch(_){}try{srv.close();}catch(_){}process.exit(1);});
-const loteBan=()=>p.evaluate(()=>{var els=[].slice.call(document.querySelectorAll('.pfx-ban')),b=els.filter(function(x){return x.querySelector('[data-act=pfxDesfaz]');})[0];return {n:!!b,t:b?(b.innerText||'').replace(/\s+/g,' '):''};});
+const loteBan=()=>p.evaluate(()=>{var bs=[].slice.call(document.querySelectorAll('.pfx-ban')).filter(function(x){return x.querySelector('[data-act=pfxDesfaz]');}),b=bs[0];return {n:!!b,c:bs.length,t:b?(b.innerText||'').replace(/\s+/g,' '):''};});
 const b=await chromium.launch();const p=await b.newPage({viewport:{width:1366,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
   await p.goto(APP);await p.waitForTimeout(1300);
  // 1. leitura das linhas: extrato real (Anthony Borges, julho) e o de teste
@@ -99,7 +99,7 @@ const b=await chromium.launch();const p=await b.newPage({viewport:{width:1366,he
  // banner do lote no topo de Pedidos: o lote veio do extrato da Inove, então só admin vê
  await p.evaluate(()=>{S.tab.prot='producao';render();});await p.waitForTimeout(200);
  const bEx=await loteBan();
- ok(bEx.n&&/pelo extrato de /.test(bEx.t),'admin: banner do último lote (do extrato) aparece no topo de Pedidos, com o botão Desfazer → '+bEx.t);
+  ok(bEx.n&&bEx.c===1&&/pelo extrato de /.test(bEx.t),'admin: banner do último lote (do extrato) aparece UMA vez só no topo de Pedidos, com o botão Desfazer → '+bEx.t);
  await p.evaluate(()=>{RL.admin=false;render();});await p.waitForTimeout(200);
  ok(!(await loteBan()).n,'usuário comum: lote vindo do extrato da Inove NÃO mostra o banner');
  await p.evaluate(()=>{RL.admin=true;render();});
@@ -127,7 +127,7 @@ const b=await chromium.launch();const p=await b.newPage({viewport:{width:1366,he
  ok(vai,'Fechar antigos: há pedidos "Pronto" para fechar');
  p.once('dialog',d=>d.accept());await p.evaluate(()=>{var b=document.querySelector('[data-act=pfxVai]');b.click();});await p.waitForTimeout(700);
  const bFx=await loteBan();
- ok(bFx.n&&/arquivados|marcados como entregues|cancelados/.test(bFx.t),'admin: banner do lote de Fechar antigos aparece → '+bFx.t);
+  ok(bFx.n&&bFx.c===1&&/arquivados|marcados como entregues|cancelados/.test(bFx.t),'admin: banner do lote de Fechar antigos aparece UMA vez só → '+bFx.t);
  await p.evaluate(()=>{RL.admin=false;render();});await p.waitForTimeout(200);
  ok(!!(await p.$('.pfx-ban')),'usuário comum: lote de Fechar antigos continua com banner (não é do extrato)');
  await p.evaluate(()=>{RL.admin=true;});
@@ -147,6 +147,43 @@ const b=await chromium.launch();const p=await b.newPage({viewport:{width:1366,he
  await p.click('[data-act=rcbAbre]');await p.waitForTimeout(200);ok(/Hugo Recebido/.test(await p.$eval('.rcb-ban',x=>x.innerText)),'mostra qual pedido');
  p.once('dialog',d=>d.accept());await p.click('[data-act=rcbVolta]');await p.waitForTimeout(400);
  ok((await p.evaluate(()=>{var x=PED.L.filter(y=>y.id==='p11')[0];return x.status==='finalizado'&&!x.arquivado&&!x.recebido_em;})),'"voltar ao quadro" devolve o pedido como estava antes (Pronto)');
+  // 8. baixa automatica ao anexar o extrato (exbAutoBaixa) - as regras do dono
+  var mk=function(id,n,pac,st,cri,x){return Object.assign({id:id,numero:n,cliente_id:'cA',paciente:pac,trabalho:'Coroa de zirconia',status:st,arquivado:false,apagado:false,criado_em:cri,tipo:'cad'},x||{});};
+  var LIN=function(d,f,pac,val,itens){return {data:d,ficha:f,paciente:pac,hist:'Paciente: '+pac,valor:val,itens:itens||[{qtd:1,desc:'Coroa',valor:val}]};};
+  const auto=async(setup)=>await p.evaluate((setup)=>{
+    PED.L=setup.peds;PED.carregado=true;PED.erro='';PED.ed=null;PED.vcad=null;
+    FIN.M=[{id:'m9',cliente_id:'cA',ano:2026,mes:9,valor_mes:0,valor_componente:0,extrato_path:null}];
+    FIN.carregado=true;FIN.erro='';
+    EMP.row={id:'emp1',dados:setup.dados||{}};EMP.cli=[{id:'cA',nome:'Clinica A',reg:1}];
+    S.tab.prot='producao';PZM.on=false;PFX.on=false;window.UPD=[];
+    return exbAutoBaixa({cliente_id:'cA',ano:2026,mes:9},setup.linhas).then(function(n){return {n:n,upd:UPD.filter(function(x){return x.t==='odo_pedidos'}),usadas:((EMP.row.dados||{}).exbUsadas||{})['cA|2026-09']||[]};});
+  },setup);
+  /* uma linha do extrato finaliza no maximo 1 pedido: 2 itens do mesmo envio ficam para conferir */
+  let r=await auto({peds:[mk('pa',1,'Carlos Lima','producao','2026-09-01T10:00:00-03:00',{envio_id:'e1'}),mk('pb',2,'Carlos Lima','producao','2026-09-01T10:00:00-03:00',{envio_id:'e1',trabalho:'Coroa e.max'})],
+    linhas:[LIN('2026-09-10','0110-1','Carlos Lima',500,[{qtd:2,desc:'Coroa',valor:500}])]});
+  ok(r.n===0&&r.upd.length===0,'auto: 1 linha que casa com 2 pedidos -> ninguem e baixado (vao para conferir)');
+  /* mesmo paciente com 2 abertos: so baixa quando a ficha (ou o valor) aponta um unico */
+  r=await auto({peds:[mk('pc',3,'Ana Paula','producao','2026-09-02T10:00:00-03:00',{obs:'Cadastrado pela Ana pelo extrato de setembro/2026 · ficha 0111-1'}),mk('pd',4,'Ana Paula','producao','2026-09-12T10:00:00-03:00')],
+    linhas:[LIN('2026-09-20','0111-1','Ana Paula',260)]});
+  ok(r.n===1&&r.upd.length===1&&r.upd[0].ids.join(',')==='pc'&&r.upd[0].p.status==='entregue'&&r.upd[0].p.finalizado_em==='2026-09-20T12:00:00-03:00','auto: 2 abertos do mesmo paciente, a ficha aponta um -> baixa so ele, com a data do extrato');
+  r=await auto({peds:[mk('pe',5,'Bia Rocha','producao','2026-09-03T10:00:00-03:00',{valor:260}),mk('pf',6,'Bia Rocha','producao','2026-09-08T10:00:00-03:00',{valor:300})],
+    linhas:[LIN('2026-09-15','0112-1','Bia Rocha',260)]});
+  ok(r.n===1&&r.upd[0].ids.join(',')==='pe','auto: 2 abertos do mesmo paciente, o valor do extrato aponta um -> baixa so ele');
+  r=await auto({peds:[mk('pg',7,'Ciro Nunes','producao','2026-09-03T10:00:00-03:00',{valor:260}),mk('ph',8,'Ciro Nunes','producao','2026-09-08T10:00:00-03:00',{valor:260})],
+    linhas:[LIN('2026-09-15','0113-1','Ciro Nunes',260)]});
+  ok(r.n===0&&r.upd.length===0,'auto: 2 abertos do mesmo paciente e nada aponta um -> ninguem e baixado');
+  /* pedido marcado como repeticao nunca entra na baixa automatica */
+  r=await auto({peds:[mk('pi',9,'Duda Mel','producao','2026-09-03T10:00:00-03:00',{obs:'Repeticao do #123'}),mk('pj',10,'Eva Luz','producao','2026-09-03T10:00:00-03:00')],
+    linhas:[LIN('2026-09-15','0114-1','Duda Mel',260),LIN('2026-09-15','0115-1','Eva Luz',260)]});
+  ok(r.n===1&&r.upd[0].ids.join(',')==='pj','auto: pedido marcado como repeticao fica aberto; o outro paciente e baixado');
+  /* reanexar o PDF: a mesma linha do extrato nao e usada de novo */
+  r=await auto({peds:[mk('pk',11,'Fabi Sou','producao','2026-09-03T10:00:00-03:00')],
+    linhas:[LIN('2026-09-15','0116-1','Fabi Sou',260)],dados:{exbUsadas:{'cA|2026-09':['0116-1']}}});
+  ok(r.n===0&&r.upd.length===0,'auto: linha ja usada (PDF reanexado) -> nao baixa de novo');
+  /* pedido criado DEPOIS da data do extrato nunca e baixado por ela */
+  r=await auto({peds:[mk('pl',12,'Guga Reis','producao','2026-09-18T10:00:00-03:00')],
+    linhas:[LIN('2026-09-15','0117-1','Guga Reis',260)]});
+  ok(r.n===0&&r.upd.length===0,'auto: pedido criado depois da data do extrato fica para conferir');
  // celular
   await p.setViewportSize({width:390,height:844});
   // ao encolher, o app às vezes recarrega a página (quadro 3D só no desktop); se rolar, reaplica o estado
