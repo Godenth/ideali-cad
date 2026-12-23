@@ -259,6 +259,9 @@ async function abre(page,w,h){
   await page.evaluate(()=>{S.cfgOn=false;S.redeOn=true;S.rede.sec='publicar';S.vn=null;render();});
   ok(!(await page.$('#vn-f'))&&/Só o dono/.test(await page.$eval('.vn',x=>x.innerText)),'membro: página de vaga não abre pelo endereço');
 
+  const arv=await page.evaluate(()=>{var f=[];['Dentista','Protético','ASB / TSB','Corporativo','Indústria e comércio','Estágio'].forEach(a=>{var L=[].concat.apply([],vagaGrupos(a,'').map(g=>g[1])),E=vagaEsp(a);if(JSON.stringify(L.slice().sort())!==JSON.stringify(E.slice().sort()))f.push(a);});return f;});
+  ok(!arv.length,'árvore por setor tem tudo, sem repetir, em todas as áreas '+arv.join());
+  ok((await page.evaluate(()=>vagaGrupos('Corporativo','Social media')[0][0]))==='Marketing'&&(await page.evaluate(()=>vagaGrupos('Indústria e comércio','Instalador')[0][0]))==='Assistência técnica','setor do cargo escolhido vem primeiro');
   // cadastro do perfil: mesmos cargos e mesmos conhecimentos da vaga
   const page4=await nova(1366,1000);await page4.goto(URL);await page4.waitForTimeout(1200);
   const uni=await page4.evaluate(()=>{var f=[];[['Corporativo',['atend','adm','com','compras','mkt','rh']],['Indústria e comércio',['loja','dist','fab','assist']]].forEach(p=>{var L=[].concat.apply([],p[1].map(k=>CARGOS[k]));if(JSON.stringify(L)!==JSON.stringify(vagaCargos(p[0])))f.push(p[0]);if(new Set(L).size!==L.length)f.push('repetido '+p[0]);});return f;});
