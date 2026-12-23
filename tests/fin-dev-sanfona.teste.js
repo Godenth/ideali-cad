@@ -1,11 +1,13 @@
 // Sanfona de Quem está devendo (Financeiro) — rodada 4b, só tela, banco falso.
-// Uso: node tests/fin-dev-sanfona.teste.js  (precisa de python -m http.server <PORT> na raiz)
+// O servidor local (porta 8771) é iniciado pelo próprio teste.
 const { chromium } = require('playwright');
 const { preparar } = require('./banco-de-mentira');
+const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const URL = 'http://127.0.0.1:' + (process.env.PORT || '8765') + '/app/';
+const MIME = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
+const URL = 'http://127.0.0.1:8771/app/';
 const CHECK = process.env.CHECK ? process.env.CHECK === '1' : true;
 const saida = path.join(__dirname, 'saida');
 fs.mkdirSync(saida, { recursive: true });
@@ -52,7 +54,9 @@ async function abre(p) {
 }
 
 (async () => {
-  const b = await chromium.launch();
+const srv = await new Promise(res => { const s = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; fs.readFile(path.join(__dirname, '..', u), (e, d) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': MIME[path.extname(u).toLowerCase()] || 'application/octet-stream' }); r.end(d); }); }); s.listen(8771, () => res(s)); });
+process.on('unhandledRejection', e => { console.error('ERRO: ' + ((e && e.stack) || e)); try { srv.close(); } catch (_) {} process.exit(1); });
+const b = await chromium.launch();
 
   // PC 1920
   const ctx = await b.newContext({ viewport: { width: 1920, height: 950 } });
@@ -118,8 +122,8 @@ async function abre(p) {
     await p.waitForTimeout(200);
     await p.evaluate(() => { var w = [].slice.call(document.querySelectorAll('.li-dev')).filter(function (x) { return x.innerText.indexOf('Lab Prótese') >= 0; })[0]; var b = w.querySelector('.dev-head [data-a="recebi"]'); b.click(); });
     await p.waitForTimeout(300);
-    const rg = await p.evaluate(() => ({ form: !!document.querySelector('form[data-form="pagamento"]'), aviso: (document.body.innerText || '').indexOf('o comprovante ainda não fica salvo') >= 0, cli: (document.getElementById('pg-cli') || {}).value }));
-    ok(rg.form && rg.aviso, 'financeiro: form de pagamento mostra o aviso "o comprovante ainda não fica salvo"');
+    const rg = await p.evaluate(() => ({ form: !!document.querySelector('form[data-form="pagamento"]'), aviso: (document.body.innerText || '').indexOf('JPG, PNG ou PDF') >= 0, cli: (document.getElementById('pg-cli') || {}).value }));
+    ok(rg.form && rg.aviso, 'financeiro: form de pagamento aceita comprovante (JPG, PNG ou PDF — agora salvo de verdade, migration 108)');
     ok(rg.cli === 'c2', 'financeiro: form já vem com o cliente certo');
     await p.evaluate(() => { try { closeSheet(); } catch (e) { } render(); });
 
@@ -141,6 +145,7 @@ async function abre(p) {
 
   console.log(R.join('\n'));
   console.log('\n' + (R.length - falhas) + ' passaram, ' + falhas + ' falharam · PNGs em tests/saida/l5-*.png');
+  try { srv.close(); } catch (e) {}
   await b.close();
   process.exit(falhas ? 1 : 0);
 })();
