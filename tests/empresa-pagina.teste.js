@@ -188,6 +188,19 @@ async function abre(page,w,h){
   await page.screenshot({path:path.join(saida,'vaga-publica-pc.png')});await page.click('.epv-x');
   await page.screenshot({path:path.join(saida,'vaga-publicada-pc.png')});
   await page.click('[data-act="vagaOutra"]');ok((await page.evaluate(()=>S.vn.t==='area'&&!S.vn.esp.length&&!S.vn.cargo)),'Publicar outra começa em branco');
+  // vaga aberta em tamanho grande e menu com Minha empresa
+  {const pv=await nova(1366,900);await pv.goto(URL);await pv.waitForTimeout(1200);await pv.evaluate(injeta);await pv.waitForTimeout(300);
+  await pv.evaluate(()=>{S.redeOn=false;S.cfgOn=false;render();});const mn=await pv.$$eval('.dabas [data-act="dTab"]',x=>x.map(y=>y.getAttribute('data-v')));ok(mn.filter(x=>x==='empresa').length===1&&!mn.includes('inove'),'menu tem Minha empresa e nada da Inove → '+mn.join());
+  await pv.click('.dabas [data-v="empresa"]');await pv.waitForSelector('.cfe');ok(true,'Minha empresa abre a página da empresa');
+  await pv.evaluate(()=>{negVagaAdd({cargo:'Cadista <i>',area:'Protético',det:'CLT · Presencial · Seg a sex · Salário a combinar · Exocad · Aceita <b>\nEquipe pequena',lugar:'Campinas / SP'});S.cfgOn=false;S.redeOn=true;S.rede.sec='vagas';render();});
+  const id=await pv.evaluate(()=>S.neg.vagas[0].id);ok(/Sua vaga/.test(await pv.$eval('.vrow[data-vgv="'+id+'"]',x=>x.innerText)),'a própria vaga não pede interesse');
+  await pv.click('.vrow[data-vgv="'+id+'"] .vr-meta');const vt=await pv.$eval('.vgv',x=>x.innerText);ok(/Cadista <i>/.test(vt)&&/Exocad/.test(vt)&&/Equipe pequena/.test(vt)&&/Aceita <b>/.test(vt)&&!/Tenho interesse/.test(vt),'clicar na vaga abre com todos os detalhes');
+  await pv.waitForTimeout(350);await pv.screenshot({path:path.join(saida,'vaga-aberta-pc.png')});await pv.keyboard.press('Escape');ok(!(await pv.$('.vgv'))&&!(await pv.evaluate(()=>document.body.classList.contains('pe-trava'))),'Esc fecha e devolve a rolagem');
+  const ou=await pv.evaluate(()=>document.querySelector('.vrow .vr-a [data-act="redeVaga"]').getAttribute('data-v'));await pv.click('.vrow [data-act="redeVaga"][data-v="'+ou+'"]');ok(!(await pv.$('.vgv')),'Tenho interesse na lista não abre a janela');
+  const o2=await pv.evaluate(()=>document.querySelector('.vrow .vr-a [data-act="redeVaga"]').getAttribute('data-v'));await pv.click('.vr-ab[data-vgv="'+o2+'"]');await pv.click('.vgv [data-vgf="int"]');ok(/Interesse enviado/.test(await pv.$eval('.vgv footer',x=>x.innerText)),'Tenho interesse funciona na vaga aberta');await pv.click('.vgv-x');
+  const cf=await pv.evaluate(()=>{var x=todasVagas().filter(x=>x.v.conf)[0].v;vgvAbre(x.id);return [document.querySelector('.vgv').innerText.includes(x.emp),/confidencial/.test(document.querySelector('.vgv').innerText)];});ok(!cf[0]&&cf[1],'vaga confidencial não mostra o nome da empresa');await pv.click('.vgv-x');
+  await pv.click('.vr-ab[data-vgv="'+id+'"]');await pv.click('[data-vgf="minhas"]');await pv.waitForSelector('.cfe');ok(await pv.evaluate(()=>S.cfeT==='vagas'),'vai para Minhas vagas');
+  await pv.setViewportSize({width:360,height:740});await pv.evaluate(id=>{S.cfgOn=false;S.redeOn=true;render();vgvAbre(id);},id);await pv.waitForTimeout(400);await pv.screenshot({path:path.join(saida,'vaga-aberta-cel.png')});ok(await pv.evaluate(()=>{var x=document.querySelector('.vgv'),q=x.getBoundingClientRect();return q.right<=innerWidth&&q.bottom<=innerHeight+1&&x.scrollWidth<=x.clientWidth;}),'vaga aberta cabe no celular');await pv.close();}
   // listas de escolha legíveis nos dois temas
   for(const tm of ['dark','light']){const c=await page.evaluate(tm=>{var R=document.documentElement,a=R.getAttribute('data-theme');R.setAttribute('data-theme',tm);
     var L=c=>{var m=c.match(/[\d.]+/g).map(Number),g=m.slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});return [.2126*g[0]+.7152*g[1]+.0722*g[2],m.length>3?m[3]:1];},d=document.createElement('div');
