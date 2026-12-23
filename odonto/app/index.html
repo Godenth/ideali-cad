@@ -5220,7 +5220,7 @@ function rPedidos(){if(!PED.carregado)return '<div class="empty">Carregando os p
     '<div class="row wrap pedfil">'+[['todos','Todos'],['cad','🟣 Ordens CAD ('+nCad+')'],['analogico','🧪 Analógico ('+nAna+')'],['urg','Urgentes']].map(function(o){return '<button class="chip" aria-pressed="'+(PED.f===o[0])+'" data-act="pedFil" data-v="'+o[0]+'">'+o[1]+'</button>';}).join('')+
     ((nPend||PED.f==='pend')?'<button class="chip pedpend" aria-pressed="'+(PED.f==='pend')+'" data-act="pedFil" data-v="pend">⏳ Pendências ('+nPend+')</button>':'')+
     (nOrc?'<button class="chip pedorc" data-act="pedVerSt" data-v="orcamento">💬 '+nOrc+' orçamento'+(nOrc>1?'s':'')+' esperando</button>':'')+'<span class="small muted pedresumo">'+esc(resumo)+'</span></div>';
-  return topo+'<div id="ped-corpo">'+(PED.vista==='lista'?rPedLista():rPedQuadro())+'</div>';}
+  return rPedLoteBanner()+topo+'<div id="ped-corpo">'+(PED.vista==='lista'?rPedLista():rPedQuadro())+'</div>';}
 /* quadro em 3 etapas: Recebido (aguardando informação, em desenho, desenhado) · Produção (fresagem, maquiagem) · Pronto (pronto, enviado) */
 var PED_FASES=[['desenho','Recebido','#7B3FE4',['aguardando','desenho']],['producao','Produção','#3A7BD5',['producao']],['finalizado','Pronto','#13875F',['finalizado','entregue']]];
 function pedSubEtapa(p){if(p.status==='aguardando')return ['Pendência: aguardando informação','bad'];if(p.status==='desenho')return p.desenho_feito?['Desenhado','']:['Aprovado · em desenho',''];
@@ -6096,6 +6096,7 @@ function rPedFecha(){var L=pfxLista();if(PFX.sel===null||PFX.selK!==PFX.st+PFX.a
 function pfxAplica(ids,patch){var chunks=[];for(var i=0;i<ids.length;i+=100)chunks.push(ids.slice(i,i+100));
   return chunks.reduce(function(pr,c){return pr.then(function(){return SB.from('odo_pedidos').update(patch).in('id',c).then(function(r){if(r.error)throw r.error;});});},Promise.resolve());}
 function rPedLoteBanner(){var L=pfxLotes();if(!L.length||ESP.dono)return '';var u=L[L.length-1];
+  if(/pelo extrato de /.test(u.desc||'')&&!RL.admin)return '';
   return '<div class="banner pfx-ban"><span>🧹 Último lote: <b>'+u.n+' pedido'+(u.n!==1?'s':'')+'</b> '+u.desc+' em '+new Date(u.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.</span><button class="btn sm" data-act="pfxDesfaz">Desfazer</button></div>';}
 Object.assign(ACT,{
   pfxAbre:function(){PFX.on=true;PFX.sel=null;render();window.scrollTo(0,0);},pfxSai:function(){PFX.on=false;render();},
