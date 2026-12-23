@@ -183,7 +183,7 @@ function patchPersiste(){
       await fecharTut(pg);
       const c2b = await pg.evaluate(() => ({
         nome: S.perfil.nome, id: S.sessao.id,
-        inicio: document.getElementById('app').textContent.indexOf('Resumo de') >= 0,
+        inicio: ui.tab === 'dashboard' && !ui.sheet,
         boas: document.getElementById('app').textContent.indexOf('Seja bem-vindo') >= 0
       }));
       marca('2-entrou-antigo', c2b.id === 'u1' && c2b.nome === 'Dr. Renato Alves' && c2b.inicio && !c2b.boas,
@@ -213,7 +213,7 @@ function patchPersiste(){
       await pg.waitForFunction(logadoU1, null, { timeout: 15000 });
       await pg.waitForTimeout(600);
       await fecharTut(pg);
-      const c3b = await pg.evaluate(() => ({ nome: S.perfil.nome, id: S.sessao.id, inicio: document.getElementById('app').textContent.indexOf('Resumo de') >= 0 }));
+      const c3b = await pg.evaluate(() => ({ nome: S.perfil.nome, id: S.sessao.id, inicio: ui.tab === 'dashboard' && !ui.sheet }));
       marca('3-trocou-antigo', c3b.id === 'u1' && c3b.nome === 'Dr. Renato Alves' && c3b.inicio, 'id=' + c3b.id + ' nome="' + c3b.nome + '"');
       await pg.screenshot({ path: saida('fix-3-cel-trocou.png'), fullPage: true });
       await ctx.close();
@@ -245,7 +245,7 @@ function patchPersiste(){
         boas: document.getElementById('app').textContent.indexOf('Seja bem-vindo') >= 0,
         saidas: document.querySelector('[data-a="boasLogin"]') !== null,
         prefBoas: window.S && S.prefs && S.prefs.boas,
-        inicio: document.getElementById('app').textContent.indexOf('Resumo de') >= 0
+        inicio: ui.tab === 'dashboard' && !ui.sheet
       }));
       marca('4-nao-repete', c4b.prefBoas === 'ok' && !c4b.boas && !c4b.saidas && c4b.inicio,
         'boasTela=' + c4b.boas + ' botao=' + c4b.saidas + ' prefBoas=' + c4b.prefBoas + ' inicio=' + c4b.inicio);
