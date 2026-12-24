@@ -8640,7 +8640,7 @@ function chIndice(){if(!RL.user||CH.falta||!SB)return;SB.from('odo_ped_msgs').se
 setInterval(function(){if(document.visibilityState==='visible')chIndice();},45000);setTimeout(chIndice,3000);
 function chAbre(k,tit){CH={on:true,k:k,tit:tit||'Pedido',L:[],busy:false,anexos:[],idx:CH.idx,falta:CH.falta,urls:CH.urls,carregando:true};chDesenha();chCarrega();document.body.style.overflow='hidden';}
 function chFecha(){CH.on=false;var el=document.getElementById('ch-ov');if(el)el.remove();document.body.style.overflow='';chLidoGrava(CH.k);render();}
-function chCarrega(){if(!CH.on)return;var q=SB.from('odo_ped_msgs').select('*').order('criado_em',{ascending:true}).limit(300);q=CH.k.envio?q.eq('envio_id',CH.k.envio):q.eq('pedido_id',CH.k.pedido);
+function chCarrega(){if(!CH.on||CH.demo)return;var q=SB.from('odo_ped_msgs').select('*').order('criado_em',{ascending:true}).limit(300);q=CH.k.envio?q.eq('envio_id',CH.k.envio):q.eq('pedido_id',CH.k.pedido);
   q.then(function(r){CH.carregando=false;if(r.error){CH.erro=/odo_ped_msgs|does not exist|schema cache/.test(r.error.message||'')?'Falta rodar a atualização 072 no Supabase.':'Não consegui carregar a conversa.';chDesenha();return;}
     var novo=JSON.stringify(r.data||[])!==JSON.stringify(CH.L);CH.L=r.data||[];CH.erro='';if(novo){chUrls();chDesenha(true);}chLidoGrava(CH.k);});}
 setInterval(function(){if(CH.on&&document.visibilityState==='visible')chCarrega();},12000);
@@ -11453,7 +11453,9 @@ function manAba(v){var r=S.role,lab=manEhLab(),semFin=!!(typeof MEM!=='undefined
     if(v==='agenda')return manAgenda();
     if(v==='pedidos')return [
       {id:'labconv',ic:'🔗',t:'Conectar um laboratório',r:'O primeiro passo para enviar pedidos.',p:['Peça ao laboratório o ID dele no Ideali.','Na aba Laboratório, abra Laboratórios e toque em + Convidar laboratório.','Digite o ID, toque em Procurar e depois em Enviar convite.','Espere o laboratório aceitar. Quando aceitar, aparece Conectado.']},
-      {id:'labped',ic:'➕',t:'Enviar um pedido',r:'A Ana pergunta e você responde.',p:['Na aba Laboratório, toque em Novo pedido. No Início, o botão é Enviar trabalho ao lab.','Responda paciente, tipo de trabalho, dentes e cor. O que não souber, pode pular quando aparecer a opção.','Anexe fotos e o escaneamento, se tiver.','Confira o resumo e envie.'],d:'Precisa ter um laboratório conectado antes.'},
+      {id:'labped',ic:'➕',t:'Enviar um pedido',r:'A Ana pergunta e você responde.',p:['Na aba Laboratório, toque em Novo pedido. Abre uma conversa comigo, como um chat.','Escreva o nome do paciente e toque na setinha. Se preferir, fale pelo microfone.','Escolha o tipo de trabalho e escreva os dentes. Exemplos: "11, 21" ou "14 a 16".','Escolha a cor. Se não souber, toque em Não sei ou em Pular.','Responda se tem foto da cor, foto do sorriso, escaneamento (STL, PLY, OBJ ou ZIP) e vídeo de até 50 MB. Em Sim, você anexa na hora.','Escreva uma observação, se precisar.','Confira o resumo e toque em Enviar pedido para o laboratório.','O pedido aparece em Em andamento. Enquanto o laboratório não aceitar, dá para cancelar.'],d:'Precisa ter um laboratório conectado antes. Os arquivos ficam disponíveis por 3 dias.'},
+      {id:'labst',ic:'📍',t:'Acompanhar o status',r:'Em que etapa está cada trabalho.',p:['Abra Laboratório e Em andamento.','Recebido: o pedido espera o laboratório aceitar ou está em desenho.','Produção: o trabalho está na fresagem e maquiagem.','Pronto: ficou pronto. Quando chegar na clínica, toque em Recebi.','Toque no pedido para ver todas as etapas, a previsão e os dados.','Apareceu "O laboratório precisa de você"? Toque em Responder, para o trabalho voltar a andar.','Os que já chegaram ficam em Entregues.'],d:'Olhe sempre o número de Atrasados, no alto da tela.'},
+      {id:'labmsg',ic:'💬',t:'Conversar com o laboratório',r:'Um chat para cada pedido.',p:['No cartão do pedido, toque em Conversar.','Escreva a mensagem ou mande foto e PDF pelo clipe.','Toque em Enviar. A conversa fica guardada naquele pedido.'],d:'Quando chega mensagem nova, um número aparece no botão.'},
       {ic:'🧪',t:'Laboratório',r:'Os seus trabalhos no laboratório.',p:['Em andamento mostra o que ainda está sendo feito.','Entregues guarda o que já chegou.','Financeiro mostra os valores com cada laboratório.','Em Pagamentos e comprovantes ficam os pagamentos feitos.']}];
   }
   if(r==='asb'){
@@ -11498,11 +11500,60 @@ function manZoomFecha(){var d=document.getElementById('man-zoom');if(!d)return f
 /* imagem que não carregou some, sem deixar quadro quebrado */
 document.addEventListener('error',function(e){var b=e.target&&e.target.closest&&e.target.closest('.man-img');if(b){var l=b.nextElementSibling;if(l&&l.className==='man-leg')l.remove();b.remove();}},true);
 /* "Me explica agora": a Ana mostra a tela sozinha (app/guia.js, carregado só quando a pessoa pede). Só demonstra, não grava nada. */
-function manGuia(id){var vai=function(){manGuiaToca(id);};if(window.Guia){vai();return;}var s=document.createElement('script');s.src='../../app/guia.js?v=1';s.onload=vai;s.onerror=function(){toast('Não consegui abrir a explicação. Verifique a internet.');};document.head.appendChild(s);}
+function manGuia(id){var vai=function(){manGuiaToca(id);};if(window.Guia){vai();return;}var s=document.createElement('script');s.src='../../app/guia.js?v=2';s.onload=vai;s.onerror=function(){toast('Não consegui abrir a explicação. Verifique a internet.');};document.head.appendChild(s);}
 /* passos próprios de alguns capítulos; os outros usam os textos do manual e a Ana acha o botão citado */
+/* pedidos e conversa de EXEMPLO: só na tela, enquanto a Ana explica (pdgMeus devolve o exemplo; nada vai para o banco) */
+var GUIA_PED=null,GUIA_VOLTA=null,_pdgMeusGuia=pdgMeus;pdgMeus=function(){return GUIA_PED?GUIA_PED.slice():_pdgMeusGuia.apply(this,arguments);};
+function guiaPed(status,etapa,x){var h=function(n){var d=new Date();d.setDate(d.getDate()-n);return d.toISOString();};if(!GUIA_VOLTA)GUIA_VOLTA={sub:S.labSub,st:PLX.st,vis:PLX.vis,q:PLX.q,per:PLX.per,ord:PLX.ord};
+  GUIA_PED=[Object.assign({id:'exemplo-ana',user_id:contaId(),status:status,etapa:etapa||null,paciente:'Paciente de Exemplo',itens:[{trabalho:'Coroa',dentes:[11,21],qtd:2}],cor:'A2',lab_id:(labVMeus()[0]||{}).lab_id||'exemplo',enviado_em:h(1),criado_em:h(1),etapa_em:etapa?h(0):null,arquivos:[]},x||{})];
+  PDG.abre=null;S.labSub=etapa==='Entregue'?'ent':'ped';PLX.st=S.labSub==='ent'?'fin':'and';PLX.vis=S.labSub==='ent'?'lista':'quadro';PLX.q='';PLX.per='tudo';if(S.labSub==='ped')PLX.ord='prazo';render();}
+function guiaChat(L){CH={on:true,demo:true,k:{envio:'exemplo-ana'},tit:'Paciente de Exemplo',L:L.map(function(m,i){return {id:'x'+i,lado:m[0],autor_nome:m[0]==='lab'?'Laboratório':'',texto:m[1],criado_em:new Date().toISOString()};}),busy:false,anexos:[],idx:CH.idx,falta:CH.falta,urls:CH.urls};chDesenha(true);document.body.style.overflow='hidden';}
+function guiaChatFecha(){if(!CH.demo)return;CH.on=false;CH.demo=false;var c=document.getElementById('ch-ov');if(c)c.remove();document.body.style.overflow='';}
+function guiaLimpa(){guiaChatFecha();if(GUIA_PED){GUIA_PED=null;PDG.abre=null;kcModal();}if(GUIA_VOLTA){S.labSub=GUIA_VOLTA.sub;PLX.st=GUIA_VOLTA.st;PLX.vis=GUIA_VOLTA.vis;PLX.q=GUIA_VOLTA.q;PLX.per=GUIA_VOLTA.per;PLX.ord=GUIA_VOLTA.ord;GUIA_VOLTA=null;}}
 var MAN_GUIA={
   'prot-empresa':[['.dabas button|Minha empresa','Toque em Minha empresa para começar.'],['-','Eu faço algumas perguntas: o tipo, o nome e a cidade. Leva 1 minuto.'],['-','Depois, a página da empresa fica aqui, e abrem as abas de clientes, financeiro e equipe.']],
-  'dent-labped':[['#main button|Novo pedido','Na aba Laboratório, toque em Novo pedido.'],['-','Eu pergunto o paciente, o trabalho, os dentes e a cor. Você só responde.'],['-','Dá para mandar fotos e o escaneamento junto.'],['-','No fim você confere o resumo e envia. Eu não vou enviar nada agora.']],
+  'dent-labped':[['#main button|Novo pedido','Na aba Laboratório, toque em Novo pedido. Abre uma conversa comigo.','c'],
+    ['#pc-ov .pc-h','É como um chat. Eu pergunto uma coisa por vez e você responde.'],
+    ['#pc-t','Primeiro, o nome do paciente. Escreva aqui.','t:Paciente de Exemplo'],['#pc-ov .pc-in [type=submit]','Toque na setinha para responder.','c'],
+    ['#pc-ov [data-pc=v]|Coroa','Agora o tipo de trabalho. Toque em uma opção ou escreva outra.','c'],
+    ['#pc-ov .pc-in button:not([type=submit])','Prefere falar? Toque no microfone e fale a resposta.'],
+    ['#pc-t','Os dentes: escreva os números. Vale 11, 21 ou 14 a 16.','t:11, 21'],['#pc-ov .pc-in [type=submit]','E toque na setinha.','c'],
+    ['#pc-ov [data-pc=v]|A2','A cor. Se não souber, toque em Não sei ou em Pular.','c'],
+    ['#pc-ov [data-pc=sim]','Tem foto da cor? Ela ajuda muito o laboratório. Toque em Sim.','c'],['#pc-ov label.pc-c','Aqui você escolhe a foto no computador ou tira na hora pelo celular.'],['#pc-ov [data-pc=nao]','Neste exemplo eu não tenho foto. Vou seguir.','c'],
+    ['#pc-ov [data-pc=nao]','A foto do sorriso funciona igual. Vou responder Não.','c'],
+    ['#pc-ov [data-pc=nao]','Agora o escaneamento. Em Sim, você anexa o STL, PLY, OBJ ou ZIP. Vou responder Não.','c'],
+    ['#pc-ov [data-pc=nao]','Dá para mandar um vídeo de até 50 MB. Vou responder Não.','c'],
+    ['#pc-t','Por último, a observação: tudo que o laboratório precisa saber.','t:Contato leve com o 12'],['#pc-ov .pc-in [type=submit]','Toque na setinha.','c'],
+    ['#pc-ov .pc-res','Este é o resumo. Confira o paciente, os dentes e a cor antes de enviar.'],
+    ['#pc-ov [data-pc=refaz]','Alguma coisa errada? Toque em Recomeçar.'],
+    ['#pc-ov [data-pc=envia]','Tudo certo? Toque em Enviar pedido para o laboratório. Eu não vou enviar este exemplo.'],
+    ['.kc-main','Depois de enviado, o pedido aparece em Em andamento, esperando o laboratório aceitar. Este é um exemplo.',function(){pcFecha();guiaPed('enviado');}],
+    ['.kc [data-act=pdgCancela]','Enquanto o laboratório não aceita, você ainda pode cancelar aqui.'],
+    ['-','Para ver o que acontece depois, abra no manual o tema Acompanhar o status.']],
+  'dent-labst':[['.kc-main','Vou usar um pedido de exemplo. Ele acabou de ser enviado e espera o laboratório aceitar.',function(){guiaPed('enviado');}],
+    ['.kc-main','O laboratório aceitou! O pedido foi aprovado e está em desenho.',function(){guiaPed('aceito','Aprovado');}],
+    ['.kc-main','Desenho pronto. A barrinha do cartão enche a cada etapa.',function(){guiaPed('aceito','Desenhado');}],
+    ['.kc-main','Agora ele passou para a coluna Produção: fresagem e maquiagem.',function(){guiaPed('aceito','Enviado para fresagem');}],
+    ['.kc .kc-top','Ao lado do nome fica o prazo: quanto tempo falta para a entrega.'],
+    ['.kc-main','Toque no pedido para ver todos os detalhes.','c'],
+    ['#kc-ov .kc-tl','Aqui estão todas as etapas: o que já foi feito e onde o trabalho está agora.'],
+    ['#kc-ov .kc-ficha','E aqui os dados do pedido, com a data de envio e a previsão.'],
+    ['.kc-pend','Atenção a este aviso: o laboratório precisa de uma informação sua e o trabalho fica parado.',function(){guiaPed('aceito','Aguardando informação',{falta_info:'Qual é a cor do substrato? (exemplo)'});}],
+    ['.kc [data-resp]','Toque em Responder para o trabalho voltar a andar.'],
+    ['.kc-main','Ficou pronto! O pedido vai para a coluna Pronto.',function(){guiaPed('aceito','Pronto');}],
+    ['.kc [data-act=cliRecebi]','Quando o trabalho chegar na clínica, toque em Recebi. No exemplo eu não vou tocar.'],
+    ['#main [data-kc]','Os trabalhos que chegaram ficam guardados em Entregues.',function(){guiaPed('aceito','Entregue');}],
+    ['.plx-s-atr','De volta a Em andamento: estes números mostram quantos há em cada etapa. Fique de olho em Atrasados.',function(){guiaPed('aceito','Enviado para fresagem');}],
+    ['#plx-q','Para achar um pedido, busque pelo paciente, trabalho, dente ou cor.','t:exemplo'],
+    ['.plx-vis','E aqui você escolhe como ver: Quadro, Lista ou Por mês.']],
+  'dent-labmsg':[['.kc .ch-bt','Todo pedido tem o botão Conversar. Este é um pedido de exemplo.',function(){guiaPed('aceito','Aprovado');}],
+    ['#ch-ov .ch-h','Abre um chat com o laboratório, só deste paciente.',function(){guiaChat([['lab','Bom dia! O contato com o 12 é leve ou justo?']]);}],
+    ['#ch-ov .ch-m','A mensagem do laboratório aparece deste lado.'],
+    ['#ch-t','Escreva a sua resposta aqui.','t:Bom dia! Contato leve, por favor.'],
+    ['#ch-ov .ch-clip','No clipe você manda foto ou PDF. No computador, também dá para colar um print com Ctrl+V.'],
+    ['#ch-ov .ch-f button[type=submit]','Toque em Enviar e a mensagem vai na hora. Eu não vou enviar este exemplo.'],
+    ['#ch-ov .ch-m.eu','A sua resposta fica aqui, guardada dentro do pedido.',function(){guiaChat([['lab','Bom dia! O contato com o 12 é leve ou justo?'],['clinica','Bom dia! Contato leve, por favor.']]);}],
+    ['.kc .ch-bt','Quando chega mensagem nova, um número aparece neste botão.',function(){guiaChatFecha();guiaPed('aceito','Aprovado');}]],
   'dent-empresa':[['[data-inimais]','Toque em Mais e depois em Minha empresa.'],['-','Eu faço algumas perguntas: o tipo, o nome e a cidade. Leva 1 minuto.'],['-','Depois, a página da empresa fica nesta mesma aba. O que você já tem continua igual.']],
   'lab-inicio':[['.dkpi','Estes quadrinhos mostram o que precisa de atenção. Toque em um para abrir a lista.'],['h2|Próximos prazos','Aqui estão os pedidos que vencem primeiro.'],['h2|Entregas','E aqui, quantos pedidos saíram em cada mês.']],
   'lab-vagas':[['[data-act=vagaNova]','Para anunciar uma vaga, toque em + Publicar vaga.'],['-','Eu faço uma pergunta por vez: cargo, conhecimentos, local e salário.'],['-','No fim você confere e publica. Depois dá para editar ou tirar do ar.']],
@@ -11520,7 +11571,10 @@ var MAN_GUIA={
   'dent-labconv':[['#main button|Laboratórios','Na aba Laboratório, toque em Laboratórios.','c'],['[data-act=labConvAbre]','Toque em + Convidar laboratório.','c'],['#labv-id','Digite o ID que o laboratório passou para você.','t:01'],['[data-act=labBusca]','Toque em Procurar, confira o nome e envie o convite.'],['-','Quando o laboratório aceitar, aparece Conectado.']]};
 function manGuiaToca(id){var c=manCaps().filter(function(x){return x.id===id;})[0];if(!c)return;
   if(PED.ed||(EMP&&EMP.ed)){toast('Você está editando algo. Salve ou feche antes de ver a explicação.');return;}
-  var k=manImgK(c),av=document.querySelector('.ab-av'),cel=!(av&&av.offsetWidth),P=k==='geral-conta'&&cel?[['.ab-burg','No celular, toque no menu ☰.','c'],['#cmenu button|Minha conta','Em Minha conta você edita o currículo e troca a senha.'],['#cmenu button|tema','Aqui você troca entre tema claro e escuro.'],['#cmenu button|Sair','E para sair do sistema, use Sair.']]:id==='inicio'&&manCel()?[['[data-bn3=ped]','Aqui embaixo você abre os pedidos.'],['[data-bn3=novo]','O + do meio cria um pedido novo.'],['[data-bn3=ia]','Aqui ficam os agentes de IA.'],['.ab-burg','E no menu ☰ estão as outras telas.']]:MAN_GUIA[k],fecha=function(){PED.ed=null;EMP.ed=null;['pe-escolha','anap'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove();});if(typeof PC!=='undefined'&&PC.on)pcFecha();if(FIN.ed)FIN.ed=null;if(LABV)LABV.abre=false;PD.pop=false;S.cfgMenu=false;var cm=document.querySelector('#cmenu .cm-x,#cmenu [aria-label=Fechar]');if(cm)cm.click();render();pdPinta();};
+  var k=manImgK(c),av=document.querySelector('.ab-av'),cel=!(av&&av.offsetWidth),P=k==='geral-conta'&&cel?[['.ab-burg','No celular, toque no menu ☰.','c'],['#cmenu button|Minha conta','Em Minha conta você edita o currículo e troca a senha.'],['#cmenu button|tema','Aqui você troca entre tema claro e escuro.'],['#cmenu button|Sair','E para sair do sistema, use Sair.']]:id==='inicio'&&manCel()?[['[data-bn3=ped]','Aqui embaixo você abre os pedidos.'],['[data-bn3=novo]','O + do meio cria um pedido novo.'],['[data-bn3=ia]','Aqui ficam os agentes de IA.'],['.ab-burg','E no menu ☰ estão as outras telas.']]:MAN_GUIA[k],fecha=function(){guiaLimpa();PED.ed=null;EMP.ed=null;['pe-escolha','anap'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove();});if(typeof PC!=='undefined'&&PC.on)pcFecha();if(FIN.ed)FIN.ed=null;if(LABV)LABV.abre=false;PD.pop=false;S.cfgMenu=false;var cm=document.querySelector('#cmenu .cm-x,#cmenu [aria-label=Fechar]');if(cm)cm.click();render();pdPinta();};
+  if(k==='dent-labped'){var LV=labVMeus().filter(function(v){return v.status==='aceito';});
+    if(!LV.length)P=[['-','Para enviar um pedido, primeiro conecte o seu laboratório. Vou mostrar como.']].concat(MAN_GUIA['dent-labconv']);
+    else if(LV.length>1){P=P.slice();P.splice(2,0,['#pc-ov [data-pc=v]','Você tem mais de um laboratório. Escolha para qual vai o pedido.','c']);}}
   if(cel&&!S.neg&&id==='empresa'&&P)P=[['.ab-burg','Abra o menu ☰ e toque em Minha empresa.']].concat(P.slice(1));
   Guia.toca({titulo:c.t,ana:ANA.av,passos:P||c.p.map(function(x){return [/^Os quadrinhos/.test(x)?'.dkpi':'',x,''];}).concat(c.d?[['','Uma dica: '+c.d,'']]:[]),abre:function(){manFecha();if(id==='empresa'&&!S.neg){S.cfgOn=false;S.redeOn=false;ACT.dTab('inicio');}else if(c.tab||c.go)manIr(id);else{S.cfgOn=false;render();}window.scrollTo(0,0);},fim:fecha,manual:function(){manAbre(id);}});}
 function manAtual(){var L=manCaps(),v=S.redeOn?'rede':S.cfgOn?(S.cfgAba==='empresa'?'empresa':S.cfgAba==='tabela'?'tabela':'conta'):((S.tab&&S.tab[S.role])||'inicio');

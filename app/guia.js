@@ -2,7 +2,7 @@
    Usado pelo Ideali CAD e pelo Ideali Odonto. Só DEMONSTRA: nunca salva, envia, cobra nem apaga.
    Guia.toca({titulo, ana, passos:[[alvo, fala, ação]], abre(), fim(), manual()})
      alvo: "seletor" ou "seletor|texto"; "-" = só fala; vazio = acha sozinha, na tela, o botão citado na fala.
-     ação: "" mostra · "c" clica (só para abrir algo) · "t:texto" escreve um exemplo e apaga no fim. */
+     ação: função = prepara a tela antes de mostrar (ex.: pedido de exemplo) · "" mostra · "c" clica (só para abrir algo) · "t:texto" escreve um exemplo e apaga no fim. */
 (function(){
 var G=null,CSS='body.gui-on #upd,body.gui-on #toast,body.gui-on .audpop,body.gui-on #audpop{display:none!important}'+
 '#gui{position:fixed;inset:0;z-index:100000;cursor:default}'+
@@ -42,13 +42,13 @@ function digita(e,s,fim,alvo){if(G.dig.every(function(d){return d[0]!==e;}))G.di
   (function vai(){if(G!==g)return;if(G.pausa){setTimeout(vai,200);return;}if(!document.contains(e)){/* a tela redesenhou o campo */var n=acha(alvo,'');if(n&&/^(INPUT|TEXTAREA)$/.test(n.tagName)){e=n;G.dig.push([e,'']);G.ult=e;mede(e);}}i++;if(i>s.length*4){fim();return;}d.set.call(e,s.slice(0,i));e.dispatchEvent(new Event('input',{bubbles:true}));if(i<s.length)setTimeout(vai,45);else if(!alvo||document.contains(e)&&e.value===s)fim();else setTimeout(vai,45);})();}
 function limpaDig(){(G.dig||[]).forEach(function(d){if(!document.contains(d[0]))return;Object.getOwnPropertyDescriptor(Object.getPrototypeOf(d[0]),'value').set.call(d[0],d[1]);d[0].dispatchEvent(new Event('input',{bubbles:true}));});G.dig=[];}
 function fala(t){$('.gu-f').textContent=t;$('.gu-n').textContent=(G.i+1)+' de '+G.o.passos.length;$('.gu-p i').style.width=Math.round((G.i+1)/G.o.passos.length*100)+'%';}
-function passo(i){if(!G)return;var P=G.o.passos;if(i>=P.length){fim();return;}G.i=i;var p=P[i],g=G,t0=Date.now(),ler=Math.max(2800,p[1].length*62);fala(p[1]);
+function passo(i){if(!G)return;var P=G.o.passos;if(i>=P.length){fim();return;}G.i=i;var p=P[i],g=G,t0=Date.now(),ler=Math.max(2800,p[1].length*62);fala(p[1]);if(typeof p[2]==='function'){try{p[2]();}catch(x){}}
   (function tenta(){if(G!==g||G.i!==i)return;var e=acha(p[0],p[1]);
     if(!e&&p[0]&&Date.now()-t0<2500){setTimeout(tenta,150);return;}
     G.log[i]=e?txt(e).trim().split('\n')[0].slice(0,30)||e.id||e.tagName:'';
     if(!e){if(!G.ult||!document.contains(G.ult)||!visivel(G.ult)){var h2=document.querySelectorAll('main h1,main h2,.main h2,#main h2'),k=0;G.ult=null;for(;k<h2.length;k++)if(visivel(h2[k])){G.ult=h2[k];break;}}if(G.ult){mede(G.ult);$('.gu-c').style.opacity=0;}else semAlvo();espera(ler,function(){passo(i+1);});return;}
-    e.scrollIntoView({block:'center',inline:'nearest'});setTimeout(function(){if(G!==g||G.i!==i)return;if(!document.contains(e))e=acha(p[0],p[1])||e;mede(e);G.ult=e;var a=p[2]||'';
-      if(a==='c'){var n=nz(txt(e));if(PROIBE.test(n)&&!LIVRE.test(n)){espera(ler,function(){passo(i+1);});return;}
+    e.scrollIntoView({block:'center',inline:'nearest'});setTimeout(function(){if(G!==g||G.i!==i)return;if(!document.contains(e))e=acha(p[0],p[1])||e;mede(e);G.ult=e;var a=typeof p[2]==='string'?p[2]:'';
+      if(a==='c'){var n=nz(txt(e));if(PROIBE.test(n)&&!LIVRE.test(n)&&!(e.matches&&e.matches('#pc-ov .pc-in [type=submit]'))){/* a setinha do chat só responde na tela, não envia o pedido */espera(ler,function(){passo(i+1);});return;}
         espera(Math.min(ler,3400),function(){if(!document.contains(e))e=acha(p[0],p[1]);var c=$('.gu-c');c.classList.remove('toca');void c.offsetWidth;c.classList.add('toca');setTimeout(function(){if(G!==g||G.i!==i)return;if(e)e.click();semAlvo();espera(550,function(){passo(i+1);});},330);});}
       else if(a.indexOf('t:')===0&&/^(INPUT|TEXTAREA)$/.test(e.tagName))espera(900,function(){digita(e,a.slice(2),function(){if(G===g&&G.i===i)espera(1500,function(){passo(i+1);});},p[0]);});
       else espera(ler,function(){passo(i+1);});},G.calmo?60:320);})();}
