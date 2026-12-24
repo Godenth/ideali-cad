@@ -22,6 +22,7 @@ for(const w of [1366,375])for(const a of [{role:'prot',emp:true,master:true,tema
     await abre();await p.click('[data-aj="man"]');await p.waitForTimeout(200);
     ok(!(await tem())&&!!(await p.$('#man article')),n+': o botão abre o manual e fecha a janelinha');
     if(a.emp){await p.click('#man [data-v="pednovo"]');await p.waitForTimeout(80);ok(/Digitar pedido/.test(await p.$eval('#man-tx',x=>x.innerText)),n+': trocar de capítulo');}
+    await p.waitForTimeout(250);
     await p.screenshot({path:path.join(saida,'manual-'+n.replace(/ /g,'-')+'.png')});
     const falta=await p.evaluate(()=>[].map.call(document.querySelectorAll('.dabas button[data-act]'),b=>b.dataset.v).filter(v=>['inove','marketing'].indexOf(v)<0&&!manCaps().some(c=>c.tab===v)));ok(!falta.length,n+': toda aba tem capítulo'+(falta.length?' → falta '+falta:''));
     const caps=await p.evaluate(()=>manCaps().map(c=>({id:c.id,tx:[c.t,c.r,c.d||''].concat(c.p).join(' ')})));
@@ -30,6 +31,10 @@ for(const w of [1366,375])for(const a of [{role:'prot',emp:true,master:true,tema
     ok(await p.evaluate(()=>{var x=document.querySelector('.man');return document.documentElement.scrollWidth<=innerWidth&&x.scrollWidth<=x.clientWidth+1;}),n+': manual não estoura a largura');
     await p.fill('#man-q','lembrete');ok(/Tarefas e lembretes/.test(await p.$eval('#man-b',x=>x.innerText)),n+': pesquisa acha lembrete');
     await p.fill('#man-q','xyzxyz');ok(/Não achei/.test(await p.$eval('#man-b',x=>x.innerText)),n+': pesquisa sem resultado avisa');
+    const img=await p.evaluate(async()=>{const L=manCaps().map(c=>manImgK(c)).filter(Boolean),r=await Promise.all(L.map(k=>fetch('manual/'+k+'.webp').then(x=>x.ok?'':k)));return {n:L.length,sem:manCaps().filter(c=>!manImgK(c)).map(c=>c.id).join(),falta:r.filter(Boolean)};});
+    ok(!img.falta.length&&img.sem==='tut',n+': '+img.n+' capítulos com imagem'+(img.falta.length?' → falta '+img.falta:''));
+    await p.fill('#man-q','');await p.waitForFunction(()=>{var i=document.querySelector('.man-img img');return i&&i.complete&&i.naturalWidth>0;});await p.click('.man-img');ok(!!(await p.$('#man-zoom')),n+': tocar na imagem amplia');
+    await p.keyboard.press('Escape');ok(!(await p.$('#man-zoom'))&&!!(await p.$('#man')),n+': Esc fecha só a imagem');
     await p.keyboard.press('Escape');ok(!(await p.$('#man')),n+': Esc fecha o manual');
     for(const c of caps.filter(c=>c.id!=='pedro')){await p.evaluate(id=>{S.cfgOn=false;S.redeOn=false;manAbre(id);},c.id);await p.click('.man-ir');await p.waitForTimeout(60);
       if(await p.$('#man'))ok(false,n+': Abrir esta tela em '+c.id);
