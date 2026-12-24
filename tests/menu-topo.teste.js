@@ -221,14 +221,15 @@ const grpProd = '.top-menu .tm-grp:nth-child(2)';
     ok(totFin === totDev, 'devendo = financeiro: mesmo total ("' + totDev + '" × "' + totFin + '")');
     await p1.screenshot({ path: path.join(saida, 'menu-pc-comum-financeiro.png'), fullPage: false });
 
-    // 9) ? do topo abre Tutoriais
+    // 9) ? do topo abre a dica e o manual
     await vai(p1, 'dashboard');
     await p1.waitForTimeout(200);
     await limpa(p1);
     await cliqueBox(p1, '.tut-q');
     await p1.waitForTimeout(250);
-    const t4 = await p1.evaluate(() => ui.tab);
-    ok(t4 === 'tut', '? do topo abre Tutoriais (tab ' + t4 + ')');
+    const t4 = await p1.evaluate(() => !!document.querySelector('#aj-pop [data-man=abre]') && ui.tab !== 'tut');
+    ok(t4, '? do topo abre a dica com o botão do manual');
+    await p1.evaluate(() => ajFecha());
 
     // 8) avatar: sem Administração; Pedro com 🔔 e sem <img>
     await vai(p1, 'dashboard');
@@ -445,12 +446,12 @@ const grpProd = '.top-menu .tm-grp:nth-child(2)';
     });
     ok(!/Chegando pra voc\u00ea/.test(gm), 'master liberada: submenu Mais sem seção "Chegando pra você"');
 
-    // master também: ? abre Tutoriais
+    // master também: ? abre a dica e o manual
     await limpa(p3);
     await cliqueBox(p3, '.tut-q');
     await p3.waitForTimeout(250);
-    const t5 = await p3.evaluate(() => ui.tab);
-    ok(t5 === 'tut', 'master: ? do topo abre Tutoriais (tab ' + t5 + ')');
+    const t5 = await p3.evaluate(() => !!document.querySelector('#aj-pop [data-man=abre]') && ui.tab !== 'tut');
+    ok(t5, 'master: ? do topo abre a dica com o botão do manual');
   } catch (e) { R.push('FALHOU pc-master: ' + e.message); falhas++; }
   await c3.close();
 
