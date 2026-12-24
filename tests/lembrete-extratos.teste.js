@@ -21,6 +21,9 @@ const {chromium}=require('playwright');const http=require('http');const fs=requi
   FIN.M=[{id:'m1',cliente_id:'cB',ano:2026,mes:11,valor_mes:300,valor_componente:0,extrato_path:'extratos/2026-11/b.pdf'}];
   FIN.P=[];FIN.C=[];FIN.cfg={comissao_pct:10};FIN.ano=2026;FIN.mes=10;FIN.carregado=true;FIN.erro='';S.tab.prot='financeiro';render();});
  await p.waitForTimeout(400);
+ // o aviso é da Inove: usuário comum não vê nem no Financeiro; daqui em diante, conta master
+ ok(await p.locator('.elb-ban').count()===0,'usuário comum: Financeiro sem o aviso dos extratos');
+ await p.evaluate(()=>{RL.admin=true;render();});await p.waitForTimeout(200);
  let t=await p.locator('.elb-ban').innerText().catch(()=>'');
  ok(/extratos de novembro/i.test(t),'Financeiro: aviso dos extratos de novembro aparece em dezembro');
  ok(/Faltam 1 de 2/.test(t),'conta só quem comprou em novembro (cancelado e outros meses ficam fora): falta 1 de 2');

@@ -47,13 +47,14 @@ async function todos(t: string, uid: string, extra?: (q: any) => any) {
 async function montar(uid: string) {
   const hoje = hojeBR();
   const ontem = new Date(Date.parse(hoje + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
-  const [emp, cfg, cli, meses, pags, peds] = await Promise.all([
+  const [emp, cfg, cli, meses, pags, peds, mestre] = await Promise.all([
     db.from("odo_empresas").select("nome").eq("user_id", uid).maybeSingle(),
     db.from("odo_fin_config").select("*").eq("user_id", uid).maybeSingle(),
     todos("odo_clientes", uid),
     todos("odo_fin_meses", uid),
     todos("odo_fin_pagamentos", uid),
     todos("odo_pedidos", uid, (q) => q.eq("apagado", false).eq("arquivado", false)),
+    db.from("admins").select("user_id").eq("user_id", uid).maybeSingle(), // comissão é só da conta master
   ]);
   const nomeCli = new Map(cli.map((c: any) => [c.id, c.nome]));
   const nm = (m: any) => (m.cliente_id && nomeCli.get(m.cliente_id)) || m.cliente_nome || (m.cliente_reg ? "Cliente nº " + m.cliente_reg : "Sem cliente");
@@ -105,7 +106,7 @@ async function montar(uid: string) {
   const avisos = [
     ...(semComp ? [li(`${semComp} pagamento${semComp > 1 ? "s" : ""} sem comprovante nos últimos 30 dias`)] : []),
     ...(semExtrato ? [li(`${semExtrato} cliente${semExtrato > 1 ? "s" : ""} sem extrato de ${MESES[d.getUTCMonth()]}`)] : []),
-    ...(comissao > 0.005 ? [li(`💜 Comissão a receber: <b>${R$(comissao)}</b>`)] : []),
+    ...(mestre.data && comissao > 0.005 ? [li(`💜 Comissão a receber: <b>${R$(comissao)}</b>`)] : []),
   ];
   const empresa = emp.data?.nome || "seu laboratório";
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#1d2433;line-height:1.45">
