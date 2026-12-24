@@ -18,7 +18,7 @@ async function abre(blob) {
 }
 
 /* ---------- assistir ---------- */
-export async function assiste(blob, prog = () => {}) {
+async function assiste(blob, prog = () => {}) {
   const V = await abre(blob), dur = Math.min(V.dur, 600); if (dur < 3) throw new Error('O vídeo é muito curto. Use pelo menos 3 segundos.');
   const passo = Math.max(.4, dur / 260), ts = []; for (let t = 0; t < dur - .05; t += passo) ts.push(V.ini + t);
   const LW = 96, LH = Math.max(24, Math.round(96 * V.h / V.w)), sink = new V.M.CanvasSink(V.v, { width: LW, height: LH, fit: 'fill', poolSize: 1 }), tmp = canvas(LW, LH), g = tmp.getContext('2d', { willReadFrequently: true });
@@ -35,7 +35,7 @@ export async function assiste(blob, prog = () => {}) {
 }
 
 /* ---------- montar ---------- */
-export function monta(an, alvo = 24) {
+function monta(an, alvo = 24) {
   const L = an.mov, vs = L.map(x => x.m).filter(x => x > 0).sort((a, b) => a - b), corte = vs.length ? Math.max(.12, vs[vs.length >> 1] * .22) : 0;
   let R = [], c = null; L.forEach((x, i) => { if (i && x.m > corte) { const a = Math.max(0, x.t - an.passo - .15), b = Math.min(an.dur, x.t + .35); if (c && a - c.b < .9) c.b = b; else { c = { a, b }; R.push(c); } } });
   R = R.filter(r => r.b - r.a > .7); if (!R.length) R = [{ a: 0, b: an.dur }];
@@ -55,7 +55,7 @@ const MUSICAS = {
   tecnologica: { bpm: 104, ac: [[50, 57, 60, 65], [50, 57, 60, 64], [46, 53, 58, 62], [48, 55, 58, 64]], bat: 1, arp: 2 },
   calma: { bpm: 84, ac: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [55, 59, 62, 65]], bat: 0, arp: 1 },
 };
-export const musicas = Object.keys(MUSICAS);
+const musicas = Object.keys(MUSICAS);
 async function som(P, dur, nome, voz) {
   const X = new OfflineAudioContext(2, Math.ceil(dur * SR), SR), fim = X.createDynamicsCompressor(); fim.threshold.value = -14; fim.ratio.value = 5; const mestre = X.createGain(); mestre.gain.value = .92; fim.connect(mestre).connect(X.destination);
   const rb = X.createBuffer(1, SR, SR), rd = rb.getChannelData(0); let sem = 7; for (let i = 0; i < SR; i++) { sem = sem * 16807 % 2147483647; rd[i] = sem / 1073741823.5 - 1; }
@@ -87,7 +87,7 @@ function linhas(g, t, w) { const L = []; let l = []; String(t).trim().split(/\s+
 function letreiro(g, t, w, tam, min, max) { let L; do { g.font = `800 ${tam}px ${F1}`; L = linhas(g, t, w); tam -= 4; } while (tam > min && (L.length > max || L.some(l => g.measureText(l.join(' ')).width > w))); return { L, tam: tam + 4 }; }
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); };
 
-export async function renderiza(blob, R, prog = () => {}, para = () => false) {
+async function renderiza(blob, R, prog = () => {}, para = () => false) {
   /* R: {plano, etiqueta, abertura, linhas[], final, nome, arroba, logo(img), cor '#rrggbb', musica, voz(AudioBuffer)} */
   const V = await abre(blob), M = V.M, cor = R.cor || '#9E8CFF', escuro = '#120d24', T0 = 2.7, T2 = 3.3;
   const cfg = { codec: 'avc', bitrate: 7e6, keyFrameInterval: 2 }; if (!(await M.canEncodeVideo('avc', { width: W, height: H, bitrate: 7e6 }))) throw new Error('Este navegador não consegue gerar vídeo para o Instagram. Abra o Ideali no Google Chrome e tente de novo.');
@@ -138,4 +138,5 @@ export async function renderiza(blob, R, prog = () => {}, para = () => false) {
   }
   vs.close(); await out.finalize(); V.input.dispose?.(); prog(1); return { blob: new Blob([out.target.buffer], { type: 'video/mp4' }), dur, cortes: S.length };
 }
-export async function pode() { const M = await lib(); return M.canEncodeVideo('avc', { width: W, height: H, bitrate: 7e6 }); }
+async function pode() { const M = await lib(); return M.canEncodeVideo('avc', { width: W, height: H, bitrate: 7e6 }); }
+window.EdMika = { assiste, monta, renderiza, pode, musicas };
