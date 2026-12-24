@@ -1,0 +1,141 @@
+/* Editor de vídeo da Mika. Roda TODO no navegador da pessoa: o vídeo não sai do computador para ser editado.
+   assiste()  acha onde tem movimento, corta o que está parado e separa imagens para a Mika olhar
+   monta()    decide cortes, velocidade, zoom e transições (sem IA)
+   renderiza() desenha quadro a quadro, mistura música, sons e voz e gera MP4 H.264 + AAC (formato do Instagram)
+   Música e sons são feitos aqui por cálculo: não há música de terceiros. Bibliotecas: lib/mediabunny (MPL-2.0). */
+let MB = null;
+async function lib() { if (!MB) MB = await import('./lib/mediabunny.min.mjs'); return MB; }
+const W = 1080, H = 1920, FPS = 30, SR = 48000, F1 = '"Plus Jakarta Sans",Figtree,system-ui,sans-serif', F2 = 'Figtree,system-ui,sans-serif';
+const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k, sai = k => 1 - Math.pow(1 - lim(k), 3), vaivem = k => { k = lim(k); return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
+const mola = k => { k = lim(k); return k === 0 || k === 1 ? k : 1 + Math.pow(2, -9 * k) * Math.sin((k * 9 - .75) * 2.0944) * -1; };
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+async function abre(blob) {
+  const M = await lib(), input = new M.Input({ source: new M.BlobSource(blob), formats: M.ALL_FORMATS });
+  let v; try { v = await input.getPrimaryVideoTrack(); } catch (e) { throw new Error('Não consegui abrir este vídeo. Use MP4 ou MOV.'); }
+  if (!v) throw new Error('Este arquivo não tem imagem.'); if (!(await v.canDecode())) throw new Error('O navegador não consegue ler este vídeo. Abra o Ideali no Chrome, ou grave em MP4 (H.264).');
+  const ini = await v.getFirstTimestamp(), fim = await v.computeDuration(); return { M, input, v, ini, dur: fim - ini, w: v.displayWidth, h: v.displayHeight };
+}
+
+/* ---------- assistir ---------- */
+export async function assiste(blob, prog = () => {}) {
+  const V = await abre(blob), dur = Math.min(V.dur, 600); if (dur < 3) throw new Error('O vídeo é muito curto. Use pelo menos 3 segundos.');
+  const passo = Math.max(.4, dur / 260), ts = []; for (let t = 0; t < dur - .05; t += passo) ts.push(V.ini + t);
+  const LW = 96, LH = Math.max(24, Math.round(96 * V.h / V.w)), sink = new V.M.CanvasSink(V.v, { width: LW, height: LH, fit: 'fill', poolSize: 1 }), tmp = canvas(LW, LH), g = tmp.getContext('2d', { willReadFrequently: true });
+  let ant = null, i = 0; const L = [];
+  for await (const q of sink.canvasesAtTimestamps(ts)) {
+    if (q) { g.drawImage(q.canvas, 0, 0); const d = g.getImageData(0, 0, LW, LH).data, y = new Uint8Array(LW * LH); let s = 0, n = 0, sx = 0, sy = 0; for (let p = 0; p < y.length; p++) { y[p] = (d[p * 4] * 3 + d[p * 4 + 1] * 6 + d[p * 4 + 2]) / 10; if (ant) { const df = Math.abs(y[p] - ant[p]); if (df > 12) { s += df; n++; sx += df * (p % LW); sy += df * (p / LW | 0); } } }
+      L.push({ t: ts[i] - V.ini, m: s / y.length, cx: s ? sx / s / LW : .5, cy: s ? sy / s / LH : .5, n: n / y.length }); ant = y; }
+    i++; prog(i / ts.length);
+  }
+  /* imagens para a Mika: espalhadas, preferindo onde mexeu e parou logo depois */
+  const q = [], N = 5, s2 = new V.M.CanvasSink(V.v, { width: 512, height: Math.round(512 * V.h / V.w / 2) * 2, fit: 'fill', poolSize: 1 });
+  for await (const c of s2.canvasesAtTimestamps([...Array(N)].map((_, k) => V.ini + dur * (k + .6) / N))) if (c) { const k = canvas(c.canvas.width, c.canvas.height); k.getContext('2d').drawImage(c.canvas, 0, 0); q.push(k.toDataURL('image/jpeg', .7).split(',')[1]); }
+  V.input.dispose?.(); return { dur, w: V.w, h: V.h, passo, mov: L, quadros: q };
+}
+
+/* ---------- montar ---------- */
+export function monta(an, alvo = 24) {
+  const L = an.mov, vs = L.map(x => x.m).filter(x => x > 0).sort((a, b) => a - b), corte = vs.length ? Math.max(.12, vs[vs.length >> 1] * .22) : 0;
+  let R = [], c = null; L.forEach((x, i) => { if (i && x.m > corte) { const a = Math.max(0, x.t - an.passo - .15), b = Math.min(an.dur, x.t + .35); if (c && a - c.b < .9) c.b = b; else { c = { a, b }; R.push(c); } } });
+  R = R.filter(r => r.b - r.a > .7); if (!R.length) R = [{ a: 0, b: an.dur }];
+  const util = R.reduce((s, r) => s + r.b - r.a, 0), sp = lim(util / alvo, 1, 4), pico = 2.6 + (alvo > 25 ? .6 : 0); let T = [];
+  R.forEach(r => { const d = (r.b - r.a) / sp, n = Math.max(1, Math.round(d / pico)); for (let i = 0; i < n; i++) T.push({ a: mix(r.a, r.b, i / n), b: mix(r.a, r.b, (i + 1) / n) }); });
+  T.forEach(t => { const D = L.filter(x => x.t >= t.a && x.t <= t.b), s = D.reduce((a, x) => a + x.m, 0) || 1; t.cx = D.reduce((a, x) => a + x.m * x.cx, 0) / s || .5; t.cy = D.reduce((a, x) => a + x.m * x.cy, 0) / s || .5; t.p = s / Math.max(1, D.length); });
+  /* comprido demais mesmo acelerado: fica com os trechos mais movimentados, na ordem */
+  let tot = T.reduce((s, t) => s + (t.b - t.a) / sp, 0); if (tot > alvo * 1.15) { const ord = T.map((t, i) => i).sort((a, b) => T[a].p - T[b].p), fora = new Set(); for (const i of ord) { if (tot <= alvo * 1.05 || i === 0 || i === T.length - 1) continue; fora.add(i); tot -= (T[i].b - T[i].a) / sp; } T = T.filter((t, i) => !fora.has(i)); }
+  const TR = ['zoom', 'desliza', 'faixas', 'flash']; let x = 0;
+  return { sp, util, cortado: Math.max(0, an.dur - T.reduce((s, t) => s + t.b - t.a, 0)), trechos: T.map((t, i) => { const d = Math.max(.9, (t.b - t.a) / sp), o = { a: t.a, b: t.b, d, ini: x, cx: lim(t.cx || .5, .12, .88), cy: lim(t.cy || .5, .12, .88), perto: i % 3 !== 0, tr: TR[i % TR.length] }; x += d; return o; }), corpo: x };
+}
+
+/* ---------- som ---------- */
+const nota = n => 440 * Math.pow(2, (n - 69) / 12);
+const MUSICAS = {
+  animada: { bpm: 116, ac: [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 60, 64], [55, 59, 62, 67]], bat: 1, arp: 1 },
+  tecnologica: { bpm: 104, ac: [[50, 57, 60, 65], [50, 57, 60, 64], [46, 53, 58, 62], [48, 55, 58, 64]], bat: 1, arp: 2 },
+  calma: { bpm: 84, ac: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [55, 59, 62, 65]], bat: 0, arp: 1 },
+};
+export const musicas = Object.keys(MUSICAS);
+async function som(P, dur, nome, voz) {
+  const X = new OfflineAudioContext(2, Math.ceil(dur * SR), SR), fim = X.createDynamicsCompressor(); fim.threshold.value = -14; fim.ratio.value = 5; const mestre = X.createGain(); mestre.gain.value = .92; fim.connect(mestre).connect(X.destination);
+  const rb = X.createBuffer(1, SR, SR), rd = rb.getChannelData(0); let sem = 7; for (let i = 0; i < SR; i++) { sem = sem * 16807 % 2147483647; rd[i] = sem / 1073741823.5 - 1; }
+  const toca = (tp, f, t, d, v, sd, q) => { if (t >= dur) return; const o = X.createOscillator(), g = X.createGain(); o.type = tp; o.frequency.setValueAtTime(f, t); if (q) o.frequency.exponentialRampToValueAtTime(q, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(sd); o.start(t); o.stop(t + d + .02); };
+  const ruido = (t, d, v, tp, f0, f1, sd, sobe) => { if (t < 0 || t >= dur) return; const s = X.createBufferSource(), f = X.createBiquadFilter(), g = X.createGain(); s.buffer = rb; s.loop = true; f.type = tp; f.Q.value = tp === 'bandpass' ? 1.4 : .7; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + (sobe ? d * .6 : .004)); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f).connect(g).connect(sd); s.start(t, (t * 7) % .8); s.stop(t + d + .02); };
+  const m = MUSICAS[nome]; if (m) {
+    const G = X.createGain(), baixo = voz ? .2 : .55; G.gain.setValueAtTime(0, 0); G.gain.linearRampToValueAtTime(baixo, .25); if (voz) { G.gain.setValueAtTime(baixo, Math.min(dur - 2.2, .3 + voz.duration)); G.gain.linearRampToValueAtTime(.5, Math.min(dur - 1.6, .9 + voz.duration)); } G.gain.setValueAtTime(voz ? .5 : baixo, dur - 1.3); G.gain.linearRampToValueAtTime(0, dur - .05);
+    const bomba = X.createGain(), lp = X.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(500, 0); lp.frequency.exponentialRampToValueAtTime(5200, P.t0); lp.frequency.setValueAtTime(5200, P.t1); lp.frequency.exponentialRampToValueAtTime(1100, dur); bomba.connect(lp).connect(G); G.connect(fim); const seco = X.createGain(); seco.connect(G);
+    /* a batida entra exatamente quando acaba a abertura */
+    const b = 60 / m.bpm, n0 = -Math.ceil(P.t0 / b); for (let i = n0; P.t0 + i * b < dur; i++) { const t = P.t0 + i * b; if (t < 0) continue; const comp = Math.floor((i - n0) / 4), ac = m.ac[comp % 4], q = ((i % 4) + 4) % 4, corpo = i >= 0 && t < P.t1;
+      if ((i - n0) % 4 === 0) ac.forEach((n, k) => [-6, 6].forEach(c => { const o = X.createOscillator(), g = X.createGain(), d = b * 4.05; o.type = 'sawtooth'; o.frequency.value = nota(n); o.detune.value = c; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.04, t + .18); g.gain.setValueAtTime(.04, t + d - .3); g.gain.linearRampToValueAtTime(0, t + d); const pn = X.createStereoPanner(); pn.pan.value = (k - 1.5) * .35 * (c > 0 ? 1 : -1); o.connect(g).connect(pn).connect(bomba); o.start(t); o.stop(t + d); }));
+      for (let h = 0; h < 4; h++) { const tt = t + h * b / 4; if (m.arp && (m.arp === 2 || h % 2 === 0)) toca(m.arp === 2 ? 'square' : 'triangle', nota(ac[((i - n0) * 2 + h * (m.arp === 2 ? 3 : 1)) % 4 & 3] + 12), tt, .22, m.arp === 2 ? .035 : .1, bomba); if (corpo && m.bat && h % 2) ruido(tt, .05, .1, 'highpass', 8000, 9000, seco); }
+      if (corpo) { toca('sine', nota(ac[0] - 24), t, b * .9, .36, seco); if (m.bat) { toca('sine', 150, t, .28, .85, seco, 42); bomba.gain.setValueAtTime(.35, t); bomba.gain.linearRampToValueAtTime(1, t + b * .55); if (q === 1 || q === 3) { ruido(t, .16, .34, 'bandpass', 1700, 1400, seco); ruido(t, .1, .16, 'highpass', 3000, 5000, seco); } } else if (q === 0) toca('sine', 110, t, .35, .4, seco, 45); } }
+    ruido(Math.max(0, P.t0 - 1), Math.min(1, P.t0), .16, 'highpass', 700, 7000, fim, true);
+  }
+  /* efeitos */
+  P.cortes.forEach(t => ruido(t - .16, .42, .34, 'bandpass', 380, 4200, fim, true)); toca('sine', 95, P.t0, .7, .7, fim, 34);
+  P.pops.forEach((t, i) => { toca('sine', 520 + (i % 3) * 90, t, .1, .16, fim, 980); }); P.palavras.forEach(t => toca('triangle', 1250, t, .045, .05, fim));
+  [76, 83, 88].forEach((n, i) => toca('sine', nota(n), P.t1 + .32 + i * .09, 1.3, .15, fim));
+  if (voz) { const s = X.createBufferSource(), g = X.createGain(); s.buffer = voz; let mx = 0; for (const v of voz.getChannelData(0)) mx = Math.max(mx, Math.abs(v)); g.gain.value = mx ? Math.min(6, .95 / mx) : 1; s.connect(g).connect(fim); s.start(.3); }
+  const B = await X.startRendering(); /* volume de rede social, com limite macio para não estourar */
+  let e = 0, k = 0; const C = [B.getChannelData(0), B.getChannelData(1)]; for (let i = Math.floor(P.t0 * SR); i < P.t1 * SR && i < B.length; i += 7) { e += C[0][i] * C[0][i]; k++; } const G2 = k && e ? lim(.17 / Math.sqrt(e / k), .5, 4) : 1;
+  C.forEach(c => { for (let i = 0; i < c.length; i++) { const v = c[i] * G2, m0 = Math.abs(v); c[i] = m0 < .6 ? v : Math.sign(v) * (.6 + .34 * Math.tanh((m0 - .6) / .34)); } });
+  return B;
+}
+
+/* ---------- desenho ---------- */
+function linhas(g, t, w) { const L = []; let l = []; String(t).trim().split(/\s+/).forEach(p => { if (l.length && g.measureText(l.concat(p).join(' ')).width > w) { L.push(l); l = [p]; } else l.push(p); }); if (l.length) L.push(l); return L; }
+function letreiro(g, t, w, tam, min, max) { let L; do { g.font = `800 ${tam}px ${F1}`; L = linhas(g, t, w); tam -= 4; } while (tam > min && (L.length > max || L.some(l => g.measureText(l.join(' ')).width > w))); return { L, tam: tam + 4 }; }
+const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); };
+
+export async function renderiza(blob, R, prog = () => {}, para = () => false) {
+  /* R: {plano, etiqueta, abertura, linhas[], final, nome, arroba, logo(img), cor '#rrggbb', musica, voz(AudioBuffer)} */
+  const V = await abre(blob), M = V.M, cor = R.cor || '#9E8CFF', escuro = '#120d24', T0 = 2.7, T2 = 3.3;
+  const cfg = { codec: 'avc', bitrate: 7e6, keyFrameInterval: 2 }; if (!(await M.canEncodeVideo('avc', { width: W, height: H, bitrate: 7e6 }))) throw new Error('Este navegador não consegue gerar vídeo para o Instagram. Abra o Ideali no Google Chrome e tente de novo.');
+  if (!(await M.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: SR, bitrate: 160e3 }))) (await import('./lib/mediabunny-aac-encoder.min.mjs')).registerAacEncoder();
+  await Promise.all([`800 90px "Plus Jakarta Sans"`, `600 40px Figtree`, `700 40px Figtree`].map(f => document.fonts.load(f).catch(() => 0)));
+  let S = R.plano.trechos, corpo = R.plano.corpo; if (R.voz) { const k = Math.max(1, (R.voz.duration + .3 - T0 + .4) / corpo); if (k > 1) { S = S.map(s => ({ ...s, ini: s.ini * k, d: s.d * k })); corpo *= k; } }
+  const T1 = T0 + corpo, dur = T1 + T2, N = Math.round(dur * FPS), fr = (R.linhas || []).filter(Boolean), fd = corpo / Math.max(1, fr.length), retrato = V.h > V.w * 1.15, ult = Math.max(0, V.dur - 2.2);
+  const LG = fr.map((t, i) => { const p = t.split(/\s+/), a = T0 + i * fd + .15, b = T0 + (i + 1) * fd - .12, ps = Math.min(.24, (b - a) * .55 / p.length); return { t, a, b, ps, n: p.length }; });
+  const P = { t0: T0, t1: T1, cortes: [T0, ...S.slice(1).map(s => T0 + s.ini), T1], pops: LG.map(l => l.a), palavras: String(R.abertura || '').split(/\s+/).map((_, i) => .28 + i * .13) };
+  const audio = await som(P, dur, R.musica, R.voz); prog(.04);
+  const cv = canvas(W, H), g = cv.getContext('2d', { alpha: false });
+  const out = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new M.BufferTarget() }), vs = new M.CanvasSource(cv, cfg), as = new M.AudioBufferSource({ codec: 'aac', bitrate: 160e3 }); out.addVideoTrack(vs, { frameRate: FPS }); out.addAudioTrack(as); await out.start(); await as.add(audio); as.close();
+  /* que instante do vídeo original aparece em cada quadro */
+  const onde = t => { if (t < T0) return { t: ult + Math.min(t, 2.1) * .8, i: -1 }; if (t >= T1) return { t: V.dur - .08, i: S.length }; const x = t - T0; let i = S.length - 1; while (i && S[i].ini > x) i--; const s = S[i], k = lim((x - s.ini) / s.d); return { t: mix(s.a, s.b, k), i, k, x: x - s.ini }; };
+  const Q = [...Array(N)].map((_, n) => onde(n / FPS)), sink = new M.CanvasSink(V.v, { poolSize: 2 }), it = sink.canvasesAtTimestamps(Q.map(q => V.ini + lim(q.t, 0, Math.max(0, V.dur - .04))));
+  const peq = canvas(27, 48), gp = peq.getContext('2d'), peq2 = canvas(108, 192), gq = peq2.getContext('2d'), peq3 = canvas(432, 768), g3 = peq3.getContext('2d'), cena = canvas(W, H), gc = cena.getContext('2d'), antes = canvas(W, H), ga = antes.getContext('2d'); [g, gp, gq, g3, gc, ga].forEach(x => { x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; }); let src = null, iAnt = -1, sw = V.w, sh = V.h;
+  const cobre = (c, x, y, w, h, cx, cy, z) => { const e = Math.max(w / sw, h / sh) * z, cw = w / e, ch = h / e; c.drawImage(src, lim(cx * sw - cw / 2, 0, sw - cw), lim(cy * sh - ch / 2, 0, sh - ch), cw, ch, x, y, w, h); };
+  const fundo = (c, t, f) => { cobre(g3, 0, 0, 432, 768, .5, .5, 1.05); gq.drawImage(peq3, 0, 0, 108, 192); gp.drawImage(peq2, 0, 0, 27, 48); gp.fillStyle = escuro; gp.globalAlpha = .5; gp.fillRect(0, 0, 27, 48); gp.globalAlpha = 1; gq.drawImage(peq, 0, 0, 108, 192); g3.drawImage(peq2, 0, 0, 432, 768); c.drawImage(peq3, 0, 0, W, H); [[.2, .2, 0], [.85, .75, 2]].forEach(([x, y, f0]) => { const X0 = W * (x + .08 * Math.sin(t * .7 + f0)), Y0 = H * (y + .05 * Math.cos(t * .9 + f0)), r = c.createRadialGradient(X0, Y0, 0, X0, Y0, 780); r.addColorStop(0, cor + '66'); r.addColorStop(1, cor + '00'); c.fillStyle = r; c.fillRect(0, 0, W, H); }); c.fillStyle = `rgba(10,7,20,${f})`; c.fillRect(0, 0, W, H); };
+  const pilula = (c, txt, x, y, k, tam = 38) => { if (!txt || k <= 0) return 0; c.save(); c.font = `700 ${tam}px ${F2}`; const w = c.measureText(txt).width + tam * 1.5, h = tam * 1.85; c.translate(x, y + h / 2); c.scale(k, k); c.fillStyle = cor; rr(c, -w / 2, -h / 2, w, h, h); c.fill(); c.fillStyle = '#120d24'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 0, 2); c.restore(); return h; };
+  const corpoCena = (c, t, q) => { const s = S[q.i], e = vaivem(q.x / .7), pv = q.i ? S[q.i - 1].perto : false; fundo(c, t, .28);
+    if (retrato) { cobre(c, 0, 0, W, H, s.cx, s.cy, 1 + (s.perto ? .22 : .04) * sai(q.k)); const v = c.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(10,7,20,.6)'); v.addColorStop(.25, 'rgba(10,7,20,0)'); v.addColorStop(.6, 'rgba(10,7,20,0)'); v.addColorStop(1, 'rgba(10,7,20,.8)'); c.fillStyle = v; c.fillRect(0, 0, W, H); }
+    else { const a = Math.min(1000, 1000 / (V.w / V.h) + 90), hh = mix(pv ? 1060 : a, s.perto ? 1060 : a, e), y = 870 - hh / 2, x = 40, z = s.perto ? 1.04 + .16 * vaivem(q.k) : 1 + .05 * q.k; c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 60; c.shadowOffsetY = 24; c.fillStyle = '#000'; rr(c, x, y, 1000, hh, 44); c.fill(); c.shadowColor = 'transparent'; c.clip(); cobre(c, x, y, 1000, hh, mix(.5, s.cx, s.perto ? .85 : 0), mix(.5, s.cy, s.perto ? .7 : 0), z);
+      const b = lim((q.x - .25) / .9); if (b > 0 && b < 1) { const X0 = mix(-500, 1500, vaivem(b)), l = c.createLinearGradient(X0, y, X0 + 320, y + 160); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(.5, 'rgba(255,255,255,.16)'); l.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = l; c.fillRect(x, y, 1000, hh); } c.restore(); c.strokeStyle = cor + 'aa'; c.lineWidth = 3; rr(c, x, y, 1000, hh, 44); c.stroke();
+      if (R.plano.sp > 1.3) { c.save(); c.font = `700 30px ${F2}`; const tx = '▶▶ acelerado ' + String(Math.round(R.plano.sp * 10) / 10).replace('.', ',') + 'x', w = c.measureText(tx).width + 40; c.fillStyle = 'rgba(12,8,24,.72)'; rr(c, 1010 - w, y + 26, w, 54, 27); c.fill(); c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.fillText(tx, 1030 - w, y + 54); c.restore(); } } };
+  const topo = (c, t) => { const n = S.length, w = (W - 120 - (n - 1) * 8) / n; S.forEach((s, i) => { c.fillStyle = 'rgba(255,255,255,.25)'; rr(c, 60 + i * (w + 8), 170, w, 7, 4); c.fill(); const k = lim((t - T0 - s.ini) / s.d); if (k) { c.fillStyle = '#fff'; rr(c, 60 + i * (w + 8), 170, w * k, 7, 4); c.fill(); } }); pilula(c, R.etiqueta, W / 2, 206, mola((t - T0 - .2) / .6), 36); };
+  const legenda = (c, t) => { const l = LG.find(x => t >= x.a && t <= x.b); if (!l) return; const o = letreiro(c, l.t, 860, 74, 48, 3), lh = o.tam * 1.24, y0 = (retrato ? 1430 : 1470) - lh * o.L.length / 2, som_ = sai((l.b - t) / .18); let n = 0; const at = Math.floor((t - l.a) / l.ps); c.save(); c.globalAlpha = som_; c.textAlign = 'left'; c.textBaseline = 'middle';
+    let lw = 0; o.L.forEach(p => { lw = Math.max(lw, c.measureText(p.join(' ')).width); }); const ab = mola((t - l.a) / .45); c.save(); c.translate(W / 2, y0 + lh * o.L.length / 2); c.scale(mix(.86, 1, ab), mix(.86, 1, ab)); c.globalAlpha = som_ * lim((t - l.a) / .12); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 40; c.fillStyle = 'rgba(14,10,28,.86)'; rr(c, -lw / 2 - 44, -lh * o.L.length / 2 - 26, lw + 88, lh * o.L.length + 52, 36); c.fill(); c.restore();
+    o.L.forEach((p, j) => { let x = W / 2 - c.measureText(p.join(' ')).width / 2; const y = y0 + lh * (j + .5); p.forEach(w => { const larg = c.measureText(w).width, k = mola((t - l.a - n * l.ps) / .32), viva = n === Math.min(at, l.n - 1) && t < l.a + (l.n + 1.5) * l.ps; if (k > 0) { c.save(); c.translate(x + larg / 2, y + (1 - k) * 34); c.scale(mix(.6, 1, k), mix(.6, 1, k)); if (viva) { c.fillStyle = cor; rr(c, -larg / 2 - 14, -o.tam * .56, larg + 28, o.tam * 1.12, 16); c.fill(); } c.fillStyle = viva ? '#120d24' : '#fff'; c.fillText(w, -larg / 2, 3); c.restore(); } x += larg + c.measureText(' ').width; n++; }); }); c.restore(); };
+  const entrada = (c, t) => { fundo(c, t, 0); cobre(c, 0, 0, W, H, .5, .5, 1.35 - .2 * sai(t / T0)); const v = c.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(14,9,30,.72)'); v.addColorStop(.45, 'rgba(14,9,30,.5)'); v.addColorStop(1, 'rgba(14,9,30,.92)'); c.fillStyle = v; c.fillRect(0, 0, W, H); const r = c.createRadialGradient(W, H, 0, W, H, 1200); r.addColorStop(0, cor + '77'); r.addColorStop(1, cor + '00'); c.fillStyle = r; c.fillRect(0, 0, W, H);
+    const o = letreiro(c, R.abertura || '', 900, 132, 72, 5), lh = o.tam * 1.08, y0 = 960 - lh * o.L.length / 2; pilula(c, R.etiqueta, W / 2, y0 - 130, mola((t - .05) / .5), 42); c.font = `800 ${o.tam}px ${F1}`; c.textAlign = 'left'; c.textBaseline = 'middle'; let n = 0; o.L.forEach((p, j) => { let x = W / 2 - c.measureText(p.join(' ')).width / 2; p.forEach(w => { const k = sai((t - .22 - n * .13) / .42); c.save(); c.beginPath(); c.rect(0, y0 + lh * j - 8, W, lh + 16); c.clip(); c.globalAlpha = lim(k * 1.6); c.fillStyle = '#fff'; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 24; c.fillText(w, x, y0 + lh * (j + .5) + (1 - k) * lh); c.restore(); x += c.measureText(w + ' ').width; n++; }); });
+    const kb = vaivem((t - .5 - n * .1) / .6); c.fillStyle = cor; rr(c, W / 2 - 170 * kb, y0 + lh * o.L.length + 34, 340 * kb, 14, 7); if (kb > .02) c.fill(); };
+  const despede = (c, t) => { const x = t - T1; fundo(c, t, .45); for (let i = 0; i < 3; i++) { const k = lim((x - .2 - i * .22) / 1.5); if (k > 0 && k < 1) { c.strokeStyle = cor; c.globalAlpha = (1 - k) * .6; c.lineWidth = 6; c.beginPath(); c.arc(W / 2, 640, 150 + 420 * sai(k), 0, 7); c.stroke(); c.globalAlpha = 1; } } const k = mola((x - .15) / .7); if (k > 0) { c.save(); c.translate(W / 2, 640); c.scale(k, k); c.fillStyle = '#fff'; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 50; c.beginPath(); c.arc(0, 0, 160, 0, 7); c.fill(); c.shadowColor = 'transparent'; if (R.logo) { const e = Math.min(220 / R.logo.width, 220 / R.logo.height); c.drawImage(R.logo, -R.logo.width * e / 2, -R.logo.height * e / 2, R.logo.width * e, R.logo.height * e); } else { c.fillStyle = escuro; c.font = `800 150px ${F1}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText((R.nome || 'I').trim()[0].toUpperCase(), 0, 10); } c.restore(); }
+    c.textAlign = 'center'; c.textBaseline = 'middle'; let a = sai((x - .4) / .5); c.globalAlpha = a; c.fillStyle = '#d9d2f2'; c.font = `700 46px ${F2}`; c.fillText(R.nome || '', W / 2, 880 + (1 - a) * 30); c.globalAlpha = 1; const o = letreiro(c, R.final || '', 880, 104, 60, 4), lh = o.tam * 1.1; let n = 0; c.textAlign = 'left'; o.L.forEach((p, j) => { let X0 = W / 2 - c.measureText(p.join(' ')).width / 2; p.forEach(w => { const kk = mola((x - .55 - n * .09) / .45); if (kk > 0) { const l = c.measureText(w).width; c.save(); c.translate(X0 + l / 2, 1010 + lh * (j + .5)); c.scale(kk, kk); c.fillStyle = '#fff'; c.fillText(w, -l / 2, 0); c.restore(); } X0 += c.measureText(w + ' ').width; n++; }); }); if (R.arroba) pilula(c, R.arroba, W / 2, 1060 + lh * o.L.length, mola((x - .7 - n * .08) / .5) * (1 + .03 * Math.sin(x * 6)), 46); };
+  const TD = .36; let n = 0;
+  for await (const f of it) {
+    if (para()) { await out.cancel(); V.input.dispose?.(); throw new Error('Edição cancelada.'); }
+    if (f) { src = f.canvas; sw = src.width; sh = src.height; } if (!src) { n++; continue; } const t = n / FPS, q = Q[n];
+    if (q.i !== iAnt) { ga.drawImage(cena, 0, 0); iAnt = q.i; }
+    if (q.i < 0) entrada(gc, t); else if (q.i >= S.length) despede(gc, t); else corpoCena(gc, t, q);
+    const tc = q.i < 0 ? 9 : q.i >= S.length ? t - T1 : q.x, tp = q.i < 0 ? '' : q.i === 0 ? 'faixas' : q.i >= S.length ? 'zoom' : S[q.i].tr, k = tc / TD;
+    if (k >= 1 || !tp) g.drawImage(cena, 0, 0);
+    else if (tp === 'zoom') { const a = vaivem(k), z1 = 1 + .9 * a, z2 = 1.35 - .35 * a; g.fillStyle = escuro; g.fillRect(0, 0, W, H); g.save(); g.translate(W / 2, H / 2); g.scale(z2, z2); g.drawImage(cena, -W / 2, -H / 2); g.restore(); for (let i = 0; i < 4; i++) { g.save(); g.globalAlpha = (1 - a) * (i ? .35 : 1); g.translate(W / 2, H / 2); const z = z1 * (1 + i * .05 * a); g.scale(z, z); g.drawImage(antes, -W / 2, -H / 2); g.restore(); } }
+    else if (tp === 'desliza') { const a = vaivem(k), v = Math.sin(a * Math.PI); for (let i = 0; i < 4; i++) { g.globalAlpha = i ? .4 : 1; const d = i * 34 * v; g.drawImage(antes, -W * a + d, 0); g.drawImage(cena, W - W * a + d, 0); } g.globalAlpha = 1; }
+    else if (tp === 'faixas') { g.drawImage(k < .5 ? antes : cena, 0, 0); const nb = 6, hb = H / nb; for (let i = 0; i < nb; i++) { const a = vaivem(lim(k * 1.5 - i * .08)), x0 = a < .5 ? 0 : W * (a - .5) * 2, x1 = a < .5 ? W * a * 2 : W; g.fillStyle = i % 2 ? cor : '#4b36a8'; const e = i % 2; g.fillRect(e ? W - x1 : x0, i * hb - 1, x1 - x0, hb + 2); } }
+    else { g.drawImage(k < .3 ? antes : cena, 0, 0); g.fillStyle = cor; g.globalAlpha = Math.max(0, k < .3 ? k / .3 : 1 - (k - .3) / .7) * .95; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+    if (q.i >= 0 && q.i < S.length) { topo(g, t); legenda(g, t); }
+    await vs.add(t, 1 / FPS); n++; if (n % 6 === 0) { prog(.04 + .95 * n / N); await new Promise(r => setTimeout(r, 0)); }
+  }
+  vs.close(); await out.finalize(); V.input.dispose?.(); prog(1); return { blob: new Blob([out.target.buffer], { type: 'video/mp4' }), dur, cortes: S.length };
+}
+export async function pode() { const M = await lib(); return M.canEncodeVideo('avc', { width: W, height: H, bitrate: 7e6 }); }
