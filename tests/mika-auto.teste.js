@@ -50,6 +50,15 @@ const entra = async p => { await p.click('[data-a="mdEntra"]'); await p.waitForT
   await p.evaluate(() => { window.__fechou = 1; }); await entra(p); ok(/fechada antes de terminar/.test(await tx(p)), 'fechou a janela do Google: aviso claro'); await p.evaluate(() => { window.__fechou = 0; window.__semEscopo = 1; }); await entra(p); ok(/Faltou marcar/.test(await tx(p)), 'não marcou a permissão: aviso claro'); await p.evaluate(() => { window.__semEscopo = 0; });
   await entra(p); ok(await p.evaluate(() => __escopo) === 'https://www.googleapis.com/auth/drive.file', 'pede só a permissão simples (drive.file)');
   ok(Object.values(D.f).filter(f => f.name === 'Ideali - Mika').length === 1 && /teste@gmail/.test(await tx(p)), 'cria a pasta Ideali - Mika uma vez');
+  const f5 = async () => { await p.reload(); await p.waitForFunction(() => window.S && S.sessao && ui.dadosOk && !S.carregando, null, { timeout: 15000 }); await p.waitForTimeout(900); };
+  { const D2 = drive(), q = await abre(b, D2), p0 = p; p = q; await entra(p); await f5(); const n0 = Object.values(D2.f).length;
+    ok(/Seus temas/.test(await tx(p)) && /teste@gmail/.test(await tx(p)) && n0 === 1, 'F5: o Drive continua ligado e não cria outra pasta');
+    ok(await p.evaluate(() => !JSON.stringify(Object.assign({}, localStorage)).includes('tok-google') && !JSON.stringify(__BANCO).includes('tok-google')), 'a chave do Google não vai para o banco nem para o localStorage');
+    await p.evaluate(() => { ui.sub = 'calendario'; }); await f5(); ok(await p.evaluate(() => mdLigado()), 'F5 de novo: segue ligado');
+    await p.evaluate(() => { const g = JSON.parse(sessionStorage.io_md_drive); g.exp = Date.now(); sessionStorage.io_md_drive = JSON.stringify(g); }); await f5(); ok(await p.evaluate(() => !mdLigado() && !sessionStorage.io_md_drive), 'passou da hora: pede para entrar e apaga a chave');
+    await vai(p, 'abastecer'); await entra(p); await p.evaluate(() => { const g = JSON.parse(sessionStorage.io_md_drive); g.uid = 'outro'; sessionStorage.io_md_drive = JSON.stringify(g); }); await f5(); ok(await p.evaluate(() => !mdLigado() && !sessionStorage.io_md_drive), 'outra conta do Ideali não herda a ligação');
+    await vai(p, 'abastecer'); await entra(p); await p.evaluate(() => { mdE().tok = 'velho'; }); await p.evaluate(() => mdApi('about').catch(() => 0)); ok(await p.evaluate(() => !sessionStorage.io_md_drive), 'chave recusada pelo Google é apagada');
+    await p.context().close(); p = p0; }
   const tema = async (nome, as) => { await p.click('[data-a="mdNovoTema"]'); await p.fill('#md-nome', nome); await p.selectOption('#md-as', as); await p.click('#md-ft [type=submit]'); await p.waitForTimeout(400); };
   await tema('Implantes', 'imp'); ok(Object.values(D.f).some(f => f.name === 'Implantes' && f.appProperties.ideali === 'mika-tema'), 'tema vira pasta no Drive');
   await p.setInputFiles('#md-arq', [...F.slice(0, 4), video, { name: 'contrato.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') }]); await p.waitForFunction(() => !mdE().env, null, { timeout: 20000 }); await p.waitForTimeout(700);

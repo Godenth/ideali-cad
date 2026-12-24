@@ -9350,11 +9350,16 @@ function mkCopia(t,m){(navigator.clipboard?navigator.clipboard.writeText(t):Prom
 /* ===================== Mika: banco de fotos no Google Drive + piloto automático (SÓ conta master) =====================
    As fotos ficam no Drive da PESSOA, na pasta "Ideali - Mika". Permissão drive.file: o Ideali só enxerga o que ele criou ou o que a pessoa escolheu.
    Cada tema é uma pasta. Dados da foto (conferida, quantas vezes foi usada) ficam no próprio arquivo, em appProperties.
-   A chave do Google fica só na memória da página: nunca é gravada.
+   A chave do Google (vale 1 h) fica só nesta aba, em sessionStorage, para o F5 não desligar. Some ao fechar a aba ou sair da conta; nunca vai para o banco.
    Publicar: grava em posts_agendados como "aprovado"; a função instagram-fila (a cada 5 min) publica. Aqui nada fala direto com a Meta. */
 var MD_CID='951095868884-aadqkrcg9l8cfs60gioqibsfshfrvd0l.apps.googleusercontent.com',MD_ESC='https://www.googleapis.com/auth/drive.file',MD_MAXV=50*1048576,MD_API='https://www.googleapis.com/drive/v3/';
 var MD=null;
-function mdE(){var u=S.sessao&&S.sessao.id;if(!MD||MD.uid!==u)MD={uid:u,tok:null,exp:0,quem:'',raiz:null,temas:null,arq:[],tema:null,erro:'',busy:'',img:{},env:null,posts:null,monta:null,ver:24};return MD;}
+function mdE(){var u=S.sessao&&S.sessao.id;if(!MD||MD.uid!==u)MD={uid:u,tok:null,exp:0,quem:'',raiz:null,temas:null,arq:[],tema:null,erro:'',busy:'',img:{},env:null,posts:null,monta:null,ver:24};if(!MD.lido&&u&&S.admin){MD.lido=1;try{var g=JSON.parse(sessionStorage.getItem(MD_LS)||'null');if(g&&g.uid===u&&g.tok&&g.exp-60000>Date.now()){MD.tok=g.tok;MD.exp=g.exp;MD.quem=g.quem||'';}else if(g)mdEsquece();}catch(e){}}return MD;}
+var MD_LS='io_md_drive';
+function mdLembra(){var D=mdE();try{sessionStorage.setItem(MD_LS,JSON.stringify({uid:D.uid,tok:D.tok,exp:D.exp,quem:D.quem}));}catch(e){}}
+function mdEsquece(){try{sessionStorage.removeItem(MD_LS);}catch(e){}}
+/* depois do F5: a ligação volta sozinha e a pasta é lida de novo */
+function mdPega(){var D=mdE();if(D.pega)return D.pega;if(!mdLigado()||D.temas||D.erro||D.busy)return Promise.resolve();D.busy='Abrindo a sua pasta…';return D.pega=mdCarrega().then(null,function(e){if(MD===D)D.erro=mdMsg(e);}).then(function(){D.pega=null;if(MD===D){D.busy='';mdR();if(ui.sheet&&ui.sheet.fn===fMdMonta)renderSheet();}});}
 function mdLigado(){var D=mdE();return !!(D.tok&&Date.now()<D.exp-60000);}
 function mdR(){if(ui.tab==='marketing')render();}
 function mdCfg(){var c=(S.prefs&&S.prefs.mika)||{};return {dias:Array.isArray(c.dias)&&c.dias.length?c.dias:[1,3,5],hora:/^\d\d:\d\d$/.test(c.hora||'')?c.hora:'18:00',fmt:c.fmt||'alt',cor:c.cor||'esc',nome:c.nome||(S.prefs&&S.prefs.labNome)||S.perfil.nome||'',video:c.video!==false,gkey:c.gkey||'',temas:c.temas||{}};}
@@ -9362,16 +9367,16 @@ function mdGrava(p){S.prefs=S.prefs||{};S.prefs.mika=Object.assign({},S.prefs.mi
 function mdScript(u,ok0){if(ok0())return Promise.resolve();return new Promise(function(ok,no){var s=document.createElement('script');s.src=u;s.onload=function(){ok();};s.onerror=function(){no(new Error('Não consegui abrir o Google. Confira a internet ou o bloqueador de anúncios.'));};document.head.appendChild(s);});}
 function mdGis(){return mdScript('https://accounts.google.com/gsi/client',function(){return !!(window.google&&google.accounts&&google.accounts.oauth2);});}
 function mdEntra(){var D=mdE();if(D.busy)return;D.busy='Abrindo o Google…';D.erro='';mdR();
-  mdGis().then(function(){return new Promise(function(ok,no){google.accounts.oauth2.initTokenClient({client_id:MD_CID,scope:MD_ESC,callback:function(r){
+  mdGis().then(function(){return new Promise(function(ok,no){google.accounts.oauth2.initTokenClient({client_id:MD_CID,scope:MD_ESC,login_hint:D.quem||undefined,callback:function(r){
       if(!r||r.error||!r.access_token){no(new Error('O Google não liberou o acesso'+(r&&r.error?' ('+r.error+')':'')+'.'));return;}
       if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(r,MD_ESC)){no(new Error('Faltou marcar a permissão do Drive na janela do Google. Tente de novo e deixe a caixinha marcada.'));return;}ok(r);},
     error_callback:function(e){no(new Error(e&&e.type==='popup_closed'?'A janela do Google foi fechada antes de terminar.':e&&e.type==='popup_failed_to_open'?'O navegador bloqueou a janela do Google. Libere pop-ups para este site.':'O Google não liberou o acesso.'));}}).requestAccessToken();});})
-  .then(function(r){if(MD!==D)return;D.tok=r.access_token;D.exp=Date.now()+(+r.expires_in||3600)*1000;D.busy='Abrindo a sua pasta…';mdR();return mdCarrega();})
+  .then(function(r){if(MD!==D)return;D.tok=r.access_token;D.exp=Date.now()+(+r.expires_in||3600)*1000;D.busy='Abrindo a sua pasta…';mdLembra();mdR();return mdCarrega();}).then(function(){if(MD===D)mdLembra();})
   .then(function(){if(MD===D){D.busy='';mdR();}},function(e){if(MD===D){D.busy='';D.erro=mdMsg(e);mdR();}});}
 function mdMsg(e){return (e&&e.message)||'Algo deu errado. Tente de novo.';}
 function mdApi(p,o){var D=mdE();o=o||{};if(!mdLigado())return Promise.reject(new Error('A ligação com o Drive venceu. Clique em Ligar de novo.'));
   return fetch(/^https:/.test(p)?p:MD_API+p,Object.assign({},o,{headers:Object.assign({Authorization:'Bearer '+D.tok},o.headers||{})})).then(function(r){if(r.ok)return r;
-    return r.json().catch(function(){return {};}).then(function(j){var m=(j.error&&j.error.message)||'',rz=JSON.stringify(j);if(r.status===401){D.tok=null;setTimeout(mdR,0);throw new Error('A ligação com o Drive venceu. Clique em Ligar de novo.');}
+    return r.json().catch(function(){return {};}).then(function(j){var m=(j.error&&j.error.message)||'',rz=JSON.stringify(j);if(r.status===401){D.tok=null;mdEsquece();setTimeout(mdR,0);throw new Error('A ligação com o Drive venceu. Clique em Ligar de novo.');}
       if(/accessNotConfigured|SERVICE_DISABLED/.test(rz))throw new Error('Falta ativar o Google Drive no projeto do Google Cloud.');if(/storageQuotaExceeded/.test(rz))throw new Error('O seu Google Drive está cheio.');
       throw new Error('O Drive respondeu com erro '+r.status+(m?': '+m.slice(0,120):'')+'.');});});}
 function mdJ(p,o){return mdApi(p,o).then(function(r){return r.status===204?{}:r.json();});}
@@ -9416,7 +9421,7 @@ function mdPicker(){var D=mdE(),t=D.tema,k=mdCfg().gkey;if(!t||!k||!mdLigado())r
 
 /* ---------- telas: abastecer ---------- */
 function mdErroHtml(){var D=mdE();return D.erro?'<section class="card mk-av between wrap" style="gap:10px"><span>⚠️ '+esc(D.erro)+'</span><button class="btn sm" data-a="mdErroX">Entendi</button></section>':'';}
-function rMdAbastece(){var D=mdE();setTimeout(mdMini,0);
+function rMdAbastece(){var D=mdE();mdPega();setTimeout(mdMini,0);
   if(!mdLigado()){var ja=!!D.temas;return mkFala('animada',ja?'A ligação com o Drive venceu. É só entrar de novo, suas fotos continuam lá.':'Me dê fotos e vídeos seus que eu monto e publico os posts por você.')+mdErroHtml()+
     '<section class="card md-hero"><div class="stack" style="gap:16px"><h2>Abasteça a Mika com fotos e vídeos</h2><p class="muted">Entre com o seu Google. O Ideali cria a pasta "Ideali - Mika" no seu Drive, e você separa tudo por tema.</p><button class="btn md-goo" data-a="mdEntra"'+(D.busy?' disabled':'')+'>'+(D.busy?esc(D.busy):ja?'Ligar de novo':'Entrar com o Google')+'</button><p class="small muted">O Ideali só vê o que você colocar por aqui. O resto do seu Drive continua fechado para ele.</p></div>'+
     '<div class="md-passos"><div><b>1. Entre</b><p class="small muted">Escolha a sua conta do Google.</p></div><div><b>2. Crie temas</b><p class="small muted">Implantes, bastidores, o que você quiser. Cada um vira uma pasta.</p></div><div><b>3. Envie fotos e vídeos</b><p class="small muted">A Mika monta e publica nos dias marcados.</p></div></div></section>';}
@@ -9472,14 +9477,14 @@ function mdFaz(e,q,c){var id=uid(),base=S.sessao.id+'/pecas/'+id+'/',feito=[],x=
   .then(function(p){return sb.from('posts_agendados').update(Object.assign(p,{status:'aprovado'})).eq('id',id).eq('cliente_id',S.sessao.id).then(function(r){if(r.error)throw new Error('Não consegui agendar o post.');});})
   .then(function(){if(e.m){var u=String((+mdPr(e.m,'usos')||0)+1);e.m.appProperties=Object.assign({},e.m.appProperties,{usos:u});mdProp(e.m.id,{usos:u}).catch(function(){});}},function(er){return mdLimpa(id,feito).then(function(){throw er;});});}
 function mdMonta(){var D=mdE(),c=mdCfg();if(D.monta)return;D.monta={n:0,t:0};D.mErro='';mdR();
-  mdPosts(true).then(function(){if(D.pErro)throw new Error(D.pErro);
+  mdPega().then(function(){return mdPosts(true);}).then(function(){if(D.pErro)throw new Error(D.pErro);
     var velhos=D.posts.filter(function(p){return p.status==='rascunho';});velhos.forEach(function(p){mdLimpa(p.id,(p.slides||[]).map(function(s){return s.png_path;}).filter(Boolean));});D.posts=D.posts.filter(function(p){return p.status!=='rascunho';});
     var V=mdVagas(c,D.posts),ctx={uso:{},usos:{},seq:1000,arq:mdLigado()?D.arq.slice():[]};D.posts.forEach(function(p,i){var k=mdInfo(p).k;if(k)ctx.uso[k]=i+1;});if(!V.length)throw new Error('Os próximos 30 dias já estão montados.');
     D.monta.t=V.length;mdR();return V.reduce(function(pr,q,i){return pr.then(function(){return mdFaz(mdEscolhe(c,ctx,i+D.posts.length),q,c).then(function(){D.monta.n++;mdR();});});},Promise.resolve());})
   .then(function(){toast(plural(D.monta.n,'post agendado','posts agendados')+'. A Mika cuida do resto.');},function(e){D.mErro=(D.monta.n?plural(D.monta.n,'post ficou agendado','posts ficaram agendados')+', mas parei no seguinte. ':'')+mdMsg(e);}).then(function(){D.monta=null;D.posts=null;mdPosts(true);mdR();});}
 function fMdMonta(){var D=mdE(),c=mdCfg(),V=mdVagas(c,D.posts||[]),pr=mdLigado()?D.arq.filter(mdPronta).length:0;return head('Montar o mês')+'<div class="stack"><p>A Mika vai montar <b>'+plural(V.length,'post','posts')+'</b> para os próximos 30 dias, às '+esc(c.hora)+'.</p>'+(pr?'<p>Ela vai usar '+plural(pr,'arquivo conferido','arquivos conferidos')+' do seu Drive.</p>':'<p class="mk-av" style="padding:10px 12px;border-radius:10px">'+(mdLigado()?'Você ainda não tem foto conferida':'O Drive não está ligado')+'. Os posts vão sair só com texto, sem foto sua.</p>')+
   '<p><b>Eles serão publicados sozinhos no Instagram ligado ao Ideali</b>, sem perguntar de novo. Antes da hora, dá para mudar, pausar ou apagar cada um.</p><div class="row wrap" style="gap:8px"><button class="btn pri" data-a="mdMontaOk"'+(V.length?'':' disabled')+'>Montar e agendar</button><button class="btn" data-a="fechar">Agora não</button></div></div>';}
-function rMdCal(){var D=mdE(),c=mdCfg(),M=mkEst();if(!D.posts){mdPosts();return '<section class="card"><p class="mk-vz">Abrindo o calendário…</p></section>';}
+function rMdCal(){var D=mdE(),c=mdCfg(),M=mkEst();mdPega();if(!D.posts){mdPosts();return '<section class="card"><p class="mk-vz">Abrindo o calendário…</p></section>';}
   if(!M.ig)mkCarrega('ig');var P=D.posts.filter(function(p){return p.status!=='rascunho';}),fut=P.filter(function(p){return mdDataHora(p).getTime()>Date.now();}),ag=fut.filter(function(p){return p.status==='aprovado';}),pa=fut.filter(function(p){return p.status==='aguardando';}),er=P.filter(function(p){return mdEstado(p)[0]==='er';}),ul=ag[ag.length-1],falta=ul?Math.floor((mdDataHora(ul)-Date.now())/864e5):0;
   var ig=M.ig&&M.ig.dias?M.ig.dias.filter(function(r){return r.alcance!=null;}).pop():null,semIg=!!(M.igErro||(M.ig&&M.ig.dias&&(!ig||ig.data<addDays(today(),-2))));
   var fala=er.length?plural(er.length,'post não saiu','posts não saíram')+'. Toque nele para ver o motivo.':pa.length&&!ag.length?'Está tudo pausado. Quando quiser, é só retomar.':!ag.length?'O calendário está vazio. Clique em Montar o mês que eu deixo tudo pronto.':falta<5?'Só tenho posts para mais '+plural(Math.max(1,falta),'dia','dias')+'. Vamos montar mais?':'Tenho <b>'+plural(ag.length,'post agendado','posts agendados')+'</b>. Toque em qualquer um para mudar a foto, a legenda ou a data.';
@@ -9568,7 +9573,7 @@ function boot(){
   if(location.hash==='#criar'){ui.loginCriar=true;}
   if(/error_code=otp_expired|error=access_denied/.test(location.hash)){ui.loginMsg='Esse link de confirmação expirou ou já foi usado. Entre com seu e-mail e senha; se pedir confirmação, crie a conta de novo para receber outro link.';history.replaceState(null,'',location.pathname);}
   if(!sb){document.getElementById('app').innerHTML='<div class="login"><div class="box card" style="padding:24px"><h1>Ideali CAD</h1><p>Não foi possível carregar o sistema. Verifique sua internet e recarregue a página.</p></div></div>';return;}
-  sb.auth.onAuthStateChange(function(ev,session){
+  sb.auth.onAuthStateChange(function(ev,session){if(ev==='SIGNED_OUT'){mdEsquece();MD=null;}
     if(ev==='PASSWORD_RECOVERY'){ui.recuperar=true;S=estadoVazio();render();return;}
     if(ev==='SIGNED_OUT'){S=estadoVazio();render();return;}
     if(session&&/access_token|type=signup/.test(location.hash))history.replaceState(null,'',location.pathname);
