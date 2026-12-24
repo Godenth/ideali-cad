@@ -3132,6 +3132,11 @@ body.va-on{overflow:hidden}body.va-on .toast{z-index:9000}
 .ets-p{display:grid;gap:12px;align-content:start;min-height:180px}
 .epv .ets-p{min-height:230px}
 @media (max-width:560px){.ets{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-6px;padding-bottom:2px}.ets::-webkit-scrollbar{display:none}.ets button{padding:9px 14px}}
+/* Ajuda: janelinha do "?" do topo */
+.aj-pop{position:fixed;z-index:190;width:min(300px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 50px -14px rgba(0,0,0,.45);padding:16px;display:grid;gap:12px}
+.aj-pop b{font-size:1rem}.aj-pop p{margin:0;font-size:.92rem;line-height:1.45}
+.aj-pop button{min-height:44px;border:0;border-radius:10px;background:#0F766E;color:#fff;font:inherit;font-weight:700;cursor:pointer}.aj-pop button:hover{background:#0B5F58}
+.aj-pop button:focus-visible{outline:3px solid color-mix(in srgb,#14B8A6 55%,transparent);outline-offset:2px}
 </style>
 
 <div class="site" id="site"><div class="ceu" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -4382,7 +4387,7 @@ function temaBt(){var e=temaEscuro();return '<button class="ab-ic ab-tema" data-
 function rTopoApp(){var r=S.role,D=PN();if(!D)return '';var nb=NOVO_BT[r];if(!nb&&(r==='corp'||r==='ind')){var t=(CTABS[D.setor]||[])[0];nb=t?['dTab',t[0],t[1]]:null;}
   return '<header class="appbar"><div class="ab-l">'+ILOGO+'<span class="ab-papel">'+esc(papelContaTxt(r))+'</span></div>'+
     '<label class="ab-busca"><span class="sr">Buscar</span><input type="search" id="ab-q" placeholder="Buscar paciente, pedido, pessoa…" autocomplete="off"></label><span class="spacer"></span>'+
-    temaBt()+'<button class="ab-ic" data-act="abAjuda" aria-label="Ajuda">?</button>'+(nb?'<button class="btn ab-novo" data-act="'+nb[0]+'" data-v="'+nb[1]+'">'+esc(nb[2])+'</button>':'')+
+    temaBt()+'<button class="ab-ic" data-act="abAjuda" aria-label="Ajuda" title="Ajuda" aria-haspopup="dialog">?</button>'+(nb?'<button class="btn ab-novo" data-act="'+nb[0]+'" data-v="'+nb[1]+'">'+esc(nb[2])+'</button>':'')+
     (typeof pdBt==='function'?pdBt():'')+'<div class="cfg-w"><button class="ab-av" data-act="cfgMenu" aria-label="Menu da conta" aria-expanded="'+!!S.cfgMenu+'">'+esc((D.nome||'?')[0])+'</button>'+(S.cfgMenu?cfgMenuHtml(D):'')+'</div></header>';}
 /* ===== Clima (Open-Meteo, sem chave) e céu animado na saudação ===== */
 var CLIMA={st:'',cidade:''};
@@ -4842,7 +4847,7 @@ var ACT={
   sLimpa:function(){var D=S.stu;D.estudos=[];D.tar=[];D.exemplo=false;D.conv=[{de:'ana',t:'Painel zerado! Me peça para anotar o que precisar estudar.'}];sSalva();render();},
   sForma:function(){var D=S.stu,fp=EFORMA[D.curso];if(!fp)return;S.cad.prof=fp;S.cad.outras=[];if(!S.cad.nome)S.cad.nome=D.nome;grandeFinal({sub:'Formatura 🎓',p:'Agora você é <b>'+esc(PCARD[fp].t)+'</b>. Seu painel foi atualizado.'});},
   climaCid:function(){var c=window.prompt('Sua cidade para a previsão do tempo:',climaCidade());if(c&&c.trim()){try{localStorage.setItem('io_clima_cid',c.trim());}catch(e){}CLIMA={st:'',cidade:''};climaCarrega(true);render();}},
-  abAjuda:function(){toast('Dica: toque na Ana no topo para conversar, e use as abas para navegar.');},
+  abAjuda:function(v,b){ajAbre(b);},
   redeSai:function(){redeTransicao(false);},
   redeSec:function(v){if(S.rede.sec==='perfil'&&S.pf[S.role])pfLerCampos(S.pf[S.role]);S.rede.sec=v;S.rede.ver=null;render();window.scrollTo(0,0);},
   redeArea:function(v){S.rede.area=v;render();},
@@ -11174,6 +11179,21 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 document.addEventListener('change',function(e){var t=e.target;if(!t||t.id!=='elb-arq')return;var fs=[].slice.call(t.files||[]);t.value='';if(!fs.length)return;var a=elbAlvo();FIN.ano=a.ano;FIN.mes=a.mes;FIN.ed=null;FIN.cob=null;FIN.aba='mes';render();finLeExtrato(fs);});
 var _rFinELB=rFin;rFin=function(){var h=_rFinELB.apply(this,arguments);if(FIN.ed)return h;var b=elbBanner();return b?h.replace('<div class="finabrow">',b+'<div class="finabrow">'):h;};
 var _rInoveELB=rInove;rInove=function(){var h=_rInoveELB.apply(this,arguments);if(INO.hist||INO.sub==='com')return h;return elbBanner()+h;};
+
+/* ===== Ajuda ("?" do topo e ☰ > Ajuda): dica + botão que abre a aba Tutoriais ===== */
+function ajFecha(){var p=document.getElementById('aj-pop');if(p)p.remove();[].forEach.call(document.querySelectorAll('.appbar [data-act="abAjuda"]'),function(x){x.removeAttribute('aria-expanded');});}
+function ajPos(){var p=document.getElementById('aj-pop');if(!p)return;var b=document.querySelector('.appbar [data-act="abAjuda"]'),r=b&&b.getBoundingClientRect(),w=document.documentElement.clientWidth;
+  if(!r||!r.width){var t=document.querySelector('.appbar');r=t?{right:w-12,bottom:t.getBoundingClientRect().bottom}:{right:w-12,bottom:60};}
+  p.style.left=Math.max(12,Math.min(r.right-p.offsetWidth,w-p.offsetWidth-12))+'px';p.style.top=(Math.max(0,r.bottom)+8)+'px';}
+function ajAbre(){if(document.getElementById('aj-pop')){ajFecha();return;}
+  var p=document.createElement('div');p.id='aj-pop';p.className='aj-pop';p.setAttribute('role','dialog');p.setAttribute('aria-label','Ajuda');
+  p.innerHTML='<b>💡 Dica</b><p>Toque na Ana no topo para conversar, e use as abas para navegar.</p><button type="button" data-aj="tut">▶ Ver tutoriais</button>';
+  document.body.appendChild(p);ajPos();var b=document.querySelector('.appbar [data-act="abAjuda"]');if(b)b.setAttribute('aria-expanded','true');p.querySelector('button').focus({preventScroll:true});}
+document.addEventListener('click',function(e){if(!e.target.closest||!document.getElementById('aj-pop'))return;
+  if(e.target.closest('[data-aj="tut"]')){ajFecha();S.cfgOn=false;S.cfgMenu=false;S.redeOn=false;ACT.dTab('tut');return;}
+  if(!e.target.closest('#aj-pop')&&!e.target.closest('[data-act="abAjuda"]'))ajFecha();},true);
+document.addEventListener('keydown',function(e){if(e.key!=='Escape'||!document.getElementById('aj-pop'))return;e.stopImmediatePropagation();ajFecha();var b=document.querySelector('.appbar [data-act="abAjuda"]');if(b)b.focus();},true);
+addEventListener('resize',ajPos);
 
 /* conta real: nada de dados de exemplo no painel */
 function rlZera(){if(typeof RL==='undefined'||!RL.user)return;var cg=(RL.perfil&&RL.perfil.cargo)||S.cad.cargo||'';
