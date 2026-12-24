@@ -112,7 +112,7 @@ async function abre(page,w,h){
   // vagas
   await vai('vagas');
   ok(!(await page.$('#nv-cargo')),'sem formulário solto em Vagas');
-  ok(/A vaga aparece na página da sua empresa/.test(await txt()),'subtítulo novo das vagas');
+  ok(/A vaga aparece na Rede para todo mundo/.test(await txt()),'subtítulo novo das vagas');
   ok(!/A vaga aparece na Rede Ideali/.test(await txt()),'subtítulo antigo sumiu');
   ok(/Publicar vaga/.test(await page.$eval('[data-act="vagaNova"]',x=>x.innerText)),'botão Publicar vaga');
   ok(!/Publicar na Rede/.test(await txt()),'botão "Publicar na Rede" sumiu');
@@ -226,8 +226,8 @@ async function abre(page,w,h){
   const id=await pv.evaluate(()=>S.neg.vagas[0].id);ok(/Sua vaga/.test(await pv.$eval('.rv-v[data-v="'+id+'"]',x=>x.innerText)),'a própria vaga não pede interesse');
   await pv.click('.rv-v[data-v="'+id+'"]');ok(/Equipe pequena/.test(await pv.$eval('.rv-d',x=>x.innerText)),'a vaga abre ao lado da lista');await pv.evaluate(i=>vgvAbre(i),id);const vt=await pv.$eval('.vgv',x=>x.innerText);ok(/Cadista <i>/.test(vt)&&/Exocad/.test(vt)&&/Equipe pequena/.test(vt)&&/Aceita <b>/.test(vt)&&!/Tenho interesse/.test(vt),'clicar na vaga abre com todos os detalhes');
   await pv.waitForTimeout(350);await pv.screenshot({path:path.join(saida,'vaga-aberta-pc.png')});await pv.keyboard.press('Escape');ok(!(await pv.$('.vgv'))&&!(await pv.evaluate(()=>document.body.classList.contains('pe-trava'))),'Esc fecha e devolve a rolagem');
-  const ou='zz2';await pv.click('.rv-v[data-v="zz2"]');await pv.click('.rv-d [data-act="redeVaga"]');ok(!(await pv.$('.vgv')),'Tenho interesse na lista não abre a janela');
-  const o2='zz1';await pv.evaluate(i=>vgvAbre(i),o2);await pv.click('.vgv [data-vgf="int"]');ok(/Interesse enviado/.test(await pv.$eval('.vgv footer',x=>x.innerText)),'Tenho interesse funciona na vaga aberta');await pv.click('.vgv-x');
+  const ou='zz2';await pv.evaluate(()=>{window._rpc0=SB.rpc;SB.rpc=function(n){return n==='odo_rede_pede'?Promise.resolve({data:'x',error:null}):n==='odo_rede_meus_contatos'?Promise.resolve({data:['zz1','zz2'].filter(i=>(S.rede.vint||{})[i]).map(i=>({id:i,lado:'enviado',tipo:'vaga',status:'enviado',alvo:i})),error:null}):n==='odo_rede_vagas'?Promise.resolve({data:null,error:{message:'x'}}):_rpc0.apply(SB,arguments);};});await pv.click('.rv-v[data-v="zz2"]');await pv.click('.rv-d [data-act="redeVaga"]');await pv.click('[data-rc=sim]');await pv.waitForTimeout(200);ok(!(await pv.$('.vgv')),'Tenho interesse na lista não abre a janela');
+  const o2='zz1';await pv.evaluate(i=>vgvAbre(i),o2);await pv.click('.vgv [data-vgf="int"]');await pv.click('[data-rc=sim]');await pv.waitForTimeout(200);ok(/Interesse enviado/.test(await pv.$eval('.vgv footer',x=>x.innerText)),'Tenho interesse funciona na vaga aberta');await pv.click('.vgv-x');
   const cf=await pv.evaluate(()=>{var x=todasVagas().filter(x=>x.v.conf)[0].v;vgvAbre(x.id);return [document.querySelector('.vgv').innerText.includes(x.emp),/confidencial/.test(document.querySelector('.vgv').innerText)];});ok(!cf[0]&&cf[1],'vaga confidencial não mostra o nome da empresa');await pv.click('.vgv-x');
   await pv.click('.rv-v[data-v="'+id+'"]');await pv.click('.rv-d [data-vgf="minhas"]');await pv.waitForSelector('.cfe');ok(await pv.evaluate(()=>S.cfeT==='vagas'),'vai para Minhas vagas');
   await pv.setViewportSize({width:360,height:740});await pv.evaluate(id=>{S.cfgOn=false;S.redeOn=true;render();vgvAbre(id);},id);await pv.waitForTimeout(400);await pv.screenshot({path:path.join(saida,'vaga-aberta-cel.png')});ok(await pv.evaluate(()=>{var x=document.querySelector('.vgv'),q=x.getBoundingClientRect();return q.right<=innerWidth&&q.bottom<=innerHeight+1&&x.scrollWidth<=x.clientWidth;}),'vaga aberta cabe no celular');await pv.close();}
