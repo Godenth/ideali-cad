@@ -8,7 +8,7 @@ const b=await chromium.launch();const p=await b.newPage({viewport:{width:1440,he
  await p.goto(APP);await p.waitForTimeout(1000);
  await p.evaluate(()=>{try{localStorage.clear();}catch(e){}document.documentElement.setAttribute('data-theme','light');if(!S.dent)S.dent=dCarrega()||dSeed('Carla');S.role='dent';RL.admin=true;S.redeOn=true;S.rede.sec='cursos';CUR.d=null;CUR.v='explorar';render();});
  await p.waitForTimeout(500);
- ok(/Cursos e lives/.test(await p.$eval('.rs-menu',x=>x.innerText)),'menu da Rede mostra "Cursos e lives"');
+ ok(/Cursos e lives/.test(await p.$eval('.rv-nav',x=>x.innerText)),'menu da Rede mostra "Cursos e lives"');
  ok((await p.$$eval('.cu-card',x=>x.length))>=3&&/Próximas lives/.test(await p.$eval('.cu',x=>x.innerText)),'Explorar: prateleiras de cursos e próximas lives (exemplos marcados)');
  await p.screenshot({path:path.join(SAIDA,'cursos-1-explorar.png')});
  // aluno

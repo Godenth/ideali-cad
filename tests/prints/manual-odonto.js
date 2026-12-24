@@ -35,7 +35,7 @@ const P={
   'asb-inicio':[null,['.dkpi','']],'asb-agenda':[null,['#main button','Agendar']],'asb-estoque':['W',['#main button','Material']],'asb-lab':['W',['#main button','Novo pedido']],
   'stu-inicio':[null,['.dkpi','']],'stu-estudos':['W',['#main button','Adicionar']],'ind-inicio':[null,['.dkpi','']],'corp-inicio':[null,['.dkpi','']],'corp-agenda':[null,['#main button','Agendar']],'corp-estoque':['W',['#main button','Material']],'corp-equipe':['W',['#main button','Convidar']],
   'geral-tabela':['W',['.neg-preco','']],'geral-pedro':[()=>{PD.pop=true;pdPinta();},['.pd-ok','']],'geral-conta':[()=>{S.cfgOn=false;S.cfgMenu=true;render();},['.cfg-m button','Minha conta']],
-  'geral-rede':[null,['button','Tenho interesse']]};
+  'geral-rede':[()=>{PVAGAS.unshift({id:'zz1',real:1,cargo:'Ceramista',emp:'Laboratório Modelo',lugar:'Campinas / SP',det:'CLT · Presencial · Seg a sex'});render();},['button','Tenho interesse']]};
 module.exports={base,dados};
 if(require.main===module)(async()=>{fs.mkdirSync(dest,{recursive:true});const b=await chromium.launch(),feitos={},ruim=[];
   const PF=[{role:'prot',lab:1},{role:'prot'},{role:'dent'},{role:'asb'},{role:'stu'},{role:'ind'}].concat(['adm','atend','com','compras','mkt','rh'].map(s=>({role:'corp',setor:s})));
