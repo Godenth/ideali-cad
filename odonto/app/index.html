@@ -5856,9 +5856,8 @@ function rFinComissao(){var R=comMeses(),pctStr=R.pctStr;var totV=0,totCom=0,tot
   return tab+(!ESP.dono&&pendKeys.length?'<div style="margin:10px 0 4px"><button class="btn" data-act="finComForm" data-v="'+(FIN.comF?'0':'1')+'">'+(!FIN.comF?'+ Registrar recebimento':'Fechar formulário')+'</button></div>':'')+form+'<section class="card"><h3>Recebimentos</h3>'+recLista+'</section>';}
 function rFinCfg(){var c=FIN.cfg;return (ESP.dono?'':rFinMig())+'<section class="card cli-form finform"><h3 class="cli-full">Ajustes do financeiro</h3>'+
   '<label class="fld cli-full"><span>Chave Pix (aparece nas cobranças)</span><input data-fc="chave_pix" maxlength="140" value="'+esc(c.chave_pix||'')+'" placeholder="CNPJ, e-mail, telefone ou chave aleatória"></label>'+
-  '<div class="fld"><span>Resumo diário vai para</span><b>'+esc(RL.user.email)+'</b><small class="muted">o e-mail de login da sua conta</small></div>'+
+  /* resumo diário por e-mail: escondido em 23/12/2026, a função odo-resumo não está publicada no Supabase */
   (!soDono()?'':'<label class="fld"><span>Comissão (%)</span><input data-fc="comissao_pct" inputmode="decimal" value="'+esc(String(c.comissao_pct==null?10:c.comissao_pct).replace('.',','))+'"></label>')+
-  '<label class="check cli-full"><input type="checkbox" data-fc="resumo_ativo"'+(c.resumo_ativo?' checked':'')+'> Receber o resumo diário por e-mail, todo dia às 8h</label><div class="cli-full"><button class="btn sm" data-act="finResumoTeste"'+(FIN.testando?' disabled':'')+'>'+(FIN.testando?'Enviando…':'✉️ Enviar um teste agora')+'</button></div>'+
   '<label class="fld cli-full"><span>Modelo da mensagem de cobrança</span><textarea data-fc="msg_cobranca" rows="6" maxlength="1500" placeholder="Deixe vazio para usar o modelo da Bia">'+esc(c.msg_cobranca||'')+'</textarea><small class="muted">Use {cliente}, {empresa}, {detalhe}, {total} e {pix}.</small></label>'+
   '<div class="row cli-full"><span class="spacer"></span><button class="btn pri" data-act="finCfgSalva"'+(FIN.busy?' disabled':'')+'>Salvar</button></div></section>';}
 /* ações */
