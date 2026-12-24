@@ -72,7 +72,7 @@ function montarMock(k){var U=k.U,ME=k.me,CLI=k.cli,LAB=k.lab,ISO=new Date().toIS
    await p.waitForTimeout(1200);
   }
   async function posAceite(p,nm,comHero){
-   var st=await p.evaluate(()=>({status:ATRIB_M.convites[0].status,role:S.role,prof:RL.perfil.prof,cargo:RL.perfil.cargo,emp:(atribuiAtiva()||{}).empresa,nPed:PDG.L.length,banner:!!document.getElementById('atribui-minhas'),hero:(document.querySelector('.dhero-t h2')||{}).textContent||'',abas:[].map.call(document.querySelectorAll('.dabas button'),function(x){return x.getAttribute('data-v');})}));
+   var st=await p.evaluate(()=>({status:ATRIB_M.convites[0].status,role:S.role,prof:RL.perfil.prof,cargo:RL.perfil.cargo,emp:(atribuiAtiva()||{}).empresa,nPed:PDG.L.length,banner:!!document.getElementById('atribui-minhas'),hero:(document.querySelector('.ini-topo h2')||{}).textContent||'',papel:(document.querySelector('.appbar .ab-papel')||{}).textContent||'',abas:[].map.call(document.querySelectorAll('.dabas button'),function(x){return x.getAttribute('data-v');})}));
    if(st.status!=='aceito')falha(nm+': vínculo não ficou aceito');
    if(st.banner)falha(nm+': o banner ainda aparece depois do aceite');
    if(st.role!=='dent')falha(nm+': S.role="'+st.role+'" (esperado dent)');
@@ -80,7 +80,7 @@ function montarMock(k){var U=k.U,ME=k.me,CLI=k.cli,LAB=k.lab,ISO=new Date().toIS
    if(st.cargo!=='Auxiliar administrativo')falha(nm+': RL.perfil.cargo="'+st.cargo+'" (esperado Auxiliar administrativo)');
    if(st.emp!=='Clínica Exemplo C')falha(nm+': atribuiAtiva().empresa="'+st.emp+'" (esperado Clínica Exemplo C)');
    if(st.nPed!==79)falha(nm+': PDG.L.length='+st.nPed+' (esperado 79)');
-   if(comHero&&st.hero.indexOf('Clínica Exemplo C · Responsável · Dono')<0)falha(nm+': hero sem "Clínica Exemplo C · Responsável · Dono" (veio "'+st.hero+'")');
+   if(comHero&&(!/^(Bom dia|Boa tarde|Boa noite), /.test(st.hero)||/Responsável/.test(st.hero)||st.papel!=='Clínica Exemplo C'))falha(nm+': saudação simples e empresa ao lado do logo (veio "'+st.hero+'" / "'+st.papel+'")');
    if(st.abas.indexOf('pedidos')<0)falha(nm+': a aba de Pedidos da clínica não apareceu no painel');
    if(st.abas.indexOf('contas')>=0||st.abas.indexOf('relatorios')>=0)falha(nm+': o painel ainda mostra as abas do administrativo (contas/relatórios)');
    return st;
