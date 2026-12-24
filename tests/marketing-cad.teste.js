@@ -55,6 +55,7 @@ const kpi = (p, l) => p.evaluate(l => { const k = [...document.querySelectorAll(
   await foto(p, 'anuncios', true); await p.click('[data-a="mkCopLink"]'); ok(await p.evaluate(() => navigator.clipboard.readText()) === 'https://idealisystems.com/c/?u=danilo&utm_source=instagram&utm_campaign={{campaign.id}}', 'anúncios: link copiado certo');
   const er = await p.evaluate(async () => { const o = sb.functions.invoke; sb.functions.invoke = () => Promise.resolve({ data: null, error: { context: { json: () => Promise.resolve({ codigo: 190 }) } } }); mkAtualiza('ads'); await new Promise(r => setTimeout(r, 400)); sb.functions.invoke = o; return document.querySelector('.mk').innerText; });
   ok(/venceu ou foi cancelada/.test(er) && /375,00/.test(er), 'anúncios: chave vencida avisa e mantém os números');
+  ok(await p.evaluate(() => /bloqueou o acesso/.test(mkErro('ig', { codigo: 200, detalhe: 'API access blocked.' }).d) && /não tem permissão/.test(mkErro('ig', { codigo: 200, detalhe: 'Requires permission' }).d)), 'bloqueio da Meta não é confundido com falta de permissão');
   // posts
   await p.click('.mk [data-a="sub"][data-v="posts"]'); await p.waitForTimeout(3200); await foto(p, 'posts', true);
   ok(await p.evaluate(() => document.querySelectorAll('.mk-id button').length === 10 && document.querySelectorAll('canvas[data-mkcv]').length === 5), 'posts: 10 ideias e 5 imagens no carrossel');
