@@ -59,7 +59,7 @@ const MUSICAS = {
   calma: { bpm: 84, ac: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [55, 59, 62, 65]], bat: 0, arp: 1 },
 };
 const musicas = Object.keys(MUSICAS);
-async function som(P, dur, nome, voz, trilha) {
+async function som(P, dur, nome, voz, trilha, de = 0) {
   const X = new OfflineAudioContext(2, Math.ceil(dur * SR), SR), fim = X.createDynamicsCompressor(); fim.threshold.value = -14; fim.ratio.value = 5; const mestre = X.createGain(); mestre.gain.value = .92; fim.connect(mestre).connect(X.destination);
   const rb = X.createBuffer(1, SR, SR), rd = rb.getChannelData(0); let sem = 7; for (let i = 0; i < SR; i++) { sem = sem * 16807 % 2147483647; rd[i] = sem / 1073741823.5 - 1; }
   const toca = (tp, f, t, d, v, sd, q) => { if (t >= dur) return; const o = X.createOscillator(), g = X.createGain(); o.type = tp; o.frequency.setValueAtTime(f, t); if (q) o.frequency.exponentialRampToValueAtTime(q, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(sd); o.start(t); o.stop(t + d + .02); };
@@ -75,7 +75,7 @@ async function som(P, dur, nome, voz, trilha) {
     ruido(Math.max(0, P.t0 - 1), Math.min(1, P.t0), .16, 'highpass', 700, 7000, fim, true);
   }
   /* música escolhida pela pessoa: nivela o volume, repete se for curta e abaixa quando tem voz */
-  if (trilha) { const c = trilha.getChannelData(0); let e = 0, k = 0; for (let i = 0; i < c.length; i += 97) { e += c[i] * c[i]; k++; } const base = lim(.13 / Math.sqrt(e / k || 1), .1, 3), s = X.createBufferSource(), g = X.createGain(), b = voz ? base * .32 : base; s.buffer = trilha; s.loop = true; g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(b, .2); if (voz) { const f = Math.min(dur - 2.2, .3 + voz.duration); g.gain.setValueAtTime(b, f); g.gain.linearRampToValueAtTime(base * .9, f + .6); } g.gain.setValueAtTime(voz ? base * .9 : b, dur - 1.4); g.gain.linearRampToValueAtTime(0, dur - .05); s.connect(g).connect(fim); s.start(0); }
+  if (trilha) { const c = trilha.getChannelData(0); let e = 0, k = 0; for (let i = 0; i < c.length; i += 97) { e += c[i] * c[i]; k++; } const base = lim(.13 / Math.sqrt(e / k || 1), .1, 3), s = X.createBufferSource(), g = X.createGain(), b = voz ? base * .32 : base; s.buffer = trilha; s.loop = true; g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(b, .2); if (voz) { const f = Math.min(dur - 2.2, .3 + voz.duration); g.gain.setValueAtTime(b, f); g.gain.linearRampToValueAtTime(base * .9, f + .6); } g.gain.setValueAtTime(voz ? base * .9 : b, dur - 1.4); g.gain.linearRampToValueAtTime(0, dur - .05); de = lim(de, 0, Math.max(0, trilha.duration - 3)); s.loopStart = de; s.loopEnd = trilha.duration; s.connect(g).connect(fim); s.start(0, de); }
   /* efeitos */
   P.cortes.forEach(t => ruido(t - .16, .42, .34, 'bandpass', 380, 4200, fim, true)); toca('sine', 95, P.t0, .7, .7, fim, 34);
   P.pops.forEach((t, i) => { toca('sine', 520 + (i % 3) * 90, t, .1, .16, fim, 980); }); P.palavras.forEach(t => toca('triangle', 1250, t, .045, .05, fim));
@@ -102,7 +102,7 @@ async function renderiza(blob, R, prog = () => {}, para = () => false) {
   const T1 = T0 + corpo, dur = T1 + T2, N = Math.round(dur * FPS), fr = (R.linhas || []).filter(Boolean), fd = corpo / Math.max(1, fr.length), retrato = !FT && V.h > V.w * 1.15, ult = Math.max(0, V.dur - 2.2);
   const LG = fr.map((t, i) => { const p = t.split(/\s+/), a = T0 + i * fd + .15, b = T0 + (i + 1) * fd - .12, ps = Math.min(.24, (b - a) * .55 / p.length); return { t, a, b, ps, n: p.length }; });
   const P = { t0: T0, t1: T1, cortes: [T0, ...S.slice(1).map(s => T0 + s.ini), T1], pops: LG.map(l => l.a), palavras: String(R.abertura || '').split(/\s+/).map((_, i) => .28 + i * .13) };
-  const audio = await som(P, dur, R.musica, R.voz, R.trilha); prog(.04);
+  const audio = await som(P, dur, R.musica, R.voz, R.trilha, R.trilhaDe || 0); prog(.04);
   const cv = canvas(W, H), g = cv.getContext('2d', { alpha: false });
   const out = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new M.BufferTarget() }), vs = new M.CanvasSource(cv, cfg), as = new M.AudioBufferSource({ codec: 'aac', bitrate: 160e3 }); out.addVideoTrack(vs, { frameRate: FPS }); out.addAudioTrack(as); await out.start(); await as.add(audio); as.close();
   /* que instante do vídeo original aparece em cada quadro */
@@ -144,4 +144,13 @@ async function renderiza(blob, R, prog = () => {}, para = () => false) {
   vs.close(); await out.finalize(); V.input.dispose?.(); prog(1); return { blob: new Blob([out.target.buffer], { type: 'video/mp4' }), dur, cortes: S.length };
 }
 async function pode() { const M = await lib(); return M.canEncodeVideo('avc', { width: W, height: H, bitrate: 7e6 }); }
-window.EdMika = { assiste, monta, montaFotos, renderiza, pode, musicas };
+/* amostra das músicas que já vêm no Ideali, só para ouvir */
+const ouvir = nome => som({ t0: 1.2, t1: 30, cortes: [], pops: [], palavras: [] }, 14, nome);
+/* desenho da música (0 a 1) e o melhor começo: onde ela engata, não a introdução */
+function mapa(b, n = 160) {
+  const c = b.getChannelData(0), q = Math.max(1, Math.floor(c.length / n)), V = []; for (let i = 0; i < n; i++) { let e = 0, k = 0; for (let j = i * q; j < Math.min(c.length, (i + 1) * q); j += 31) { e += c[j] * c[j]; k++; } V.push(Math.sqrt(e / (k || 1))); }
+  const mx = Math.max(...V, 1e-6), seg = b.duration / n, jan = Math.max(1, Math.round(10 / seg)), fim = Math.max(1, n - Math.max(jan, Math.round(26 / seg))); let mel = 0, i0 = 0;
+  if (b.duration > 34) { const S = []; for (let i = 0; i < fim; i++) { let t = 0; for (let j = i; j < i + jan; j++) t += V[j] || 0; S.push(t / jan); } mel = Math.max(...S); i0 = S.findIndex(x => x >= mel * .93); }
+  return { v: V.map(x => x / mx), de: Math.max(0, Math.round((i0 * seg) * 10) / 10) };
+}
+window.EdMika = { ouvir, mapa, assiste, monta, montaFotos, renderiza, pode, musicas };
