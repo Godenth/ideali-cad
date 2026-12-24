@@ -136,6 +136,7 @@ var URL_FN='https://qxspiaqaigjkmilxxfri.supabase.co/functions/v1/captura';
 var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4c3BpYXFhaWdqa21pbHh4ZnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2MjYwMzMsImV4cCI6MjEwNzIwMjAzM30.TeIHiEvHx1PmvS5PQ3lzvByYP9ppYuq5GLZURtutXc0';
 var Q=new URLSearchParams(location.search),U=(Q.get('u')||'').toLowerCase(),INFO=null;
 var src=(Q.get('utm_source')||'').toLowerCase(),ORIG=/insta|^ig$/.test(src)?'insta':(/face|^fb$|meta/.test(src)||Q.get('fbclid'))?'face':/google/.test(src)||Q.get('gclid')?'google':src.slice(0,30);
+var CAMP=(Q.get('utm_campaign')||'').trim();if(!/^[A-Za-z0-9_-]{1,80}$/.test(CAMP))CAMP='';
 function $(i){return document.getElementById(i);}
 function api(b){return fetch(URL_FN,{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},body:JSON.stringify(Object.assign({u:U},b))}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.erro||'Erro');return j;});});}
 function falha(m){$('carregando').hidden=true;$('pg').hidden=true;$('erro-pg').hidden=false;$('erro-msg').textContent=m;}
@@ -150,7 +151,7 @@ else api({acao:'info'}).then(function(j){INFO=j;if(j.pixel&&/^\d{10,20}$/.test(j
 document.querySelector('[name=tel]').addEventListener('input',function(e){var d=e.target.value.replace(/\D/g,'').slice(0,11);e.target.value=d.length>10?'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7):d.length>6?'('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6):d.length>2?'('+d.slice(0,2)+') '+d.slice(2):d;});
 $('final-a').addEventListener('click',function(e){e.preventDefault();$('cartao').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){var i=document.querySelector('[name=nome]');if(i)i.focus({preventScroll:true});},450);});
 $('f').addEventListener('submit',function(e){e.preventDefault();var f=e.target,err=$('err');err.hidden=true;
-  var d={acao:'enviar',nome:f.nome.value.trim(),tipo:(f.querySelector('[name=tipo]:checked')||{}).value||'outro',tel:f.tel.value,cidade:'',site:f.site.value,aceite:f.aceite.checked,origem:ORIG};
+  var d={acao:'enviar',nome:f.nome.value.trim(),tipo:(f.querySelector('[name=tipo]:checked')||{}).value||'outro',tel:f.tel.value,cidade:'',site:f.site.value,aceite:f.aceite.checked,origem:ORIG,campanha:CAMP};
   var dg=d.tel.replace(/\D/g,'');
   if(d.nome.length<2){err.textContent='Digite o seu nome.';err.hidden=false;f.nome.focus();return;}
   if(dg.length<10||dg.length>11){err.textContent='Digite o seu WhatsApp com DDD.';err.hidden=false;f.tel.focus();return;}

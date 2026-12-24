@@ -13,11 +13,21 @@ serve(async (req) => {
   const sbServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   const sb = createClient(sbUrl, sbServiceKey)
 
+  // Só posts da conta dona do Instagram. Sem o secret, não publica nada.
+  const dono = Deno.env.get('IG_OWNER_ID')
+  if (!dono) {
+    console.log('instagram-fila: IG_OWNER_ID não configurado, nada foi publicado')
+    return new Response(JSON.stringify({ processados: 0, erro: 'IG_OWNER_ID não configurado' }), {
+      status: 500, headers: { 'Content-Type': 'application/json' },
+    })
+  }
+
   // Buscar posts aprovados com agendado_para <= agora
   const { data: posts, error } = await sb
     .from('posts_agendados')
     .select('id')
     .eq('status', 'aprovado')
+    .eq('cliente_id', dono)
     .lte('agendado_para', new Date().toISOString())
     .limit(10)
 

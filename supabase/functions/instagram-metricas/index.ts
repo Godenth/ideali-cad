@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { quemChama } from '../_shared/so-master.ts'
 
 const IG_BASE = 'https://graph.facebook.com/v27.0'
 
@@ -26,12 +27,20 @@ type StoryItem = MediaItem
 
 type SupabaseAdmin = ReturnType<typeof createClient>
 
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
+}
+
 function resp(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json' }
+    headers: { ...CORS, 'Content-Type': 'application/json' }
   })
 }
+
+// Último erro que a Meta devolveu (código e texto, nunca o token)
+let ultimoErro: { codigo: number | null; mensagem: string } | null = null
 
 // Chamada GET/POST à Graph API. Nunca loga o token.
 async function igFetch(path: string, params: Record<string, string>): Promise<any | null> {
@@ -42,7 +51,11 @@ async function igFetch(path: string, params: Record<string, string>): Promise<an
   try {
     const r = await fetch(url.toString())
     if (!r.ok) {
-      console.log(`IG fetch falhou: ${path} status=${r.status}`)
+      const j = await r.json().catch(() => null)
+      const tk = params.access_token || ''
+      const msg = String(j?.error?.message || '').split(tk || '\u0000').join('***').slice(0, 300)
+      ultimoErro = { codigo: j?.error?.code ?? null, mensagem: msg }
+      console.log(`IG fetch falhou: ${path} status=${r.status} codigo=${j?.error?.code ?? '-'} ${msg}`)
       return null
     }
     return await r.json()
@@ -125,7 +138,7 @@ async function coletarPosts(
   sbAdmin: SupabaseAdmin
 ): Promise<number> {
   const json = await igFetch(`/${igUserId}/media`, {
-    fields: 'id,media_type,caption,permalink,thumbnail_url,timestamp,like_count,comments_count',
+    fields: 'id,media_type,media_product_type,caption,permalink,thumbnail_url,media_url,timestamp,like_count,comments_count',
     limit: '100',
     access_token: token
   })
@@ -134,10 +147,10 @@ async function coletarPosts(
 
   for (const m of medias) {
     const tipo =
-      m.media_type === 'REEL' ? 'reel' : 'feed'
-    const metricas = ['reach', 'likes', 'comments', 'shares', 'saved', 'total_interactions']
+      m.media_product_type === 'REELS' ? 'reel' : 'feed'
+    const metricas = ['reach', 'views', 'likes', 'comments', 'shares', 'saved', 'total_interactions']
     if (tipo === 'reel') {
-      metricas.push('ig_reels_avg_watch_time', 'clips_replays_count')
+      metricas.push('ig_reels_avg_watch_time')
     }
 
     const insJson = await igFetch(`/${m.id}/insights`, {
@@ -150,7 +163,7 @@ async function coletarPosts(
     // Se o lote completo falhou (métrica problemática), tenta o essencial
     if (!data.length) {
       const essencial = await igFetch(`/${m.id}/insights`, {
-        metric: 'reach,impressions,likes,comments',
+        metric: 'reach,likes,comments',
         period: 'lifetime',
         access_token: token
       })
@@ -168,7 +181,7 @@ async function coletarPosts(
       tipo,
       legenda: m.caption ?? null,
       permalink: m.permalink ?? null,
-      thumbnail_url: m.thumbnail_url ?? null,
+      thumbnail_url: m.thumbnail_url ?? (m.media_type === 'VIDEO' ? null : m.media_url) ?? null,
       publicado_em: m.timestamp ?? null,
       coletado_em: new Date().toISOString(),
       visualizacoes,
@@ -210,7 +223,7 @@ async function coletarStories(
 
   for (const s of stories) {
     const insJson = await igFetch(`/${s.id}/insights`, {
-      metric: 'reach,replies,exits,impressions',
+      metric: 'reach,replies,views',
       period: 'lifetime',
       access_token: token
     })
@@ -218,7 +231,7 @@ async function coletarStories(
 
     if (!data.length) {
       const essencial = await igFetch(`/${s.id}/insights`, {
-        metric: 'reach,impressions',
+        metric: 'reach',
         period: 'lifetime',
         access_token: token
       })
@@ -293,24 +306,27 @@ async function coletarContaDiario(
     const m = await insightsContaDia(token, igUserId, since, until)
 
     const ehHoje = dia === dataLocalISO(hoje)
+    // A Meta não respondeu este dia: não grava linha vazia por cima do que já existe
+    const semInsights = Object.values(m).every((v) => v === null)
+    if (semInsights && !(ehHoje && seguidores !== null)) continue
 
     const linha: Record<string, unknown> = {
       cliente_id: clienteId,
       data: dia,
-      coletado_em: new Date().toISOString(),
+      coletado_em: new Date().toISOString()
+    }
+    if (!semInsights) Object.assign(linha, {
       alcance: m.alcance,
-      visualizacoes: null,
       visitas_perfil: m.visitas_perfil,
       interacoes: m.interacoes,
       curtidas: m.curtidas,
       comentarios: m.comentarios,
       compartilhamentos: m.compartilhamentos,
       salvamentos: m.salvamentos,
-      seguidores_ganhos: m.seguidores_ganhos,
-      // hoje: snapshot atual; dias passados: null
-      seguidores: ehHoje ? seguidores : null,
-      media_count: ehHoje ? mediaCount : null
-    }
+      seguidores_ganhos: m.seguidores_ganhos
+    })
+    // seguidores só existem "agora": grava em hoje e não mexe na foto dos dias passados
+    if (ehHoje && seguidores !== null) Object.assign(linha, { seguidores, media_count: mediaCount })
 
     const { error } = await sbAdmin
       .from('conta_metricas_diarias')
@@ -326,6 +342,8 @@ async function coletarContaDiario(
 }
 
 serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+  ultimoErro = null
   try {
     const cronSecret = Deno.env.get('METRICAS_CRON_SECRET') || ''
     const isCron =
@@ -336,16 +354,9 @@ serve(async (req) => {
     if (isCron) {
       clienteId = Deno.env.get('IG_OWNER_ID') || null
     } else {
-      const authHeader = req.headers.get('Authorization') || ''
-      if (!authHeader.startsWith('Bearer ')) return resp(401, { error: 'Unauthorized' })
-      const sbUrl = Deno.env.get('SUPABASE_URL')!
-      const sbAnon = Deno.env.get('SUPABASE_ANON_KEY') || ''
-      const sbUser = createClient(sbUrl, sbAnon, {
-        global: { headers: { Authorization: authHeader } }
-      })
-      const { data: { user }, error } = await sbUser.auth.getUser()
-      if (error || !user) return resp(401, { error: 'Unauthorized' })
-      clienteId = user.id
+      const quem = await quemChama(req)
+      if (!quem.ok) return resp(quem.status, { error: quem.erro })
+      clienteId = quem.interno ? Deno.env.get('IG_OWNER_ID') || null : quem.userId
     }
 
     if (!clienteId) return resp(400, { error: 'cliente_id missing' })
@@ -367,6 +378,10 @@ serve(async (req) => {
       fields: 'followers_count,media_count',
       access_token: token
     })
+    // Nem o perfil abriu: a chave venceu ou perdeu a permissão. Para aqui e diz o motivo.
+    if (!perfil) {
+      return resp(502, { error: 'A Meta recusou a chave do Instagram', codigo: ultimoErro?.codigo ?? null, detalhe: ultimoErro?.mensagem ?? '' })
+    }
     const seguidores =
       typeof perfil?.followers_count === 'number' ? perfil.followers_count : null
     const mediaCount =

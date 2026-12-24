@@ -59,10 +59,14 @@ Deno.serve(async (req: Request) => {
     if ((porDia ?? 0) >= 300) return json(429, { erro: "Tente de novo mais tarde." });
     const { data: ja } = await admin.from("captura_leads").select("id").eq("user_id", pg.user_id).eq("telefone", t).gte("criado_em", umDia).maybeSingle();
     if (!ja) {
-      const { error } = await admin.from("captura_leads").insert({
+      const linha: Record<string, unknown> = {
         user_id: pg.user_id, nome: n, tipo, telefone: t, cidade: limpa(body.cidade, 60) || null,
         origem: limpa(body.origem, 40) || null, ip_hash: ih,
-      });
+      };
+      const campanha = String(body.campanha ?? "").trim();
+      let { error } = await admin.from("captura_leads").insert(/^[A-Za-z0-9_-]{1,80}$/.test(campanha) ? { ...linha, campanha } : linha);
+      // sem a coluna campanha (migração 109) o contato entra do mesmo jeito: nunca perder um lead por isso
+      if (error && /campanha/.test(error.message)) ({ error } = await admin.from("captura_leads").insert(linha));
       if (error) return json(500, { erro: "Não foi possível enviar agora. Tente de novo." });
     }
     return json(200, { ok: true, wa: tel ? "55" + tel : "", nome: primeiro, msg: pg.msg ?? "" });

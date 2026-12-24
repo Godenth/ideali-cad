@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { quemChama } from '../_shared/so-master.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -8,6 +9,10 @@ const CORS = {
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+
+  // Trava: só a conta master ou a fila (service role), antes de ler o post ou falar com a Meta
+  const quem = await quemChama(req)
+  if (!quem.ok) return new Response(JSON.stringify({ error: quem.erro }), { status: quem.status, headers: { ...CORS, 'Content-Type': 'application/json' } })
 
   const token = Deno.env.get('IG_ACCESS_TOKEN')!
   const igUserId = Deno.env.get('IG_USER_ID')!
@@ -29,6 +34,10 @@ serve(async (req) => {
       .eq('id', postId)
       .single()
     if (fetchErr || !post) return new Response(JSON.stringify({ error: 'Post não encontrado' }), { status: 404, headers: { ...CORS, 'Content-Type': 'application/json' } })
+
+    // 1b. O post precisa ser da conta dona do Instagram
+    const dono = quem.interno ? Deno.env.get('IG_OWNER_ID') : quem.userId
+    if (!dono || post.cliente_id !== dono) return new Response(JSON.stringify({ error: 'Este post é de outra conta' }), { status: 403, headers: { ...CORS, 'Content-Type': 'application/json' } })
 
     // 2. Marcar como publicando
     await sb.from('posts_agendados').update({ status: 'publicando' }).eq('id', postId)
@@ -132,21 +141,31 @@ serve(async (req) => {
     }
 
     // 4. Criar container na Graph API
-    const isVideo = post.tipo === 'reel' || (post.midia_url && (post.midia_url.includes('.mp4') || post.midia_url.includes('.mov')))
+    const slidePng = post.gerado_por_mika && Array.isArray(post.slides) && post.slides[0]?.png_path
+      ? String(post.slides[0].png_path)
+      : null
+    const mediaUrl: string | null = post.midia_url
+      || (slidePng ? `${sbUrl}/storage/v1/object/public/marketing/${slidePng}` : null)
+    if (!mediaUrl) {
+      await sb.from('posts_agendados').update({ status: 'erro', erro: 'Post sem imagem ou vídeo' }).eq('id', postId)
+      return new Response(JSON.stringify({ error: 'Post sem imagem ou vídeo' }), { status: 400, headers: { ...CORS, 'Content-Type': 'application/json' } })
+    }
+    const isVideo = /\.(mp4|mov)(\?|$)/i.test(mediaUrl)
+    const tipoEfetivo = post.tipo === 'reel' && !isVideo ? 'feed' : post.tipo
     const caption = [post.legenda, post.hashtags].filter(Boolean).join('\n')
 
     let containerParams: Record<string, string> = { access_token: token }
-    if (post.tipo === 'story') {
+    if (tipoEfetivo === 'story') {
       containerParams = isVideo
-        ? { media_type: 'STORIES', video_url: post.midia_url, access_token: token }
-        : { media_type: 'STORIES', image_url: post.midia_url, access_token: token }
-    } else if (post.tipo === 'reel') {
-      containerParams = { media_type: 'REELS', video_url: post.midia_url, caption, access_token: token }
+        ? { media_type: 'STORIES', video_url: mediaUrl, access_token: token }
+        : { media_type: 'STORIES', image_url: mediaUrl, access_token: token }
+    } else if (tipoEfetivo === 'reel') {
+      containerParams = { media_type: 'REELS', video_url: mediaUrl, caption, access_token: token }
     } else {
       // feed
       containerParams = isVideo
-        ? { media_type: 'VIDEO', video_url: post.midia_url, caption, access_token: token }
-        : { image_url: post.midia_url, caption, access_token: token }
+        ? { media_type: 'VIDEO', video_url: mediaUrl, caption, access_token: token }
+        : { image_url: mediaUrl, caption, access_token: token }
     }
 
     const containerRes = await fetch(
@@ -204,3 +223,4 @@ serve(async (req) => {
     return new Response(JSON.stringify({ error: 'Erro interno' }), { status: 500, headers: { ...CORS, 'Content-Type': 'application/json' } })
   }
 })
+

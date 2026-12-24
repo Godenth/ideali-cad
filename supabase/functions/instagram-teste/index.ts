@@ -1,4 +1,5 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+import { quemChama } from '../_shared/so-master.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -9,6 +10,9 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
 
   try {
+    const quem = await quemChama(req)
+    if (!quem.ok) return new Response(JSON.stringify({ error: quem.erro }), { status: quem.status, headers: { ...CORS, 'Content-Type': 'application/json' } })
+
     const token = Deno.env.get('IG_ACCESS_TOKEN')
     const userId = Deno.env.get('IG_USER_ID')
 
