@@ -42,6 +42,6 @@ export function createClient(_u: string, _k: string, o?: any) {
   return {
     from: (t: string) => new Q(t),
     auth: { getUser: (x?: string) => { const u = G.usuarios[x ?? tk]; return Promise.resolve(u ? { data: { user: { id: u.id } }, error: null } : { data: { user: null }, error: { message: 'x' } }) } },
-    rpc: (n: string) => Promise.resolve({ data: n === 'sou_admin' ? !!G.usuarios[tk]?.admin : null, error: null }),
+    rpc: (n: string, p?: any) => G.rpc?.[n] ? Promise.resolve(G.rpc[n](p)) : Promise.resolve({ data: n === 'sou_admin' ? !!G.usuarios[tk]?.admin : null, error: null }),
   }
 }
