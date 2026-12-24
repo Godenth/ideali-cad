@@ -36,7 +36,8 @@ const P={
   'stu-inicio':[null,['.dkpi','']],'stu-estudos':['W',['#main button','Adicionar']],'ind-inicio':[null,['.dkpi','']],'corp-inicio':[null,['.dkpi','']],'corp-agenda':[null,['#main button','Agendar']],'corp-estoque':['W',['#main button','Material']],'corp-equipe':['W',['#main button','Convidar']],
   'geral-tabela':['W',['.neg-preco','']],'geral-pedro':[()=>{PD.pop=true;pdPinta();},['.pd-ok','']],'geral-conta':[()=>{S.cfgOn=false;S.cfgMenu=true;render();},['.cfg-m button','Minha conta']],
   'geral-rede':[null,['button','Tenho interesse']]};
-(async()=>{fs.mkdirSync(dest,{recursive:true});const b=await chromium.launch(),feitos={},ruim=[];
+module.exports={base,dados};
+if(require.main===module)(async()=>{fs.mkdirSync(dest,{recursive:true});const b=await chromium.launch(),feitos={},ruim=[];
   const PF=[{role:'prot',lab:1},{role:'prot'},{role:'dent'},{role:'asb'},{role:'stu'},{role:'ind'}].concat(['adm','atend','com','compras','mkt','rh'].map(s=>({role:'corp',setor:s})));
   for(const r of PF){const c=await b.newContext({viewport:{width:1180,height:760},deviceScaleFactor:1.5,reducedMotion:'reduce'}),p=await c.newPage();p.setDefaultTimeout(4000);p.on('dialog',d=>d.dismiss());
     await p.goto('http://localhost:8765/odonto/app/');await p.waitForTimeout(900);await p.evaluate('('+base+')()');

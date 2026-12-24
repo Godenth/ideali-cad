@@ -1942,6 +1942,7 @@ body.man-on{overflow:hidden}
 .man-img{display:block;width:100%;max-width:640px;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--soft);cursor:zoom-in}.man-img img{display:block;width:100%;height:auto}
 .man-leg{display:block;margin:6px 0 18px;color:var(--muted);font-size:.8rem}
 #man-zoom{position:fixed;inset:0;z-index:230;border:0;padding:16px;background:rgba(6,8,20,.88);display:grid;place-items:center;cursor:zoom-out}#man-zoom img{max-width:100%;max-height:calc(100dvh - 32px);border-radius:10px}#man-zoom span{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-size:1rem}
+.man-gu{display:block;width:100%;max-width:640px;min-height:48px;margin:0 0 16px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink,#fff);font:inherit;font-weight:700;cursor:pointer}.man-gu:hover{filter:brightness(1.08)}
 .man-vz{grid-column:1/-1;padding:28px;margin:0;color:var(--muted)}
 .man button:focus-visible,.man input:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:1px}
 @media (max-width:760px){.man-ov{padding:0}.man{height:100%;border-radius:0;border:0}.man header{flex-wrap:wrap;gap:10px;padding:12px}.man header h2{flex:1}.man header input{order:3;flex:1 1 100%;font-size:16px}
@@ -7960,9 +7961,33 @@ var MAN_CAPS=[
   {id:'tut',img:0,ic:'▶️',t:'Vídeos',r:'A página Tutoriais tem vídeos do YouTube escolhidos pela Ideali.',p:['Pesquise pelo assunto ou escolha uma categoria.','Toque no vídeo para assistir sem sair do sistema.']}];
 function manTab(c){return c.tab===undefined?c.id:c.tab;}
 function manFechada(c){var t=manTab(c);return !!t&&!libOk(t);}
+/* "Me explica agora": a Ana mostra a tela sozinha (app/guia.js, carregado só quando a pessoa pede). Só demonstra, não grava nada. */
+function manGuia(id){var vai=function(){manGuiaToca(id);};if(window.Guia){vai();return;}var s=document.createElement('script');s.src='guia.js?v=1';s.onload=vai;s.onerror=function(){toast('Não consegui abrir a explicação. Verifique a internet.');};document.head.appendChild(s);}
+/* passos próprios de alguns capítulos; os outros usam os textos do manual e a Ana acha o botão citado */
+var MAN_GUIA={
+  tipos:[['[data-a=editTipo]|Novo tipo','Toque em + Novo tipo para cadastrar o que você faz.'],['.main [data-a=editTipo]|R$','Cada trabalho tem o preço dele. Toque para mudar.'],['-','O pedido novo passa a calcular o valor com esse preço.']],
+  caixa:[['[data-a=cxCria]','Crie o seu link e mande para os clientes.'],['[data-a=cxFil]|Para revisar','O que eles mandarem aparece aqui, em Para revisar.'],['[data-a=cxFil]|Viraram pedido','Depois de conferir, vira pedido e vem para cá.']],
+  ranking:[['.main [data-a=verCliente]','Aqui está quem mais comprou no mês.'],['h2|Faixas de desconto','Em Faixas de desconto, coloque o valor e a porcentagem.'],['.main button|Salvar faixas','Depois toque em Salvar faixas. Eu não vou mudar nada agora.']],
+  metas:[['[data-a=metasEd]','Toque aqui para definir as metas do mês.'],['.main h2|Meta oficial','A Meta oficial é calculada pelo sistema.'],['.main h2|Suas metas','As metas pessoais são para você se organizar.']],
+  secretarios:[['.main [data-a=secChat]|Ana','Escolha com quem você quer falar.'],['[data-a=iaCmd],.main [data-a=secChat]','Use os botões de atalho, ou escreva do seu jeito.'],['.main [data-a=secChat]|Sala de reunião','Na Sala de reunião, a equipe toda analisa o seu mês.']],
+  comp:[['[data-a=compLin]|Cone Morse','Escolha a conexão do implante.'],['[data-a=compTipo]|Ti-Base','Depois, o tipo de peça.'],['[data-a=compVer]','Toque na peça para ver os detalhes e o nome no Exocad.']],
+  dashboard:[['h2|Próximas entregas','Aqui estão os casos que vencem primeiro.'],['h2|Quem está devendo','Aqui, quem ainda não pagou. Dá para cobrar e registrar pagamento.'],['h2|Seu mês','Seu mês mostra o faturado, o recebido e o que falta receber.'],['[data-a=dashFull]','E aqui você abre os gráficos completos.']],
+  pednovo:[['[data-a=ddOpen][data-k=np]','Para criar um pedido, toque em + Novo pedido.','c'],['.main [data-a=npManual]','Escolha manual para preencher o formulário.','c'],['#pd-cli','Primeiro, escolha o cliente.'],['#sheet input[name=paciente]','Escreva o nome do paciente.','t:Maria Exemplo'],['#sheet svg','Toque nos dentes e escolha o trabalho de cada um.'],['#pd-valor','O valor sai sozinho pelo preço cadastrado. Dá para mudar.'],['#sheet button|Criar pedido','Confira tudo e toque em Criar pedido. Eu não vou criar este exemplo.']],
+  pedprint:[['[data-a=ddOpen][data-k=np]','Toque em + Novo pedido.','c'],['.main [data-a=npPrint]','Agora, Pelo print.','c'],['#pp-txt','Mande o print ou cole a conversa aqui.','t:Oi! Paciente Maria Exemplo, coroa no 11, cor A2, para sexta.'],['[data-a=ppTexto]','Toque em Ler texto e eu preencho o pedido. Confira antes de salvar.']],
+  pedidos:[['.main button|Cliente','Aqui você filtra por cliente.'],['.main button|Mostrar','Em Mostrar, troque o quadro pela lista.'],['.main [data-a=pendencia]','Faltou informação? Toque em Pendência e escreva o motivo.'],['.main [data-a=st]','E este botão leva o caso para a próxima etapa.']],
+  aprov:[['.main [data-a=st]|aprovação','Terminou o desenho? Toque em Enviar p/ aprovação.'],['-','O cliente recebe o link e vê o caso em 3D, sem instalar nada.'],['.main [data-a=st]|Aprovado','Ele aprovou? Toque em Aprovado.'],['.main [data-a=ajuste]','Pediu mudança? Toque em Pediu ajuste.']],
+  clientes:[['.main [data-a=novoCliente]','Para cadastrar, toque em + Cadastrar cliente.','c'],['#cl-nome','Escreva o nome.','t:Marina'],['#cl-sobrenome','E o sobrenome.','t:Exemplo'],['#sheet button|Salvar','No fim, toque em Salvar. Eu não vou salvar este exemplo.']],
+  pagto:[['.main [data-a=novoPagamento]','No Financeiro, toque em + Pagamento.','c'],['#pg-cli','Escolha o cliente que pagou e marque os pedidos.'],['#pg-valor','Coloque o valor recebido.','t:100'],['#pg-forma','Escolha a forma de pagamento.'],['#pg-comp','Se tiver, anexe o comprovante.'],['#sheet button|Registrar','Para terminar, toque em Registrar. Eu não vou registrar nada agora.']],
+  devendo:[['.main [data-a=cobranca]','Cobrar abre a mensagem pronta, com os pedidos e o Pix. Eu não vou mandar nada.'],['.main [data-a=recebi]','Recebeu? Registre o pagamento por aqui.'],['.main [data-a=extrato]','E aqui você vê o extrato do cliente.']],
+  extratos:[['.main [data-a=extVer]','Toque no cliente para ver os pedidos, os pagamentos e o saldo.']],
+  pedro:[['[data-pd=pop]','Toque no sino, aqui no topo.','c'],['#pd-in','Escreva o lembrete do seu jeito.','t:ligar para o Dr. Paulo sexta 10h'],['.pd-ok','Toque em Anotar e o Pedro guarda.'],['[data-pd=pg]','Aqui você abre o quadro com todas as tarefas.']]};
+function manGuiaToca(id){var c=MAN_CAPS.filter(function(x){return x.id===id;})[0];if(!c||manFechada(c))return;
+  Guia.toca({titulo:c.t,ana:rostoDe(SECS.filter(function(x){return x.id==='ven';})[0],'feliz'),passos:MAN_GUIA[id]||c.p.map(function(x){return ['',x,''];}).concat(c.d?[['','Uma dica: '+c.d,'']]:[]),
+    abre:function(){manFecha();if(ui.sheet)closeSheet();ui.ddOpen=null;A.tab({v:manTab(c)||'dashboard'});},fim:function(){if(ui.sheet)closeSheet();ui.ddOpen=null;PD.pop=false;render();pdPinta();},manual:function(){manAbre(id);}});}
 function manAtual(){var t=ui.tab;return MAN_CAPS.filter(function(c){return c.id===t;})[0]||MAN_CAPS.filter(function(c){return c.tab&&c.tab===t;})[0]||MAN_CAPS[0];}
 function manAcha(){var q=semAcC(MAN.q||'').trim().split(/\s+/).filter(Boolean);return q.length?MAN_CAPS.filter(function(c){var t=semAcC([c.t,c.r,c.d||''].concat(c.p).join(' '));return q.every(function(w){return t.indexOf(w)>=0;});}):MAN_CAPS;}
 function manTexto(c){var fx=manFechada(c);return '<article><h3>'+c.ic+' '+esc(c.t)+'</h3><p class="man-r">'+esc(c.r)+'</p>'+(fx?'<p class="man-d">🔒 Esta tela ainda está fechada para você. Ela abre conforme você usa o sistema.</p>':'')+
+  (fx?'':'<button type="button" class="man-gu" data-man="guia" data-v="'+c.id+'">▶ Me explica agora</button>')+
   (c.img===0?'':'<button type="button" class="man-img" data-man="zoom" data-v="'+c.id+'" aria-label="Ampliar a imagem da tela"><img src="manual/'+c.id+'.webp" width="1140" height="645" alt="Tela de '+esc(c.t)+', com o botão marcado em laranja"></button><small class="man-leg">Imagem de exemplo. Toque para ampliar.</small>')+
   '<ol>'+c.p.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol>'+(c.d?'<p class="man-d"><b>Dica:</b> '+esc(c.d)+'</p>':'')+(manTab(c)&&!fx?'<button type="button" class="man-ir" data-man="ir" data-v="'+c.id+'">Abrir esta tela</button>':'')+'</article>';}
 function manPinta(){var b=document.getElementById('man-b');if(!b)return;var L=manAcha();if(!L.length){b.innerHTML='<p class="man-vz">Não achei nada com "'+esc(MAN.q)+'". Tente outra palavra.</p>';return;}
@@ -7987,7 +8012,7 @@ document.addEventListener('click',function(e){if(!e.target.closest)return;if(e.t
   var b=e.target.closest('[data-man]');if(!b){if(!e.target.closest('#aj-pop'))ajFecha();return;}
   var a=b.getAttribute('data-man'),v=b.getAttribute('data-v');
   if(a==='ajuda'){ajAbre();return;}ajFecha();
-  if(a==='abre')manAbre();else if(a==='menu'){if(ui.sheet)closeSheet();manAbre();}else if(a==='apres')tutInicia(ui.tab);else if(a==='fecha')manFecha();else if(a==='zoom')manZoom(v);else if(a==='ir')manIr(v);
+  if(a==='abre')manAbre();else if(a==='menu'){if(ui.sheet)closeSheet();manAbre();}else if(a==='apres')tutInicia(ui.tab);else if(a==='fecha')manFecha();else if(a==='guia')manGuia(v);else if(a==='zoom')manZoom(v);else if(a==='ir')manIr(v);
   else if(a==='cap'){MAN.cap=v;manPinta();var n=document.querySelector('#man [aria-current]');if(n)n.focus({preventScroll:true});}},true);
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='man-q'){MAN.q=e.target.value;manPinta();}});
 document.addEventListener('keydown',function(e){var q=document.querySelector('.tut-q');
