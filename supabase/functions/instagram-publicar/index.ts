@@ -154,6 +154,10 @@ serve(async (req) => {
     const tipoEfetivo = post.tipo === 'reel' && !isVideo ? 'feed' : post.tipo
     const caption = [post.legenda, post.hashtags].filter(Boolean).join('\n')
 
+    const ig = Array.isArray(post.slides) ? post.slides[0]?.ig : null
+    const igMusica = tipoEfetivo === 'reel' && /^\d{1,40}$/.test(String(ig?.id ?? ''))
+      ? { id: String(ig.id), v: Math.min(100, Math.max(1, Math.round(+ig.v || 80))) } : null
+
     let containerParams: Record<string, string> = { access_token: token }
     if (tipoEfetivo === 'story') {
       containerParams = isVideo
@@ -161,6 +165,8 @@ serve(async (req) => {
         : { media_type: 'STORIES', image_url: mediaUrl, access_token: token }
     } else if (tipoEfetivo === 'reel') {
       containerParams = { media_type: 'REELS', video_url: mediaUrl, caption, access_token: token }
+      // Música do Instagram escolhida no editor da Mika (a Meta mistura na hora de publicar)
+      if (igMusica) containerParams.audio_configuration = JSON.stringify({ audio_id: igMusica.id, audio_volume: igMusica.v, video_volume: 100 })
     } else {
       // feed
       containerParams = isVideo
@@ -175,7 +181,7 @@ serve(async (req) => {
     const containerData = await containerRes.json()
 
     if (!containerRes.ok || !containerData.id) {
-      const msg = containerData.error?.message || 'Falha ao criar container'
+      const msg = (igMusica ? 'Música do Instagram: ' : '') + (containerData.error?.message || 'Falha ao criar container')
       await sb.from('posts_agendados').update({ status: 'erro', erro: msg }).eq('id', postId)
       return new Response(JSON.stringify({ error: msg }), { status: 502, headers: { ...CORS, 'Content-Type': 'application/json' } })
     }
@@ -196,7 +202,7 @@ serve(async (req) => {
       const stData = await stRes.json()
       statusCode = stData.status_code ?? 'ERROR'
       if (statusCode === 'ERROR' || statusCode === 'EXPIRED') {
-        const msg = `Container ${statusCode}`
+        const msg = (igMusica ? 'Música do Instagram: ' : '') + `Container ${statusCode}`
         await sb.from('posts_agendados').update({ status: 'erro', erro: msg }).eq('id', postId)
         return new Response(JSON.stringify({ error: msg }), { status: 502, headers: { ...CORS, 'Content-Type': 'application/json' } })
       }

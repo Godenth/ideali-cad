@@ -43,6 +43,21 @@ r = await chama(fila, { 'x-cron-secret': 'cs' }); ok(r.d?.publicados === 1 && G.
 r = await chama(fila, { 'x-cron-secret': 'errado' }); ok(r.s === 401, 'fila: secret errado é recusado')
 Deno.env.delete('IG_OWNER_ID'); G.db = { posts_agendados: [post('a', 'dono')] }
 r = await chama(fila, { 'x-cron-secret': 'cs' }); ok(r.s === 500 && G.db.posts_agendados[0].status === 'aprovado', 'fila: sem IG_OWNER_ID não publica nada'); Deno.env.set('IG_OWNER_ID', 'dono')
+// músicas do Instagram
+const mus = await carrega('instagram-musicas')
+for (const [q, hd, st] of [['sem login', {}, 401], ['chave pública', A, 401], ['usuário comum', C, 403]] as const) { r = await chama(mus, hd as any, {}); ok(r.s === st && !G.chamouMeta.length, `músicas: ${q} recebe ${st} e a Meta não é chamada`) }
+G.meta = () => j({ audio: [{ audio_id: '587', title: 'Sol', display_artist: 'Ana', duration_in_ms: 61000, audio_type: 'music', download_url: 'https://cdn/x.mp3' }, { audio_id: '588', title: 'Som', audio_type: 'original_sound' }, { audio_id: 589, title: 'Mar', audio_type: 'music', download_url: 'javascript:1', on_platform_audio_preview_link: null }] })
+r = await chama(mus, M, { q: 'upbeat & sol' }); ok(r.s === 200 && r.d.musicas.length === 2 && r.d.musicas[0].d === 61 && r.d.musicas[1].id === '589' && r.d.musicas[1].u === '', 'músicas: devolve só música, sem som original nem link estranho')
+ok(G.chamouMeta[0].includes('ig_audio?audio_type=music&user_id=99') && G.chamouMeta[0].includes('search_query=upbeat+%26+sol') && !r.t.includes('SEGREDO'), 'músicas: busca certa e a chave não volta')
+r = await chama(mus, M, {}); ok(!G.chamouMeta[0].includes('search_query'), 'músicas: sem busca pede as em alta')
+G.meta = () => j({ error: { code: 10, message: 'sem permissão SEGREDO-IG' } }, 400); r = await chama(mus, M, {}); ok(r.s === 502 && r.d.codigo === 10 && !(r.t + logs.join()).includes('SEGREDO'), 'músicas: recusa da Meta vira erro claro, sem a chave')
+{ const reel = (ig: unknown, tipo = 'reel') => ({ ...post('a', 'dono'), tipo, midia_url: 'https://x/a.mp4', slides: [{ ig }] }); let corpo = ''
+  const mm = (u: string, o: any) => { if (u.endsWith('/99/media')) corpo = o.body; return metaPub(u) }
+  const vai = async (p: any, m: any = mm) => { corpo = ''; G.db = { posts_agendados: [p] }; G.meta = m; await chama(pub, M, { post_id: 'a' }); return new URLSearchParams(corpo).get('audio_configuration') }
+  ok(await vai(reel({ id: '587', v: 25 })) === '{"audio_id":"587","audio_volume":25,"video_volume":100}' && G.db.posts_agendados[0].status === 'publicado', 'publicar: reel leva a música escolhida')
+  ok(await vai(reel(undefined)) === null && G.db.posts_agendados[0].status === 'publicado', 'publicar: reel sem música sai como antes')
+  ok(await vai(reel({ id: '587' }, 'story')) === null && await vai(reel({ id: '1"}' })) === null, 'publicar: story ou número estranho não levam música')
+  await vai(reel({ id: '587' }), (u: string, o: any) => u.endsWith('/99/media') ? j({ error: { message: 'audio unavailable' } }, 400) : mm(u, o)); ok(G.db.posts_agendados[0].status === 'erro' && /^Música do Instagram: audio/.test(G.db.posts_agendados[0].erro), 'publicar: música recusada vira erro claro e nada sai') }
 // métricas
 const hoje = new Date().toISOString().slice(0, 10)
 G.db = { conta_metricas_diarias: [{ cliente_id: 'dono', data: hoje, alcance: 50, seguidores: 451 }], post_metricas: [] }
