@@ -1450,7 +1450,11 @@ body.espelho .anap-top,body.espelho .anap-fab{display:none!important}
 .labv-l{display:grid;gap:8px;margin-top:14px}.labv-i{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;border:1px solid var(--line,rgba(127,127,127,.25))}
 .labv-i .sp{flex:1;min-width:160px}.labv-i small{display:block;opacity:.75}.labv-st{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px}
 .labv-st.pendente{background:#FEF3C7;color:#92400E}.labv-st.aceito{background:#DCFCE7;color:#166534}.labv-st.recusado{background:#FEE2E2;color:#991B1B}
-.labv-rec{margin:0 0 12px;padding:12px;border-radius:12px;background:rgba(124,58,237,.08);display:grid;gap:8px}
+.cvd{display:grid;gap:14px}.cvd-r{display:flex;align-items:center;gap:14px}.cvd-n{flex:1;min-width:0;display:grid;gap:1px}.cvd-n h2{margin:0!important;font-size:1.12rem}.cvd-n b{font-size:1.02rem;overflow-wrap:anywhere}.cvd small{color:var(--muted);font-size:.88rem}.cvd small i{font-style:normal;font-weight:400;color:var(--muted)}.cvd small.ok{color:var(--ok);font-weight:600}.cvd small.fa{color:var(--warn);font-weight:600}
+.cvd .btn{min-height:44px;justify-content:center}.cvd-bs{display:flex}.cvd-b{width:42px;height:42px;border-radius:50%;border:3px solid var(--surface);display:grid;place-items:center;font-weight:700;font-size:.86rem;color:#fff}.cvd-b+.cvd-b{margin-left:-12px}.cvd-b.falta{background:var(--warn-soft);color:var(--warn)}.cvd-b.mais{background:var(--soft);color:var(--ink)}
+.cvd-g{display:grid;grid-template-columns:minmax(260px,350px) minmax(0,1fr);gap:14px;align-items:start}.cvd-g.so{grid-template-columns:minmax(0,1fr)}.cvd-ps,.cvd-l{display:grid;gap:10px}.cvd-p{background:var(--accent-soft);border-radius:16px;padding:20px;display:grid;gap:8px}.cvd-p>b{font-size:1.12rem;line-height:1.3;overflow-wrap:anywhere}.cvd-p p{text-wrap:pretty;margin:0;font-size:.93rem}.cvd-pb{display:flex;gap:10px;margin-top:10px}.cvd-pb .btn{flex:1}
+.cvd-i{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:13px 16px;border-radius:14px;border:1px solid var(--line)}.cvd-i.falta{border-color:var(--warn)}.cvd .cvd-am{background:#F0B35A;border-color:#F0B35A;color:#241804}.cvd-s{flex:1 1 100%;display:grid;gap:6px;font-size:.9rem}.cvd-s select{font:inherit;width:100%;max-width:460px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}.cvd-s option{background:var(--surface);color:var(--ink)}
+@media (max-width:760px){.cvd-g{grid-template-columns:minmax(0,1fr)}.cvd-r{flex-wrap:wrap}.cvd-r>.btn{flex:1 1 100%}.cvd-i>.btn{flex:1 1 100%}.cvd-n{flex:1 1 150px}}
 .pdg-ov{position:fixed;inset:0;z-index:300;background:rgba(10,12,30,.55);display:grid;place-items:center;padding:12px}
 .pdg-box{background:var(--surface,#fff);color:inherit;width:min(760px,100%);max-height:94vh;border-radius:18px;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
 .pdg-h,.pdg-f{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line,rgba(127,127,127,.2))}.pdg-f{border-top:1px solid var(--line,rgba(127,127,127,.2));border-bottom:0}
@@ -1634,7 +1638,6 @@ body.rl-in #lmb{bottom:62px}@media(max-width:760px){#lmb{bottom:120px;left:12px}
 .tv-nsel{font:inherit;font-size:12px;padding:3px 6px;border-radius:8px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit}.tv-nsel option{background:var(--surface,#fff);color:var(--ink,#111)}
 .tv-f2{grid-template-columns:1fr 1fr 1fr}
 @media(max-width:600px){.tv-f2{grid-template-columns:1fr}}
-.plab-cli{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;width:100%;margin-top:6px;font-size:13px}.plab-cli select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--line,#ccd);max-width:100%}.plab-cli small{width:100%;opacity:.7}
 .eq-c .eq-dono{border:2px dashed #E0B44A;background:rgba(224,180,74,.08);border-radius:14px;padding:12px 14px;margin:10px 0;display:grid;gap:6px}
 .eq-li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line,#e5e3ee)}.eq-li>div:first-child{display:grid}.eq-li small{opacity:.7}.eq-li.off b{opacity:.5}.eq-li.pend b{font-style:italic}
 .eq-f{margin-top:10px;gap:8px}.eq-c .row{flex-wrap:wrap}.eq-f input,.eq-f select{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#ccd);min-width:0;flex:1 1 160px}
@@ -7328,9 +7331,28 @@ function rDLabTab(D){
      (v.status!=='aceito'?'<button class="btn sm" data-act="labTira" data-v="'+v.id+'">'+(v.status==='pendente'?'Cancelar':'Tirar')+'</button>':'')+'</div>';}).join('')+'</div>':'';
   if(D&&D.peds&&D.peds.length)h+='<div style="margin-top:18px"></div>'+rDPedidos(D);
   return h;}
+/* convites recebidos: uma linha de resumo que abre. O nome é o do cliente ligado; sem ligação, o nome que veio no convite. */
+var CV_COR=['#2F5FC4','#7A4FC9','#0F766E','#A8447A','#9A5B13','#3F6B2A'];
+function cvCli(v){return v.cliente_id&&((typeof EMP!=='undefined'&&EMP.cli)||[]).filter(function(c){return String(c.id)===String(v.cliente_id);})[0];}
+function cvNome(v){var c=cvCli(v);return (c&&c.nome)||v.quem_nome||'Dentista sem nome';}
+function cvIni(n){var P=String(n).split(/\s+/).filter(function(x){return /^[a-zà-ú]/i.test(x)&&!/^(dr|dra|de|da|do|dos|das|sem)\.?$/i.test(x);});return ((P[0]||'?')[0]+(P.length>1?P[P.length-1][0]:'')).toUpperCase();}
+function cvBola(v,i){return '<span class="cvd-b'+(v.cliente_id?'':' falta')+'"'+(v.cliente_id?' style="background:'+CV_COR[i%CV_COR.length]+'"':'')+'>'+esc(cvIni(cvNome(v)))+'</span>';}
+function cvLinha(v){var dt=new Date(v.criado_em).toLocaleDateString('pt-BR'),n=cvNome(v),tr=LABV.tr===v.id,C=(EMP.cli||[]).slice().sort(function(a,b){return a.nome.localeCompare(b.nome);});
+  if(v.status!=='aceito')return '<div class="cvd-i"><div class="cvd-n"><b>'+esc(n)+'</b><small>Convite recusado · '+dt+'</small></div></div>';
+  return '<div class="cvd-i'+(v.cliente_id?'':' falta')+'"><div class="cvd-n"><b>'+esc(n)+'</b><small class="'+(v.cliente_id?'ok':'fa')+'">'+(v.cliente_id?'Pedidos liberados':'Ainda não vê nenhum pedido')+'<i> · convite de '+dt+'</i></small></div>'+
+    (tr?'<button type="button" class="btn" data-act="cvTroca" data-v="'+v.id+'">Cancelar</button><label class="cvd-s"><span>Qual cliente seu é esta clínica? Ela só vê os pedidos dele.</span><select data-plabv="'+v.id+'"><option value="">'+(v.cliente_id?'Nenhum (parar de mostrar os pedidos)':'Escolha o cliente')+'</option>'+C.map(function(c){return '<option value="'+c.id+'"'+(String(v.cliente_id)===String(c.id)?' selected':'')+'>'+esc(c.nome)+'</option>';}).join('')+'</select></label>':
+      '<button type="button" class="btn'+(v.cliente_id?'':' cvd-am')+'" data-act="cvTroca" data-v="'+v.id+'" aria-label="'+(v.cliente_id?'Trocar':'Escolher')+' cliente de '+esc(n)+'">'+(v.cliente_id?'Trocar cliente':'Escolher cliente')+'</button>')+'</div>';}
 function labVRecebidos(){var R=labVRec();if(!R.length)return '';
-  return '<div class="labv-rec"><b>🦷 Convites de dentistas</b>'+R.map(function(v){return '<div class="labv-i"><div class="sp"><b>'+esc(v.quem_nome||'Dentista')+'</b><small>'+new Date(v.criado_em).toLocaleDateString('pt-BR')+'</small></div>'+
-    (v.status==='pendente'?'<button class="btn sm pri" data-act="labResp" data-v="'+v.id+'|1">Aceitar</button><button class="btn sm" data-act="labResp" data-v="'+v.id+'|0">Recusar</button>':'<span class="labv-st '+v.status+'">'+(v.status==='aceito'?'✅ Conectado':'Recusado')+'</span>')+'</div>';}).join('')+'</div>';}
+  var P=R.filter(function(v){return v.status==='pendente';}),A=R.filter(function(v){return v.status==='aceito';}),X=R.filter(function(v){return v.status!=='pendente'&&v.status!=='aceito';}),F=A.filter(function(v){return !v.cliente_id;}),na=A.length,np=P.length,nf=F.length,ab=!!LABV.ver,t=[];
+  if(np)t.push(np===1?'1 convite novo':np+' convites novos');if(nf)t.push(nf===1?'1 esperando você escolher o cliente':nf+' esperando você escolher o cliente');
+  var L=A.filter(function(v){return !!v.cliente_id;}).concat(F);
+  return '<div class="cvd"><div class="cvd-r">'+(na?'<span class="cvd-bs" aria-hidden="true">'+L.slice(0,3).map(cvBola).join('')+(na>3?'<span class="cvd-b mais">+'+(na-3)+'</span>':'')+'</span>':'')+
+    '<div class="cvd-n"><h2>'+(na?(na===1?'1 clínica conectada':na+' clínicas conectadas'):np?'Convites de dentistas':'Nenhuma clínica conectada')+'</h2><small'+(t.length?' class="fa"':'')+'>'+(t.length?t.join(' e '):na?'Tudo certo. Elas veem os pedidos do cliente que você escolheu.':'Os convites que você recebeu ficam aqui.')+'</small></div>'+
+    '<button type="button" class="btn'+(!ab&&t.length?' pri':'')+'" id="cvd-ab" data-act="cvAbre" aria-expanded="'+ab+'">'+(ab?'Fechar':np?'Ver convites':'Ver clínicas')+'</button></div>'+
+    (ab?'<div class="cvd-g'+(np?'':' so')+'">'+(np?'<div class="cvd-ps">'+P.map(function(v){return '<div class="cvd-p"><b>'+(v.quem_nome?esc(v.quem_nome)+' quer se conectar com você':'Um dentista quer se conectar com você')+'</b><p>Convite de '+new Date(v.criado_em).toLocaleDateString('pt-BR')+(v.quem_nome?'':', sem nome informado')+'. Depois de aceitar, escolha o cliente certo na sua lista.</p><div class="cvd-pb"><button type="button" class="btn pri" data-act="labResp" data-v="'+v.id+'|1">Aceitar</button><button type="button" class="btn" data-act="labResp" data-v="'+v.id+'|0">Recusar</button></div></div>';}).join('')+'</div>':'')+
+      (L.length||X.length?'<div class="cvd-l">'+L.concat(X).map(cvLinha).join('')+'</div>':'')+'</div>':'')+'</div>';}
+ACT.cvAbre=function(){LABV.ver=!LABV.ver;LABV.tr=null;render();etsQuieto();var b=$('cvd-ab');if(b)b.focus({preventScroll:true});};
+ACT.cvTroca=function(id){LABV.tr=LABV.tr===id?null:id;render();etsQuieto();var n=document.querySelector(LABV.tr?'select[data-plabv="'+id+'"]':'[data-act="cvTroca"][data-v="'+id+'"]');if(n)n.focus({preventScroll:true});};
 function labLeId(){var el=document.getElementById('labv-id');if(el)LABV.q=el.value;return parseInt(String(LABV.q).replace(/\D/g,''),10);}
 Object.assign(ACT,{
   labConvAbre:function(){LABV.abre=true;LABV.busca=null;render();setTimeout(function(){var el=document.getElementById('labv-id');if(el)el.focus();},50);},
@@ -7341,7 +7363,7 @@ Object.assign(ACT,{
     SB.rpc('odo_lab_convida',{p_codigo:b.codigo}).then(function(r){LABV.busy=false;if(r.error){toast(String(r.error.message||'Não consegui enviar o convite.').replace(/^.*?:\s*/,''));render();return;}
       LABV.abre=false;LABV.busca=null;LABV.q='';toast('Convite enviado para '+b.nome+'. Agora é só o laboratório aceitar.');labVCarrega();});},
   labTira:function(v){SB.from('odo_lab_vinculos').delete().eq('id',v).then(function(r){if(r.error){toast('Não consegui tirar.');return;}labVCarrega();});},
-  labResp:function(v){var a=String(v).split('|');SB.rpc('odo_lab_responde',{p_id:a[0],p_ok:a[1]==='1'}).then(function(r){if(r.error||!r.data){toast('Não consegui responder.');return;}toast(a[1]==='1'?'Pronto! Agora vocês estão conectados.':'Convite recusado.');labVCarrega();});}});
+  labResp:function(v){var a=String(v).split('|');SB.rpc('odo_lab_responde',{p_id:a[0],p_ok:a[1]==='1'}).then(function(r){if(r.error||!r.data){toast('Não consegui responder.');return;}if(a[1]==='1')LABV.tr=a[0];toast(a[1]==='1'?'Pronto! Agora escolha qual cliente seu ele é.':'Convite recusado.');labVCarrega();});}});
 document.addEventListener('keydown',function(e){if(e.target&&e.target.id==='labv-id'&&e.key==='Enter'){e.preventDefault();ACT.labBusca();}});
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='labv-id')LABV.q=e.target.value;});
 var _rlEntraLab=rlEntra;rlEntra=function(){_rlEntraLab.apply(this,arguments);if(RL.user&&!LABV.carregando){LABV.carregando=true;labVCarrega().then(function(){LABV.carregando=false;},function(){LABV.carregando=false;});}};
@@ -8311,15 +8333,10 @@ var _pdgCarregaPLAB=pdgCarrega;pdgCarrega=function(){var r0=_pdgCarregaPLAB.appl
     return SB.rpc('odo_clinica_pedidos_lab').then(function(r){if(r.error){if(/odo_clinica_pedidos_lab|does not exist|schema cache/.test(r.error.message||''))PLAB.falta=true;return;}
       PLAB.L=r.data||[];plabJunta();uniVistos(plabLinhas());render();});});
   UNI.voando=pr;var solta=function(){if(UNI.voando===pr)UNI.voando=null;};pr.then(solta,solta);return pr;};
-/* laboratório: diz qual cliente seu é a clínica conectada */
-var _labVRecebidosPLAB=labVRecebidos;labVRecebidos=function(){var h=_labVRecebidosPLAB.apply(this,arguments);if(!h)return h;var C=(EMP.cli||[]).slice().sort(function(a,b){return a.nome.localeCompare(b.nome);});
-  labVRec().filter(function(v){return v.status==='aceito';}).forEach(function(v){var sel='<label class="plab-cli"><span>É o seu cliente:</span><select data-plabv="'+v.id+'"><option value="">— escolha —</option>'+C.map(function(c){return '<option value="'+c.id+'"'+(v.cliente_id===c.id?' selected':'')+'>'+esc(c.nome)+'</option>';}).join('')+'</select>'+(v.cliente_id?'<small>✓ os pedidos desse cliente aparecem para a clínica</small>':'<small>Escolha para a clínica ver os pedidos que você já lançou para ela.</small>')+'</label>';
-    var marca='<span class="labv-st aceito">✅ Conectado</span>',i=-1,k=0,ids=labVRec().map(function(x){return x.id;});
-    var partes=h.split('<div class="labv-i">');var idx=ids.indexOf(v.id)+1;if(partes[idx])partes[idx]=partes[idx].replace(marca,marca+sel);h=partes.join('<div class="labv-i">');});
-  return h;};
+/* laboratório: diz qual cliente seu é a clínica conectada (a escolha fica em cvLinha) */
 document.addEventListener('change',function(e){var vid=e.target&&e.target.getAttribute&&e.target.getAttribute('data-plabv');if(!vid)return;var cid=e.target.value||null;
   SB.rpc('odo_lab_vincula_cliente',{p_vinculo:vid,p_cliente:cid}).then(function(r){if(r.error){toast(/odo_lab_vincula_cliente|does not exist|schema cache/.test(r.error.message||'')?'Rode a atualização 067 no Supabase.':'Não salvou: '+(r.error.message||''));return;}
-    var v=(LABV.L||[]).filter(function(x){return x.id===vid;})[0];if(v)v.cliente_id=cid;toast(cid?'Pronto ✓ A clínica já vê os pedidos desse cliente.':'Ligação tirada.');render();});});
+    var v=(LABV.L||[]).filter(function(x){return x.id===vid;})[0];if(v)v.cliente_id=cid;LABV.tr=null;toast(cid?'Pronto ✓ A clínica já vê os pedidos desse cliente.':'Ligação tirada.');render();etsQuieto();});});
 
 /* ===== Equipe da empresa (migração 068): funcionário com login próprio; passar a empresa para o dono ===== */
 (function(){var m=location.search.match(/[?&]equipe=([a-f0-9]{64})/);if(m){espLS('io_eq_token',m[1]);try{history.replaceState(null,'',location.pathname);}catch(e){}
@@ -11320,7 +11337,7 @@ var _rInoveELB=rInove;rInove=function(){var h=_rInoveELB.apply(this,arguments);i
 var MAN={on:false,q:'',cap:''};
 function manEhLab(){return S.role==='prot'&&!!S.neg;}
 function manAgenda(){return {ic:'📅',t:'Agenda',r:'Os horários do dia e da semana.',p:['Escolha o dia no calendário e troque entre Dia e Semana.','Toque em Agendar para marcar um horário.','Toque em um horário marcado para ver os detalhes e mudar a situação.','O botão Hoje volta para o dia de hoje.']};}
-function manEmpresa(){return {ic:'🏢',t:'Minha empresa',r:'A página da sua empresa e os dados dela.',p:S.neg?['Toque em Pôr logo e em Editar página para montar a página da empresa.','Use as etiquetas Sobre, Fotos, Vagas, Contato, Equipe e Dados para trocar de parte.','Toque em Ver como os outros veem para conferir a página pronta.'].concat(manEhLab()?['Em Dados está o Seu ID no Ideali. Passe esse número para os dentistas convidarem o seu laboratório.']:[]):['Toque em Criar minha empresa e responda às perguntas.','Depois a página da empresa fica nesta mesma aba.'],d:S.neg?'':'O que você já tem no painel continua igual.'};}
+function manEmpresa(){return {ic:'🏢',t:'Minha empresa',r:'A página da sua empresa e os dados dela.',p:S.neg?['Toque em Pôr logo e em Editar página para montar a página da empresa.','Use as etiquetas Sobre, Fotos, Vagas, Contato, Equipe e Dados para trocar de parte.','Toque em Ver como os outros veem para conferir a página pronta.'].concat(manEhLab()?['Quando um dentista convida o seu laboratório, o aviso aparece no alto desta tela. Toque em Ver convites, aceite e escolha qual cliente seu ele é.','Em Dados está o Seu ID no Ideali. Passe esse número para os dentistas convidarem o seu laboratório.']:[]):['Toque em Criar minha empresa e responda às perguntas.','Depois a página da empresa fica nesta mesma aba.'],d:S.neg?'':'O que você já tem no painel continua igual.'};}
 /* capítulos das abas, por perfil */
 function manAba(v){var r=S.role,lab=manEhLab(),semFin=!!(typeof MEM!=='undefined'&&MEM.dono);
   if(v==='inicio')return {ic:'🏠',t:'Início',r:'O resumo do seu dia.',p:['Os quadrinhos com números mostram o que precisa de atenção. Toque em um deles para abrir a lista.'].concat(lab?['Em Próximos prazos estão os pedidos que vencem primeiro. Dá para mudar a etapa ali mesmo.','Entregas mostra quantos pedidos saíram em cada mês.']:r==='dent'?['Use + Agendar, no topo, para marcar um horário. Para fazer um pedido, abra Laboratório e toque em Novo pedido.','O aviso vermelho em No laboratório agora mostra os trabalhos atrasados. Toque nele para ver quais são.','No computador, Minha empresa e Tutoriais ficam em Mais, no menu.','Em Painel dos trabalhos, escolha o período para ver gastos, tipos de prótese e materiais.']:[]).concat(['Toque no clima para trocar a cidade.'])};
