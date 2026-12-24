@@ -7,7 +7,7 @@ globalThis.fetch = ((u: any, o: any) => { const b = JSON.parse(o.body); ped.push
 G.usuarios = { 'tk-master': { id: 'dono', admin: true }, 'tk-comum': { id: 'outro', admin: false } }
 let reserva = true, soma: any[] = [], semTabela = false
 G.rpc = { mika_ia_reserva: () => semTabela ? { data: null, error: { message: 'no function' } } : { data: reserva, error: null }, mika_ia_soma: (p: any) => { soma.push(p); return { data: 0.12, error: null } } }
-const { alerta } = await import('../../supabase/functions/mika-escreve/index.ts'); const h = G.handler
+const { alerta, acha } = await import('../../supabase/functions/mika-escreve/index.ts'); const h = G.handler
 const chama = async (b: unknown, tk = 'tk-master') => {
   ped = []; soma = []; logs.length = 0; console.log = (...a) => { logs.push(a.join(' ')) }
   const r: Response = await h(new Request('https://x/f', { method: 'POST', headers: tk ? { Authorization: 'Bearer ' + tk } : {}, body: JSON.stringify(b) })); console.log = log0
@@ -40,4 +40,10 @@ semTabela = true; r = await chama(criar([it()])); ok(r.d.codigo === 'sem_tabela'
 Deno.env.delete('ANTHROPIC_API_KEY'); r = await chama(criar([it()])); ok(r.s === 503 && r.d.codigo === 'sem_ia', 'sem chave nenhuma: diz que falta a IA')
 Deno.env.set('CF_AI_TOKEN', 'cf'); Deno.env.set('CF_ACCOUNT_ID', 'c'); responde = () => new Response(JSON.stringify({ result: { response: 'Claro!\n```json\n' + JSON.stringify({ posts: [P()] }) + '\n```' } }))
 r = await chama(criar([it({ img: '/9j/AAAA' })])); ok(r.s === 200 && r.d.uso.ia === 'gratis' && ped[0].u.includes('cloudflare') && !JSON.stringify(ped[0].b).includes('/9j/'), 'sem a chave paga usa a gratuita, sem mandar foto')
+const cf = (o: unknown, st = 200) => new Response(JSON.stringify(o), { status: st }), E = { acao: 'entendi', tema: 'Desenho', ex }, EN = { entendi: 'Vou mostrar unitários.', falta: '' }
+for (const [q, o] of [['objeto pronto', { result: { response: EN } }], ['texto', { result: { response: JSON.stringify(EN) } }], ['formato "choices"', { result: { choices: [{ message: { content: 'ok ' + JSON.stringify(EN) } }] } }], ['embrulhado em properties', { result: { response: { type: 'object', properties: EN } } }]] as const) { responde = () => cf(o); r = await chama(E); ok(r.s === 200 && r.d.entendi === EN.entendi, 'IA gratuita: entende resposta em ' + q) }
+responde = (b) => b.response_format ? cf({ errors: [{ message: "JSON Mode couldn't be met" }] }, 400) : cf({ result: { response: JSON.stringify(EN) } }); r = await chama(E); ok(r.s === 200 && ped.length === 2, 'IA gratuita: se o modo JSON falha, tenta sem ele')
+responde = () => cf({ result: { response: { type: 'object', properties: { entendi: { type: 'string', description: 'segredo do texto' } } } } }); r = await chama(E); ok(r.d.codigo === 'resposta_ruim' && ped.length === 2 && !logs.join().includes('segredo do texto'), 'IA gratuita copiou o modelo: não passa e o registro não guarda texto')
+responde = () => cf({}, 401); r = await chama(E); ok(r.d.codigo === 'chave_ruim' && ped.length === 1, 'IA gratuita: chave recusada não insiste'); ok(acha({ result: { response: [P()] } }, 'posts') !== null, 'lista solta de posts também serve')
+ok(/NÃO edita vídeo/.test(JSON.stringify(ped[0].b)), 'a Mika sabe que não edita vídeo')
 console.log(`\n${n - falhas} passaram, ${falhas} falharam`); Deno.exit(falhas ? 1 : 0)
