@@ -220,7 +220,7 @@ async function abre(page,w,h){
   // vaga aberta em tamanho grande e menu com Minha empresa
   {const pv=await nova(1366,900);await pv.goto(URL);await pv.waitForTimeout(1200);await pv.evaluate(injeta);await pv.waitForTimeout(300);
   await pv.evaluate(()=>{S.redeOn=false;S.cfgOn=false;render();});const mn=await pv.$$eval('.dabas [data-act="dTab"]',x=>x.map(y=>y.getAttribute('data-v')));ok(mn.filter(x=>x==='empresa').length===1&&!mn.includes('inove'),'menu tem Minha empresa e nada da Inove → '+mn.join());
-  await pv.click('.dabas [data-v="empresa"]');await pv.waitForSelector('.cfe');ok(true,'Minha empresa abre a página da empresa');
+  await pv.click('[data-inimais]');await pv.click('.dabas [data-v="empresa"]');await pv.waitForSelector('.cfe');ok(true,'Minha empresa abre a página da empresa');
   for(const adm of [false,true]){const e=await pv.evaluate(adm=>{RL.admin=adm;S.cfgOn=true;S.redeOn=false;S.cfgAba='espelho';render();var t=document.getElementById('main').innerText+cfgMenuHtml(PN()),a=S.cfgAba;RL.admin=false;return [/espelho/i.test(t),!adm&&/inove/i.test(t),a];},adm);ok(!e[0]&&!e[1]&&e[2]==='conta','Conta espelho não existe mais ('+(adm?'master':'usuário comum')+')');}
   await pv.evaluate(()=>{negVagaAdd({cargo:'Cadista <i>',area:'Protético',det:'CLT · Presencial · Seg a sex · Salário a combinar · Exocad · Aceita <b>\nEquipe pequena',lugar:'Campinas / SP'});S.cfgOn=false;S.redeOn=true;S.rede.sec='vagas';render();});
   const id=await pv.evaluate(()=>S.neg.vagas[0].id);ok(/Sua vaga/.test(await pv.$eval('.vrow[data-vgv="'+id+'"]',x=>x.innerText)),'a própria vaga não pede interesse');
