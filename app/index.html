@@ -7964,7 +7964,7 @@ var MAN_CAPS=[
 function manTab(c){return c.tab===undefined?c.id:c.tab;}
 function manFechada(c){var t=manTab(c);return !!t&&!libOk(t);}
 /* "Me explica agora": a Ana mostra a tela sozinha (app/guia.js, carregado só quando a pessoa pede). Só demonstra, não grava nada. */
-function manGuia(id){var vai=function(){manGuiaToca(id);};if(window.Guia){vai();return;}var s=document.createElement('script');s.src='guia.js?v=2';s.onload=vai;s.onerror=function(){toast('Não consegui abrir a explicação. Verifique a internet.');};document.head.appendChild(s);}
+function manGuia(id){var vai=function(){manGuiaToca(id);};if(window.Guia){vai();return;}var s=document.createElement('script');s.src='guia.js?v=3';s.onload=vai;s.onerror=function(){toast('Não consegui abrir a explicação. Verifique a internet.');};document.head.appendChild(s);}
 /* passos próprios de alguns capítulos; os outros usam os textos do manual e a Ana acha o botão citado */
 var MAN_GUIA={
   tipos:[['[data-a=editTipo]|Novo tipo','Toque em + Novo tipo para cadastrar o que você faz.'],['.main [data-a=editTipo]|R$','Cada trabalho tem o preço dele. Toque para mudar.'],['-','O pedido novo passa a calcular o valor com esse preço.']],
@@ -7981,7 +7981,8 @@ var MAN_GUIA={
   clientes:[['.main [data-a=novoCliente]','Para cadastrar, toque em + Cadastrar cliente.','c'],['#cl-nome','Escreva o nome.','t:Marina'],['#cl-sobrenome','E o sobrenome.','t:Exemplo'],['#sheet button|Salvar','No fim, toque em Salvar. Eu não vou salvar este exemplo.']],
   pagto:[['.main [data-a=novoPagamento]','No Financeiro, toque em + Pagamento.','c'],['#pg-cli','Escolha o cliente que pagou e marque os pedidos.'],['#pg-valor','Coloque o valor recebido.','t:100'],['#pg-forma','Escolha a forma de pagamento.'],['#pg-comp','Se tiver, anexe o comprovante.'],['#sheet button|Registrar','Para terminar, toque em Registrar. Eu não vou registrar nada agora.']],
   devendo:[['.main [data-a=cobranca]','Cobrar abre a mensagem pronta, com os pedidos e o Pix. Eu não vou mandar nada.'],['.main [data-a=recebi]','Recebeu? Registre o pagamento por aqui.'],['.main [data-a=extrato]','E aqui você vê o extrato do cliente.']],
-  extratos:[['.main [data-a=extVer]','Toque no cliente para ver os pedidos, os pagamentos e o saldo.']],
+  financeiro:[['.main button|Período','Aqui você escolhe o mês.'],['.main h2|Vendido x Recebido','Este gráfico compara o que você vendeu com o que entrou, mês a mês.'],['.main h2|Quem está devendo','Mais abaixo, quem ainda não pagou.'],['.main h2|Extrato por cliente','Aqui, o resumo de cada cliente.'],['.main h2|Pagamentos recebidos','E aqui, todos os pagamentos que você registrou.'],['.main [data-a=novoPagamento]','Para lançar um novo, toque em + Pagamento.']],
+  extratos:[['.main [data-a=extVer]','Cada linha é um cliente, com o saldo. Toque para abrir.','c'],['#sheet h2','Este é o extrato completo do cliente.'],['#sheet .li,#sheet table,#sheet .card','Aqui estão os pedidos e os pagamentos dele, com o saldo.']],
   pedro:[['[data-pd=pop]','Toque no sino, aqui no topo.','c'],['#pd-in','Escreva o lembrete do seu jeito.','t:ligar para o Dr. Paulo sexta 10h'],['.pd-ok','Toque em Anotar e o Pedro guarda.'],['[data-pd=pg]','Aqui você abre o quadro com todas as tarefas.']]};
 function manGuiaToca(id){var c=MAN_CAPS.filter(function(x){return x.id===id;})[0];if(!c||manFechada(c))return;
   Guia.toca({titulo:c.t,ana:rostoDe(SECS.filter(function(x){return x.id==='ven';})[0],'feliz'),passos:MAN_GUIA[id]||c.p.map(function(x){return ['',x,''];}).concat(c.d?[['','Uma dica: '+c.d,'']]:[]),

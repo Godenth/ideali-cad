@@ -18,7 +18,7 @@ var G=null,CSS='body.gui-on #upd,body.gui-on #toast,body.gui-on .audpop,body.gui
 '@media (max-width:560px){#gui .gu-b{grid-template-columns:44px minmax(0,1fr);padding:12px}#gui .gu-b img{width:44px;height:44px}#gui .gu-r button{flex:1;padding:0 8px}}'+
 '@media (prefers-reduced-motion:reduce){#gui *{transition:none!important;animation:none!important}}';
 /* nada que grave, envie ou apague pode ser clicado pela Ana, mesmo que alguém escreva "c" no passo por engano */
-var PROIBE=/^(salvar|criar pedido|criar meu link|registrar|enviar|mandar|cobrar|gerar|convidar|publicar vaga$|aprovad|arquivar|excluir|apagar|tirar|restaurar|resolvido|desfazer|sair|pronto|entregue|desenho feito|em maquiagem|confirmar|ler texto|anotar)/;
+var PROIBE=/^(salvar|criar pedido|criar meu link|registrar|enviar|mandar|cobrar|gerar|convidar|publicar vaga$|aprovad|arquivar|excluir|apagar|tirar|restaurar|resolvido|desfazer|sair|pronto|entregue|desenho feito|em maquiagem|confirmar|ler texto|anotar|lancar pagamento)/;
 var LIVRE=/^(registrar pagamento|convidar laboratorio)$/;
 function nz(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9/ ]+/g,' ').replace(/\s+/g,' ').trim();}
 function txt(e){return e.innerText||e.value||e.getAttribute('aria-label')||'';}
