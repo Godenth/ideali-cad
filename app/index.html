@@ -9526,6 +9526,7 @@ function rMdTema(t){var D=mdE(),SB=mdSubs(t.id),sb0=SB.filter(function(s){return
 /* modelos de tema: só um começo. Nome, explicação e subpastas a pessoa muda como quiser. */
 var MD_EX='Ex.: São trabalhos que eu desenho no computador. Quero mostrar o capricho no encaixe. É para dentista que ainda não me conhece. Fale simples e leve.';
 var MD_MOD=[
+ {id:'aula',n:'Aula',d:'Você ensina uma parte do seu trabalho',s:['Escaneamento','Desenho','Materiais'],ex:'Ex.: Ensino passo a passo o que o dentista precisa saber para mandar um caso bom. Escreva aqui o que você quer ensinar, com as suas palavras. Fale simples.'},
  {id:'desenho',n:'Vídeos de desenho',d:'A tela do programa, com você desenhando',s:['Protocolos','Facetas','Unitários','Pontes fixas','Placa de bruxismo','Implantes','Provisórios'],ex:'Ex.: São vídeos meus desenhando no computador. Quero mostrar agilidade e cuidado com os detalhes. É para dentista que quer mandar caso digital. Fale simples.'},
  {id:'prontos',n:'Trabalhos prontos',d:'A peça pronta, no modelo ou na bancada',s:['Protocolos','Facetas','Coroas','Pontes fixas','Placas'],ex:'Ex.: São trabalhos que acabaram de ficar prontos. Quero mostrar o acabamento. É para dentista e clínica.'},
  {id:'antes',n:'Antes e depois',d:'A mudança do começo ao fim',s:['Facetas','Coroas','Protocolos'],cx:1,ex:'Ex.: Mostro o modelo antes e o trabalho depois. Sem rosto e sem nome. Quero destacar a forma e a cor.'},
@@ -9646,10 +9647,10 @@ function fMdCfg(){var c=mdCfg();return head('Ajustes da Mika')+'<div class="stac
 
 /* ---------- editor de vídeo (editor-mika.js, roda no navegador; sem serviço pago) ---------- */
 var MD_MUS=[['animada','Animada'],['tecnologica','Tecnológica'],['calma','Calma'],['','Sem música']];
-function mdEditorLib(){if(window.EdMika)return Promise.resolve(window.EdMika);return new Promise(function(ok,no){var s=document.createElement('script');s.type='module';s.src='editor-mika.js?v=5';s.onload=function(){window.EdMika?ok(window.EdMika):no(new Error('Este navegador é antigo demais para editar vídeo. Abra o Ideali no Google Chrome.'));};s.onerror=function(){no(new Error('Não consegui abrir o editor. Confira a internet e tente de novo.'));};document.head.appendChild(s);});}
+function mdEditorLib(){if(window.EdMika)return Promise.resolve(window.EdMika);return new Promise(function(ok,no){var s=document.createElement('script');s.type='module';s.src='editor-mika.js?v=6';s.onload=function(){window.EdMika?ok(window.EdMika):no(new Error('Este navegador é antigo demais para editar vídeo. Abra o Ideali no Google Chrome.'));};s.onerror=function(){no(new Error('Não consegui abrir o editor. Confira a internet e tente de novo.'));};document.head.appendChild(s);});}
 function mdHex(){return '#'+mkCor().map(function(v){return ('0'+v.toString(16)).slice(-2);}).join('');}
 /* a tela do editor fica em estudio-mika.js e só é baixada quando alguém abre um vídeo */
-function mdEstudio(f){mdScript('estudio-mika.js?v=3',function(){return !!window.EstMika;}).then(function(){f(window.EstMika);},function(){toast('Não consegui abrir o editor. Confira a internet e tente de novo.');});}
+function mdEstudio(f){mdScript('estudio-mika.js?v=4',function(){return !!window.EstMika;}).then(function(){f(window.EstMika);},function(){toast('Não consegui abrir o editor. Confira a internet e tente de novo.');});}
 function mdFotosOk(){var D=mdE();return mdNa(D.tema,D.sub).filter(function(f){return mdPronta(f)&&!mdVideo(f);}).sort(function(a,b){return (+mdPr(a,'usos')||0)-(+mdPr(b,'usos')||0);}).slice(0,8);}
 /* música do Drive escolhida no editor: baixa e decodifica */
 function mdTrilha(k){var m=/^d:/.test(k)?mdE().mus.filter(function(x){return 'd:'+x.id===k;})[0]:null;if(!m)return Promise.resolve(null);return mdBaixa(m).then(function(b){return b.arrayBuffer();}).then(function(a){var X=new (window.AudioContext||window.webkitAudioContext)();return X.decodeAudioData(a).then(function(v){X.close();return v;},function(){X.close();throw new Error('Não consegui abrir a música "'+m.name+'". Use MP3 ou WAV.');});});}
@@ -9742,7 +9743,7 @@ document.addEventListener('change',function(e){var i=e.target&&e.target.id;if(i=
 /* ---------- Página ---------- */
 var MK_ABAS=[['semana','Sua semana'],['abastecer','Abastecer a Mika'],['calendario','Calendário'],['posts','Posts prontos'],['desempenho','Desempenho'],['anuncios','Anúncios']];
 /* a semana da Mika fica em semana-mika.js e só é baixada aqui */
-function rMdSemana(){if(window.SemMika)return SemMika.html();if(!rMdSemana.er)mdScript('semana-mika.js?v=1',function(){return !!window.SemMika;}).then(mdR,function(){rMdSemana.er=1;mdR();});return '<section class="card"><p class="mk-vz">'+(rMdSemana.er?'Não consegui abrir esta parte. Confira a internet e atualize a página.':'Abrindo a sua semana…')+'</p></section>';}
+function rMdSemana(){if(window.SemMika)return SemMika.html();if(!rMdSemana.er)mdScript('semana-mika.js?v=2',function(){return !!window.SemMika;}).then(mdR,function(){rMdSemana.er=1;mdR();});return '<section class="card"><p class="mk-vz">'+(rMdSemana.er?'Não consegui abrir esta parte. Confira a internet e atualize a página.':'Abrindo a sua semana…')+'</p></section>';}
 function rMarketingCad(){if(!S.admin){ui.tab='dashboard';ui.sub=null;return rDashboard();}
   var M=mkEst(),s=MK_ABAS.some(function(x){return x[0]===ui.sub;})?ui.sub:'semana',b=function(a,v,l,at){return '<button data-a="'+a+'" data-v="'+v+'" class="'+(at===v?'on':'')+'" aria-pressed="'+(at===v)+'">'+l+'</button>';};
   return '<div class="mk"><div class="mk-top"><div class="seg" aria-label="Partes do Marketing">'+MK_ABAS.map(function(x){return b('sub',x[0],x[1],s);}).join('')+'</div>'+
