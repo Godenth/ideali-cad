@@ -3,9 +3,10 @@
 //   node rede.js dia       → um dia de uso dos 20 robôs, no banco que guarda a história deles
 //   node rede.js dia 7     → 7 dias seguidos, para adiantar
 const fs=require('fs'),path=require('path');const {abre}=require('./banco'),{cria}=require('./servidor'),N=require('./navegador'),{L,cnpj,FRASES}=require('./contas');const A=N.A;
-const modo=process.argv[2]||'dia',REPO=path.join(__dirname,'../..'),DIR=path.join(__dirname,'dados',modo==='testes'?'testes':'dia');
+const modo=require.main===module?process.argv[2]||'dia':'dia',REPO=path.join(__dirname,'../..'),DIR=path.join(__dirname,'dados',modo==='testes'?'testes':'dia');
 const C=k=>L.find(x=>x.k===k),emps=L.filter(x=>x.papel==='empresa'),pros=L.filter(x=>x.papel==='prof');
 let s,nav,reg=[],erros=[],pasta;const conta={};
+const espera=ms=>new Promise(z=>setTimeout(z,ms));
 const limpo=e=>String(e&&e.message||e).replace(/\x1b\[\d+m/g,'').split('\n').slice(0,3).join(' ').slice(0,300);
 function anota(quem,oque,ok,det){reg.push({quem,oque,ok,det:det||''});if(ok)conta[oque]=(conta[oque]||0)+1;if(!ok||modo==='testes')console.log((ok?'PASSOU  ':'FALHOU  ')+quem+' · '+oque+(det?' · '+det:''));}
 // fala direto com o servidor, como a conta (para conferir as regras sem a tela)
@@ -23,7 +24,7 @@ async function prepara(){
   await s.sql("insert into public.odo_membros(user_id,dono_id,ativo) select f.id,d.id,true from auth.users f, auth.users d where f.email=$1 and d.email=$2",[C('F1').email,C('E1').email]);
   for(const c of pros)await como(c,async p=>{await passo(p,c,'completar o currículo',()=>A.perfil(p,{aberto:c.k!=='P10',resumo:c.resumo,softs:c.softs.map(x=>[x,'a']),exp:c.anos?[{cargo:c.cargo,empresa:c.antes,tipo:'CLT',anos:c.anos}]:[]}));});}
 async function selos(){const M=C('M1');await como(M,async p=>{for(const c of emps.filter(x=>x.selo))await passo(p,M,'aprovar selo',async()=>{await A.decide(p,c.emp,'aprovar');return c.emp;});});}
-const vagasDe=async c=>(await s.sql("select dados->'vagas' v from odo_empresas where nome=$1",[c.emp]))[0].v||[];
+const vagasDe=async c=>(await s.sql("select dados->'vagas' v from odo_empresas where user_id=(select id from auth.users where email=$1)",[c.email]))[0].v||[];
 // conferências que valem para qualquer dia
 async function confere(){const Z={k:'Conferência'};let ruins=[],func,vaz=[];
   for(const c of L){const a=await api(c),r=(await a.rpc('odo_rede_meus_contatos')).d;if(c.papel==='func')func=r.length;r.forEach(x=>{if(x.status!=='aceito'&&x.contato)ruins.push(c.k);if(x.status==='aceito'&&!(x.contato&&x.contato.nome&&x.contato.whats))vaz.push(c.k);});
@@ -81,31 +82,44 @@ async function testes(){const E1=C('E1'),E3=C('E3'),E4=C('E4'),E5=C('E5'),E6=C('
 
 // um dia de uso, com sorteio
 function sorteio(n){let x=n>>>0;return ()=>{x=(x+0x6D2B79F5)|0;let t=Math.imul(x^x>>>15,1|x);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
-async function dia(semente){const r=sorteio(semente),um=a=>a[Math.floor(r()*a.length)],mist=a=>a.map(x=>[r(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+// quantos pedidos ainda cabem hoje (o Ideali deixa 20 por dia)
+const cabem=async c=>19-(await s.sql("select count(*)::int n from odo_rede_contatos where de_user=(select id from auth.users where email=$1) and criado_em>now()-interval '1 day'",[c.email]))[0].n;
+const QUER={clinica:['Dentista','ASB / TSB','Corporativo'],lab:['Protético'],dental:['Corporativo','ASB / TSB'],escola:['Corporativo','Estudante']}; // quem cada empresa procura
+function turnos(r){const um=a=>a[Math.floor(r()*a.length)],mist=a=>a.map(x=>[r(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
   const responde=async(p,c)=>{for(const x of (await (await api(c)).rpc('odo_rede_meus_contatos')).d.filter(x=>x.lado==='recebido'&&x.status==='enviado').slice(0,5)){const sim=r()<.7;await passo(p,c,sim?'aceitar contato':'recusar contato',()=>A.responde(p,x.id,sim));}};
-  for(const c of mist(emps))await como(c,async p=>{let v=await vagasDe(c);
+  const empresa=c=>como(c,async p=>{let v=await vagasDe(c);
     if(v.length&&(v.length>3||r()<.5))await passo(p,c,'tirar vaga do ar',async()=>{const x=v[v.length-1];await A.tira(p,x.id);exige(!(await vagasDe(c)).some(y=>y.id===x.id),'continua no banco');});
     await passo(p,c,'publicar vaga',async()=>{const x=await A.publica(p,um(FRASES[c.tipo]));exige((await vagasDe(c)).some(y=>y.id===x.id),'não gravou');return x.cargo;});
     if(r()<.4)await passo(p,c,'editar vaga',async()=>{const x=(await vagasDe(c))[0],t='Entrevistas às '+um(['segundas','terças','quartas','quintas'])+', às '+(8+Math.floor(r()*9))+'h';await A.edita(p,x.id,t);exige((await vagasDe(c)).find(y=>y.id===x.id).det.includes(t),'não gravou');});
-    if(c.selo&&r()<.6){const id=await p.evaluate(()=>REDE_PROFS.filter(x=>!(S.rede.cont||{})[x.id]).map(x=>x.id));if(id.length)await passo(p,c,'chamar profissional',()=>A.contato(p,um(id)));}});
-  for(const c of mist(pros))await como(c,async p=>{const V=await p.evaluate(()=>todasVagas().map(x=>x.v.id).filter(i=>!(S.rede.vint||{})[i]));
-    for(const v of mist(V).slice(0,1+Math.floor(r()*3)))await passo(p,c,'enviar interesse na vaga',()=>A.interesse(p,v));
-    if(r()<.3){const E=await p.evaluate(()=>[].concat(REDE_EMP.labs,REDE_EMP.clinicas,REDE_EMP.comercio).map(e=>e.id).filter(i=>/^E\d/.test(i)&&!(S.rede.cont||{})[i]));if(E.length)await passo(p,c,'pedir contato com empresa',()=>A.contato(p,um(E)));}
+    if(c.selo&&r()<.6&&await cabem(c)>0){const id=await p.evaluate(a=>REDE_PROFS.filter(x=>a.includes(x.prof)&&!(S.rede.cont||{})[x.id]).map(x=>x.id),QUER[c.tipo]);if(id.length)await passo(p,c,'chamar profissional',()=>A.contato(p,um(id)));}});
+  const prof=c=>como(c,async p=>{const V=await p.evaluate(a=>todasVagas().filter(x=>x.a===a).map(x=>x.v.id).filter(i=>!(S.rede.vint||{})[i]),c.prof==='Estudante'?'Estágio':c.prof); // só vagas da área dele
+    
+    for(const v of mist(V).slice(0,Math.max(0,Math.min(await cabem(c),1+Math.floor(r()*3)))))await passo(p,c,'enviar interesse na vaga',()=>A.interesse(p,v));
+    if(r()<.3&&await cabem(c)>0){const E=await p.evaluate(()=>[].concat(REDE_EMP.labs,REDE_EMP.clinicas,REDE_EMP.comercio).map(e=>e.id).filter(i=>/^E\d/.test(i)&&!(S.rede.cont||{})[i]));if(E.length)await passo(p,c,'pedir contato com empresa',()=>A.contato(p,um(E)));}
     if(r()<.2){const x=(await (await api(c)).rpc('odo_rede_meus_contatos')).d.find(x=>x.lado==='enviado'&&x.status==='enviado');if(x)await passo(p,c,'cancelar pedido',()=>A.cancela(p,x.id));}
     if(r()<.3)await passo(p,c,'mudar o perfil',async()=>{const t=c.resumo+' Disponível a partir do dia '+(1+Math.floor(r()*28))+'.';await A.perfil(p,{resumo:t});exige((await s.sql('select 1 from odo_perfis where resumo=$1',[t])).length,'não gravou');});
     await responde(p,c);});
-  for(const c of mist(emps))await como(c,p=>responde(p,c));
+  return {mist,um,empresa,prof,responde:c=>como(c,p=>responde(p,c))};}
+async function dia(semente){const t=turnos(sorteio(semente));for(const c of t.mist(emps))await t.empresa(c);for(const c of t.mist(pros))await t.prof(c);
+  for(const c of t.mist(emps))await t.responde(c);
   for(const c of [C('F1'),C('M1')])await como(c,async p=>{await passo(p,c,'entrar e olhar a Rede',async()=>{for(const x of ['vagas','profs','clinicas','contatos'])await N.secao(p,x);});});
   await confere();}
+// ao vivo (ver.js): um robô de cada vez, sem parar, enquanto a tela estiver aberta
+async function movimento(o){s=o.s;nav=o.nav;pasta=path.join(__dirname,'relatorios','ao-vivo');fs.mkdirSync(pasta,{recursive:true});
+  if(!fs.existsSync(path.join(DIR,'pronto'))){o.diz('Criando as 20 contas. Só na primeira vez, uns 3 minutos...');await prepara();await selos();fs.writeFileSync(path.join(DIR,'pronto'),'');}
+  o.pronto();const t=turnos(Math.random);let ult='';while(!o.fim()){if(o.pausa()){await espera(1000);continue;}reg=[];erros=[];const c=t.um(emps.concat(pros).filter(x=>x.k!==ult));ult=c.k;o.agora(c);
+    try{await (c.papel==='empresa'?(Math.random()<.5?t.empresa(c):t.responde(c)):t.prof(c));}catch(e){if(!o.fim())console.log('Tropeçou em '+c.k+': '+limpo(e));}
+    o.agora(null);for(let i=0;i<o.folga&&!o.fim();i++)await espera(1000);}}
 
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function relatorio(t,seg){const f=reg.filter(x=>!x.ok),fotos=fs.readdirSync(pasta).filter(x=>x.endsWith('.png'));const l=x=>'<tr class="'+(x.ok?'':'f')+'"><td>'+(x.ok?'PASSOU':'FALHOU')+'</td><td>'+esc(x.quem)+'</td><td>'+esc(x.oque)+'</td><td>'+esc(x.det)+'</td></tr>';
   fs.writeFileSync(path.join(pasta,'relatorio.html'),'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+t+'</title><style>body{font:16px system-ui;max-width:1000px;margin:24px auto;padding:0 16px;color:#172033}table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid #dde3ee;text-align:left;vertical-align:top}.f{background:#fdecec}img{max-width:100%;border:1px solid #ccd}</style><h1>'+t+'</h1><p><b>'+(reg.length-f.length)+' passaram, '+f.length+' falharam</b>, em '+seg+' segundos. Banco de teste, dados inventados.</p>'+
     (f.length?'<h2>Falhas</h2><table>'+f.map(l).join('')+'</table>':'')+'<h2>O que os robôs fizeram</h2><table>'+Object.entries(conta).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+v+'</td></tr>').join('')+'</table><h2>Lista completa</h2><table>'+reg.map(l).join('')+'</table>'+
     (s.naoFeito.size?'<h2>Partes do servidor não imitadas</h2><p>'+[...s.naoFeito].map(esc).join('<br>')+'</p>':'')+fotos.map(x=>'<h3>'+x+'</h3><img loading="lazy" src="'+x+'">').join(''));return f.length;}
-(async()=>{if(!['testes','dia'].includes(modo)){console.log('Use: node rede.js testes  |  node rede.js dia [quantos]');process.exit(2);}
+module.exports={movimento,DIR};
+if(require.main===module)(async()=>{if(!['testes','dia'].includes(modo)){console.log('Use: node rede.js testes  |  node rede.js dia [quantos]');process.exit(2);}
   if(modo==='testes'||!fs.existsSync(path.join(DIR,'pronto'))||!fs.existsSync(path.join(DIR,'migrations.json')))fs.rmSync(DIR,{recursive:true,force:true});
-  const trava=path.join(__dirname,'dados','.rodando');fs.mkdirSync(path.dirname(trava),{recursive:true});if(fs.existsSync(trava)&&Date.now()-fs.statSync(trava).mtimeMs<36e5){console.log('Os robôs já estão rodando. Se travou, rode: node limpar.js trava');process.exit(3);}fs.writeFileSync(trava,'');
+  const trava=path.join(__dirname,'dados','.rodando');fs.mkdirSync(path.dirname(trava),{recursive:true});if(fs.existsSync(trava)&&Date.now()-fs.statSync(trava).mtimeMs<18e4){console.log('Os robôs já estão rodando. Se travou, rode: node limpar.js trava');process.exit(3);}fs.writeFileSync(trava,'');setInterval(()=>{try{fs.writeFileSync(trava,'');}catch(_){}},6e4).unref();
   let cod=1,b;try{b=await abre(path.join(DIR,'banco'),REPO,console.log);s=cria(b.db);nav=await N.navegador(s);const q=modo==='testes'?1:Math.min(60,Math.max(1,+process.argv[3]||1));let falhas=0;
     const pronto=path.join(DIR,'pronto');
     for(let i=0;i<q;i++){reg=[];erros=[];Object.keys(conta).forEach(k=>delete conta[k]);const t0=Date.now(),nd=new Date(t0-3*36e5).toISOString().slice(0,16).replace('T','-').replace(':','h');pasta=path.join(__dirname,'relatorios',modo+'-'+nd+(q>1?'-'+(i+1):''));fs.mkdirSync(pasta,{recursive:true});

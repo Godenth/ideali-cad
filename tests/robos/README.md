@@ -6,6 +6,7 @@ O navegador dos robôs não tem saída para a internet: nada chega ao banco real
 - `1-instalar.bat`: instala (uma vez) e roda os testes completos.
 - `2-ligar-todo-dia.bat` / `3-desligar.bat`: liga e desliga o uso diário, às 10h20.
 - `rodar-dia.bat` (o que roda às 10h20): baixa a versão mais nova do main; se mudou, roda os testes completos; depois faz o dia de uso. O resultado fica em `relatorios/ultimo.txt`. Usar numa pasta só dos robôs, no ramo main.
+- `4-ver-os-robos.bat`: a Rede ao vivo. Mostra os 20 robôs trabalhando, a lista do que está acontecendo e deixa entrar na conta de qualquer um. Usa a mesma história do dia a dia; se estiver aberta às 10h20, a rodada daquele dia é pulada.
 - `node rede.js testes`: roteiro completo, com banco zerado. Rodar antes de publicar mudança na Rede.
 - `node rede.js dia` ou `node rede.js dia 7`: um dia de uso, ou vários seguidos.
 - `node limpar.js`: apaga o banco de teste e os relatórios.

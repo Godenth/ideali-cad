@@ -3,8 +3,9 @@ const fs=require('fs'),path=require('path');const {chromium,devices}=require('pl
 const REPO=path.join(__dirname,'../..'),APP='http://ideali.teste/odonto/app/index.html';
 const TIPO={html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',webp:'image/webp',png:'image/png',jpg:'image/jpeg',json:'application/json',woff2:'font/woff2'};
 const LIB=path.join(__dirname,'node_modules/@supabase/supabase-js/dist/umd/supabase.js');
-async function navegador(srv){const b=await chromium.launch(Object.assign({args:['--host-resolver-rules=MAP * ~NOTFOUND']},process.env.CHROME?{executablePath:process.env.CHROME}:{}));const bloqueados=new Set();
-  async function abre(cel){const c=await b.newContext(Object.assign(cel?{...devices['iPhone 13'],defaultBrowserType:undefined}:{viewport:{width:1366,height:850}},{reducedMotion:'reduce',serviceWorkers:'block',locale:'pt-BR',timezoneId:'America/Sao_Paulo'}));
+// ver=true: janela na tela, para o dono passear pela Rede de teste (ver.js)
+async function navegador(srv,ver){const b=await chromium.launch(Object.assign({headless:!ver||!!process.env.ESCONDIDO,args:['--host-resolver-rules=MAP * ~NOTFOUND'].concat(ver?['--start-maximized']:[])},process.env.CHROME?{executablePath:process.env.CHROME}:{}));const bloqueados=new Set();
+  async function abre(cel){const c=await b.newContext(Object.assign(cel?{...devices['iPhone 13'],defaultBrowserType:undefined}:ver&&!process.env.ESCONDIDO?{viewport:null}:{viewport:{width:1366,height:850}},{reducedMotion:ver?'no-preference':'reduce',serviceWorkers:'block',locale:'pt-BR',timezoneId:'America/Sao_Paulo'}));
     await c.routeWebSocket(/.*/,w=>{bloqueados.add('tempo real');w.close();});
     await c.route('**/*',async r=>{const q=r.request(),u=new URL(q.url());
       if(u.hostname==='ideali.teste'){const f=path.normalize(path.join(REPO,decodeURIComponent(u.pathname)));if(!f.startsWith(REPO)||!fs.existsSync(f)||fs.statSync(f).isDirectory())return r.fulfill({status:404,body:''});return r.fulfill({body:fs.readFileSync(f),contentType:TIPO[f.split('.').pop()]||'application/octet-stream'});}

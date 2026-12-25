@@ -12,7 +12,9 @@ function atualiza(){const ramo=git('rev-parse','--abbrev-ref','HEAD');if(!ramo.o
   if(git('rev-parse','HEAD').t===antes)return 'Já estava na versão mais nova.';
   if(lock()!==l){const o={cwd:__dirname,stdio:'inherit',shell:true};if(spawnSync('npm ci',o).status!==0||spawnSync('npx playwright install chromium',o).status!==0)return 'Versão nova baixada, mas FALHOU a instalação das peças. Rode o 1-instalar.bat.';}
   return 'Versão nova baixada.';}
-console.log(new Date().toLocaleString('pt-BR'));console.log(atualiza());
+console.log(new Date().toLocaleString('pt-BR'));
+const T=path.join(__dirname,'dados','.rodando');if(fs.existsSync(T)&&Date.now()-fs.statSync(T).mtimeMs<18e4){console.log('A Rede dos robôs está aberta na tela, então o movimento de hoje é por lá. Os testes ficam para a próxima rodada.\nPULOU HOJE');process.exit(0);}
+console.log(atualiza());
 const v=git('rev-parse','--short','HEAD').t,arq=path.join(__dirname,'dados','versao-testada.txt'),ja=fs.existsSync(arq)?fs.readFileSync(arq,'utf8'):'';console.log('Versão do Ideali: '+(v||'?'));
 let ok=true;if(v&&v!==ja){console.log('\n== Testes completos da versão nova ==');ok=roda('rede.js','testes');ok=roda('vaga-gravada.teste.js')&&ok;if(ok)fs.writeFileSync(arq,v);}
 console.log('\n== Dia de uso ==');ok=roda('rede.js','dia')&&ok;console.log(ok?'\nTUDO CERTO':'\nTEM FALHA: veja a pasta relatorios');process.exit(ok?0:1);
