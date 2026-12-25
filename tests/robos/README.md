@@ -19,5 +19,8 @@ O cadastro é preenchido de uma vez, sem clicar pergunta por pergunta. A vaga co
 
 ## Robôs no Ideali de verdade (só a master vê)
 
-Precisa da atualização 114. `5-preparar-robos-no-ideali.bat` sorteia as senhas (ficam em `dados/`, fora do GitHub) e cria o `dados/robos-no-ideali.sql`, que o dono roda no Supabase. `6-ligar-robos-no-ideali.bat` põe os 19 robôs para trabalhar enquanto a janela estiver aberta. Prova do isolamento: `node real.teste.js`.
+Precisa da atualização 114. `5-preparar-robos-no-ideali.bat` sorteia as senhas (ficam em `dados/`, fora do GitHub) e cria o `dados/robos-no-ideali.sql`, que o dono roda no Supabase. `6-ligar-robos-no-ideali.bat` põe os robôs para trabalhar enquanto a janela estiver aberta. Prova do isolamento: `node real.teste.js`.
 Apagar todos: `delete from auth.users where id in (select user_id from public.odo_robos);`
+
+### Até 200 robôs
+`node real-mais.js` cria o `dados/robos-ate-200.sql` (mais 181 contas, de `contas-mais.js`: pessoa física de todos os cargos, donos de empresa e donos que também procuram trabalho). Rodar uma vez no Supabase, com os 19 já no banco, e reabrir o `6-ligar-robos-no-ideali.bat`: 3 por vez, uma volta por todos em umas 2 horas e meia.
