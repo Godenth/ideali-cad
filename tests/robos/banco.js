@@ -28,11 +28,14 @@ alter default privileges in schema public grant all on tables to anon, authentic
 async function abre(dir,repo,log=()=>{}){
   const novo=!fs.existsSync(path.join(dir,'PG_VERSION'));if(novo)fs.mkdirSync(dir,{recursive:true});
   const db=new PGlite(dir);await db.waitReady;const avisos=[];
-  if(novo){await db.exec(STUB);const M=path.join(repo,'supabase/migrations');
-    for(const f of fs.readdirSync(M).filter(x=>x.endsWith('.sql')).sort()){
+  // guarda quais migrations já rodaram: banco antigo recebe só as novas
+  const LISTA=path.join(dir,'..','migrations.json'),M=path.join(repo,'supabase/migrations'),ja=novo?[]:JSON.parse(fs.readFileSync(LISTA,'utf8')),faltam=fs.readdirSync(M).filter(x=>x.endsWith('.sql')&&!ja.includes(x)).sort();
+  if(novo)await db.exec(STUB);
+  if(faltam.length){
+    for(const f of faltam){
       const s=fs.readFileSync(path.join(M,f),'utf8').replace(/create extension[^;]*;/gi,'');
       try{await db.exec(s);}catch(e){avisos.push(f+': '+e.message);try{await db.exec('rollback');}catch(_){}}
       await db.exec('reset role; reset search_path');}
-    log('banco criado; migrations com aviso: '+avisos.length);fs.writeFileSync(path.join(dir,'..','migrations-avisos.txt'),avisos.join('\n'));}
+    fs.writeFileSync(LISTA,JSON.stringify(ja.concat(faltam)));log((novo?'banco criado':'migrations novas: '+faltam.join(', '))+'; com aviso: '+avisos.length+(novo?'':' '+avisos.join(' | ')));fs.writeFileSync(path.join(dir,'..','migrations-avisos.txt'),avisos.join('\n'));}
   return {db,novo,avisos};}
 module.exports={abre};

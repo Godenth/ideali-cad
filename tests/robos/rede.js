@@ -104,7 +104,7 @@ function relatorio(t,seg){const f=reg.filter(x=>!x.ok),fotos=fs.readdirSync(past
     (f.length?'<h2>Falhas</h2><table>'+f.map(l).join('')+'</table>':'')+'<h2>O que os robôs fizeram</h2><table>'+Object.entries(conta).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+v+'</td></tr>').join('')+'</table><h2>Lista completa</h2><table>'+reg.map(l).join('')+'</table>'+
     (s.naoFeito.size?'<h2>Partes do servidor não imitadas</h2><p>'+[...s.naoFeito].map(esc).join('<br>')+'</p>':'')+fotos.map(x=>'<h3>'+x+'</h3><img loading="lazy" src="'+x+'">').join(''));return f.length;}
 (async()=>{if(!['testes','dia'].includes(modo)){console.log('Use: node rede.js testes  |  node rede.js dia [quantos]');process.exit(2);}
-  if(modo==='testes'||!fs.existsSync(path.join(DIR,'pronto')))fs.rmSync(DIR,{recursive:true,force:true});
+  if(modo==='testes'||!fs.existsSync(path.join(DIR,'pronto'))||!fs.existsSync(path.join(DIR,'migrations.json')))fs.rmSync(DIR,{recursive:true,force:true});
   const trava=path.join(__dirname,'dados','.rodando');fs.mkdirSync(path.dirname(trava),{recursive:true});if(fs.existsSync(trava)&&Date.now()-fs.statSync(trava).mtimeMs<36e5){console.log('Os robôs já estão rodando. Se travou, rode: node limpar.js trava');process.exit(3);}fs.writeFileSync(trava,'');
   let cod=1,b;try{b=await abre(path.join(DIR,'banco'),REPO,console.log);s=cria(b.db);nav=await N.navegador(s);const q=modo==='testes'?1:Math.min(60,Math.max(1,+process.argv[3]||1));let falhas=0;
     const pronto=path.join(DIR,'pronto');
@@ -113,4 +113,4 @@ function relatorio(t,seg){const f=reg.filter(x=>!x.ok),fotos=fs.readdirSync(past
       const seg=Math.round((Date.now()-t0)/1e3),f=relatorio(modo==='testes'?'Testes da Rede':'Dia dos robôs na Rede',seg);falhas+=f;
       const lin=nd+';'+modo+';'+(reg.length-f)+';'+f+';'+seg+'\n',H=path.join(__dirname,'relatorios','historico.csv');if(!fs.existsSync(H))fs.writeFileSync(H,'quando;modo;passaram;falharam;segundos\n');fs.appendFileSync(H,lin);
       console.log('\n'+(reg.length-f)+' passaram, '+f+' falharam, '+seg+' s → '+path.relative(process.cwd(),path.join(pasta,'relatorio.html')));if(s.naoFeito.size)console.log('não imitado: '+[...s.naoFeito].join(' | '));}
-    cod=falhas?1:0;}catch(e){console.error('PAROU: '+(e.stack||e));}finally{if(nav)await nav.fecha().catch(()=>{});if(b)await b.db.close().catch(()=>{});fs.rmSync(trava,{force:true});process.exit(cod);}})();
+    cod=falhas?1:0;}catch(e){console.error('PAROU: '+(e.stack||e));try{const H=path.join(__dirname,'relatorios');fs.mkdirSync(H,{recursive:true});fs.appendFileSync(path.join(H,'historico.csv'),new Date(Date.now()-3*36e5).toISOString().slice(0,16).replace('T','-').replace(':','h')+';'+modo+';PAROU;;\n');}catch(_){}}finally{if(nav)await nav.fecha().catch(()=>{});if(b)await b.db.close().catch(()=>{});fs.rmSync(trava,{force:true});process.exit(cod);}})();
