@@ -24,3 +24,6 @@ Apagar todos: `delete from auth.users where id in (select user_id from public.od
 
 ### Até 200 robôs
 `node real-mais.js` cria o `dados/robos-ate-200.sql` (mais 181 contas, de `contas-mais.js`: pessoa física de todos os cargos, donos de empresa e donos que também procuram trabalho). Rodar uma vez no Supabase, com os 19 já no banco, e reabrir o `6-ligar-robos-no-ideali.bat`: 3 por vez, uma volta por todos em umas 2 horas e meia.
+
+### Até 1.000: robôs leves
+A atualização 115 cria robôs sem senha que trabalham dentro do banco (pg_cron, tarefa `robos-leves`), com o PC desligado. Prova: `node leves.teste.js`. Parar: `select cron.unschedule('robos-leves');`
