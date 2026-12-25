@@ -38,7 +38,7 @@ const kpi = (p, l) => p.evaluate(l => { const k = [...document.querySelectorAll(
   ok(!(await p.evaluate(() => __CHAMADAS.some(x => /instagram|ads/.test(x)))), 'comum: nenhuma função de marketing é chamada'); await foto(p, 'comum-mais'); await p.context().close();
   // menu master
   p = await abre(b, { db: banco({ ads: true }) }); ok(await p.evaluate(() => MENU.every(g => g[1].every(x => !!ICON[x[0]]))), 'todo item do menu tem ícone');
-  await foto(p, 'menu'); await p.click('.mh-c[data-v="marketing"]'); await p.waitForTimeout(600); await p.click('.mk [data-a="sub"][data-v="desempenho"]'); await p.waitForTimeout(500);
+  await foto(p, 'menu'); await p.click('.mh-c[data-v="marketing"]'); await p.waitForSelector('.ch'); await p.click('.ch [data-a="sub"][data-v="semana"]'); await p.waitForTimeout(300); await p.click('.mk [data-a="sub"][data-v="desempenho"]'); await p.waitForTimeout(500);
   // desempenho
   ok(await kpi(p, 'Alcance') === '3.000' && await kpi(p, 'Curtidas') === '180', 'desempenho: somas de 30 dias certas e só da própria conta');
   ok(await kpi(p, 'Engajamento') === '10,0%' && await kpi(p, 'Seguidores') === '500' && await kpi(p, 'Seguidores ganhos') === '+60', 'desempenho: engajamento, seguidores e ganhos certos');
