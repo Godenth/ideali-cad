@@ -60,7 +60,7 @@ const MUSICAS = {
   calma: { bpm: 84, ac: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [55, 59, 62, 65]], bat: 0, arp: 1 },
 };
 const musicas = Object.keys(MUSICAS);
-async function som(P, dur, nome, voz, trilha, de = 0) {
+async function som(P, dur, nome, voz, trilha, de = 0, fx = true) {
   const X = new OfflineAudioContext(2, Math.ceil(dur * SR), SR), fim = X.createDynamicsCompressor(); fim.threshold.value = -14; fim.ratio.value = 5; const mestre = X.createGain(); mestre.gain.value = .92; fim.connect(mestre).connect(X.destination);
   const rb = X.createBuffer(1, SR, SR), rd = rb.getChannelData(0); let sem = 7; for (let i = 0; i < SR; i++) { sem = sem * 16807 % 2147483647; rd[i] = sem / 1073741823.5 - 1; }
   const toca = (tp, f, t, d, v, sd, q) => { if (t >= dur) return; const o = X.createOscillator(), g = X.createGain(); o.type = tp; o.frequency.setValueAtTime(f, t); if (q) o.frequency.exponentialRampToValueAtTime(q, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(sd); o.start(t); o.stop(t + d + .02); };
@@ -77,10 +77,10 @@ async function som(P, dur, nome, voz, trilha, de = 0) {
   }
   /* música escolhida pela pessoa: nivela o volume, repete se for curta e abaixa quando tem voz */
   if (trilha) { const c = trilha.getChannelData(0); let e = 0, k = 0; for (let i = 0; i < c.length; i += 97) { e += c[i] * c[i]; k++; } const base = lim(.13 / Math.sqrt(e / k || 1), .1, 3), s = X.createBufferSource(), g = X.createGain(), b = voz ? base * .32 : base; s.buffer = trilha; s.loop = true; g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(b, .2); if (voz) { const f = Math.min(dur - 2.2, .3 + voz.duration); g.gain.setValueAtTime(b, f); g.gain.linearRampToValueAtTime(base * .9, f + .6); } g.gain.setValueAtTime(voz ? base * .9 : b, dur - 1.4); g.gain.linearRampToValueAtTime(0, dur - .05); de = lim(de, 0, Math.max(0, trilha.duration - 3)); s.loopStart = de; s.loopEnd = trilha.duration; s.connect(g).connect(fim); s.start(0, de); }
-  /* efeitos */
-  P.cortes.forEach(t => ruido(t - .16, .42, .34, 'bandpass', 380, 4200, fim, true)); toca('sine', 95, P.t0, .7, .7, fim, 34);
+  /* efeitos sonoros: a pessoa decide se ficam */
+  if (fx) { P.cortes.forEach(t => ruido(t - .16, .42, .34, 'bandpass', 380, 4200, fim, true)); toca('sine', 95, P.t0, .7, .7, fim, 34);
   P.pops.forEach((t, i) => { toca('sine', 520 + (i % 3) * 90, t, .1, .16, fim, 980); }); P.palavras.forEach(t => toca('triangle', 1250, t, .045, .05, fim));
-  [76, 83, 88].forEach((n, i) => toca('sine', nota(n), P.t1 + .32 + i * .09, 1.3, .15, fim));
+  [76, 83, 88].forEach((n, i) => toca('sine', nota(n), P.t1 + .32 + i * .09, 1.3, .15, fim)); }
   if (voz) { const s = X.createBufferSource(), g = X.createGain(); s.buffer = voz; let mx = 0; for (const v of voz.getChannelData(0)) mx = Math.max(mx, Math.abs(v)); g.gain.value = mx ? Math.min(6, .95 / mx) : 1; s.connect(g).connect(fim); s.start(.3); }
   const B = await X.startRendering(); /* volume de rede social, com limite macio para não estourar */
   let e = 0, k = 0; const C = [B.getChannelData(0), B.getChannelData(1)]; for (let i = Math.floor(P.t0 * SR); i < P.t1 * SR && i < B.length; i += 7) { e += C[0][i] * C[0][i]; k++; } const G2 = k && e ? lim(.17 / Math.sqrt(e / k), .5, 4) : 1;
@@ -161,7 +161,7 @@ async function renderiza(blob, R, prog = () => {}, para = () => false) {
   const cfg = { codec: 'avc', bitrate: 7e6, keyFrameInterval: 2 }; if (!(await M.canEncodeVideo('avc', { width: W, height: H, bitrate: 7e6 }))) throw new Error('Este navegador não consegue gerar vídeo para o Instagram. Abra o Ideali no Google Chrome e tente de novo.');
   if (!(await M.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: SR, bitrate: 160e3 }))) (await import('./lib/mediabunny-aac-encoder.min.mjs')).registerAacEncoder();
   await letras();
-  const audio = await som(P, dur, R.musica, R.voz, R.trilha, R.trilhaDe || 0); prog(.04);
+  const audio = await som(P, dur, R.musica, R.voz, R.trilha, R.trilhaDe || 0, !R.semFx); prog(.04);
   const cv = canvas(W, H), g = cv.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high';
   const out = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new M.BufferTarget() }), vs = new M.CanvasSource(cv, cfg), as = new M.AudioBufferSource({ codec: 'aac', bitrate: 160e3 }); out.addVideoTrack(vs, { frameRate: FPS }); out.addAudioTrack(as); await out.start(); await as.add(audio); as.close();
   const Q = [...Array(N)].map((_, n) => onde(n / FPS)), it = FT ? (async function* () { for (const q of Q) { const s0 = S[q.i]; yield { canvas: FT[q.i < 0 || !s0 ? FT.length - 1 : s0.foto] }; } })() : new M.CanvasSink(V.v, { poolSize: 2 }).canvasesAtTimestamps(Q.map(q => V.ini + lim(q.t, 0, Math.max(0, V.dur - .04))));
@@ -172,6 +172,14 @@ async function renderiza(blob, R, prog = () => {}, para = () => false) {
     await vs.add(n / FPS, 1 / FPS); n++; if (n % 6 === 0) { prog(.04 + .95 * n / N); await new Promise(r => setTimeout(r, 0)); }
   }
   vs.close(); await out.finalize(); V.input.dispose?.(); prog(1); return { blob: new Blob([out.target.buffer], { type: 'video/mp4' }), dur, cortes: S.length };
+}
+/* troca só o som de um vídeo já pronto (a imagem é copiada, sem refazer): serve para deixar ou retirar os efeitos no fim */
+async function trocaSom(blob, R, info) {
+  const FT = R.fotos && R.fotos.length ? R.fotos : null, D = diretor(R, FT ? { w: FT[0].width, h: FT[0].height, dur: 99 } : info, FT, 1), V = await abre(blob), M = V.M;
+  if (!(await M.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: SR, bitrate: 160e3 }))) (await import('./lib/mediabunny-aac-encoder.min.mjs')).registerAacEncoder();
+  const audio = await som(D.P, D.dur, R.musica, R.voz, R.trilha, R.trilhaDe || 0, !R.semFx), out = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new M.BufferTarget() }), vs = new M.EncodedVideoPacketSource(V.v.codec), as = new M.AudioBufferSource({ codec: 'aac', bitrate: 160e3 });
+  out.addVideoTrack(vs, { frameRate: FPS }); out.addAudioTrack(as); await out.start(); await as.add(audio); as.close(); const cfg = await V.v.getDecoderConfig(); let um = true;
+  for await (const p of new M.EncodedPacketSink(V.v).packets()) { await vs.add(p, um ? { decoderConfig: cfg } : undefined); um = false; } vs.close(); await out.finalize(); V.input.dispose?.(); return new Blob([out.target.buffer], { type: 'video/mp4' });
 }
 /* prévia ao vivo: toca o vídeo original no ritmo dos cortes, com letras, efeitos, voz e música, sem gerar arquivo.
    o: {url|null, fotos|null, quadro (imagem de reserva), info:{w,h,dur}, R, ao(t, tocando), erro(msg)}; R.ig = {u, v} toca a prévia da música do Instagram */
@@ -186,7 +194,7 @@ function previa(cv, o) {
   const fala = () => { cala(); if (!toca_ || mudo) return; if (!X) X = new (window.AudioContext || window.webkitAudioContext)(); if (X.state === 'suspended') X.resume(); if (som_ && t < som_.duration) { fonte = X.createBufferSource(); fonte.buffer = som_; fonte.connect(X.destination); fonte.start(0, t); }
     if (R.ig && R.ig.u) { if (!ia || ia._u !== R.ig.u) { ia = new Audio(R.ig.u); ia._u = R.ig.u; ia.onerror = () => { if (vivo && R.ig && ia._u === R.ig.u && o.erro) o.erro(R.ig.id); }; } ia.volume = R.ig.v / 100; try { ia.currentTime = t; } catch (e) { } ia.play().catch(() => { }); } };
   /* o som é misturado de novo só quando muda algo que se ouve */
-  const mistura = ja => { const c = [R.musica, R.trilhaDe || 0, R.trilha ? R.trilha.length : 0, R.voz ? R.voz.length + ':' + R.voz.duration : 0, D.dur, D.P.pops.join(), D.P.palavras.length].join('|') + (R.trilha ? R.trilhaId : ''); if (c === chave) return; chave = c; const n = ++ped; clearTimeout(tm); tm = setTimeout(() => som(D.P, D.dur, R.musica, R.voz, R.trilha, R.trilhaDe || 0).then(b => { if (vivo && n === ped) { som_ = b; if (toca_) fala(); } }), ja ? 0 : 450); };
+  const mistura = ja => { const c = [R.semFx ? 0 : 1, R.musica, R.trilhaDe || 0, R.trilha ? R.trilha.length : 0, R.voz ? R.voz.length + ':' + R.voz.duration : 0, D.dur, D.P.pops.join(), D.P.palavras.length].join('|') + (R.trilha ? R.trilhaId : ''); if (c === chave) return; chave = c; const n = ++ped; clearTimeout(tm); tm = setTimeout(() => som(D.P, D.dur, R.musica, R.voz, R.trilha, R.trilhaDe || 0, !R.semFx).then(b => { if (vivo && n === ped) { som_ = b; if (toca_) fala(); } }), ja ? 0 : 450); };
   mistura(true);
   const segue = q => { if (!vid || reserva) return; const max = Math.max(0, (vid.duration || V.dur) - .05), alvo = lim(q.t, 0, max), s = D.S[q.i], v = q.i < 0 ? .8 : s ? (s.b - s.a) / s.d : 0, dif = Math.abs(vid.currentTime - alvo); if (!vid.seeking && dif > (toca_ && v ? .35 : .04)) vid.currentTime = alvo;
     if (toca_ && v > .05) { vid.playbackRate = lim(v, .25, 8); if (vid.paused) vid.play().catch(() => { }); } else if (!vid.paused) vid.pause();
@@ -247,4 +255,4 @@ function mapa(b, n = 160) {
   if (b.duration > 34) { const S = []; for (let i = 0; i < fim; i++) { let t = 0; for (let j = i; j < i + jan; j++) t += V[j] || 0; S.push(t / jan); } mel = Math.max(...S); i0 = S.findIndex(x => x >= mel * .93); }
   return { v: V.map(x => x / mx), de: Math.max(0, Math.round((i0 * seg) * 10) / 10) };
 }
-window.EdMika = { capa, arte, previa, ouvir, mapa, assiste, monta, montaFotos, renderiza, pode, musicas };
+window.EdMika = { capa, arte, previa, ouvir, mapa, assiste, monta, montaFotos, renderiza, trocaSom, pode, musicas };
