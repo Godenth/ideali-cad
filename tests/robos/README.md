@@ -16,3 +16,8 @@ Contas em `contas.js`: 8 empresas, 10 profissionais, 1 funcionária, 1 master. E
 
 Limites: o login é imitado (não testa o e-mail de verdade nem as configurações do Supabase); as migrations 095 e 096 (marketing) não rodam do zero e ficam de fora; arquivos e fotos não são testados; a Rede não tem conversa por mensagem, então os robôs param no contato aceito.
 O cadastro é preenchido de uma vez, sem clicar pergunta por pergunta. A vaga confidencial é gravada pela função do app, porque a opção está escondida na tela.
+
+## Robôs no Ideali de verdade (só a master vê)
+
+Precisa da atualização 114. `5-preparar-robos-no-ideali.bat` sorteia as senhas (ficam em `dados/`, fora do GitHub) e cria o `dados/robos-no-ideali.sql`, que o dono roda no Supabase. `6-ligar-robos-no-ideali.bat` põe os 19 robôs para trabalhar enquanto a janela estiver aberta. Prova do isolamento: `node real.teste.js`.
+Apagar todos: `delete from auth.users where id in (select user_id from public.odo_robos);`

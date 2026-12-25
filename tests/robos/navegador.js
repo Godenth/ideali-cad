@@ -4,21 +4,23 @@ const REPO=path.join(__dirname,'../..'),APP='http://ideali.teste/odonto/app/inde
 const TIPO={html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',webp:'image/webp',png:'image/png',jpg:'image/jpeg',json:'application/json',woff2:'font/woff2'};
 const LIB=path.join(__dirname,'node_modules/@supabase/supabase-js/dist/umd/supabase.js');
 // ver=true: janela na tela, para o dono passear pela Rede de teste (ver.js)
-async function navegador(srv,ver){const b=await chromium.launch(Object.assign({headless:!ver||!!process.env.ESCONDIDO,args:['--host-resolver-rules=MAP * ~NOTFOUND'].concat(ver?['--start-maximized']:[])},process.env.CHROME?{executablePath:process.env.CHROME}:{}));const bloqueados=new Set();
+async function navegador(srv,ver){const b=await chromium.launch(Object.assign({headless:!ver||!!process.env.ESCONDIDO,args:srv?['--host-resolver-rules=MAP * ~NOTFOUND'].concat(ver?['--start-maximized']:[]):[]},process.env.CHROME?{executablePath:process.env.CHROME}:{}));const bloqueados=new Set();
   async function abre(cel){const c=await b.newContext(Object.assign(cel?{...devices['iPhone 13'],defaultBrowserType:undefined}:ver&&!process.env.ESCONDIDO?{viewport:null}:{viewport:{width:1366,height:850}},{reducedMotion:ver?'no-preference':'reduce',serviceWorkers:'block',locale:'pt-BR',timezoneId:'America/Sao_Paulo'}));
-    await c.routeWebSocket(/.*/,w=>{bloqueados.add('tempo real');w.close();});
+    // srv=null: Ideali de verdade (real.js). Só passa o necessário e a lista grande de pré-cadastros não é baixada
+    if(!srv){await c.routeWebSocket(/.*/,w=>w.close());await c.route('**/*',r=>{const u=new URL(r.request().url());return /\/rpc\/odo_rede_pre$/.test(u.pathname)&&r.request().method()==='POST'?r.fulfill({body:'[]',contentType:'application/json',headers:{'access-control-allow-origin':'*'}}):/^(idealisystems\.com|cdn\.jsdelivr\.net|qxspiaqaigjkmilxxfri\.supabase\.co)$/.test(u.hostname)&&!/\.(webp|png|jpg|mp4|woff2?)$/.test(u.pathname)?r.continue():r.abort();});}
+    else{await c.routeWebSocket(/.*/,w=>{bloqueados.add('tempo real');w.close();});
     await c.route('**/*',async r=>{const q=r.request(),u=new URL(q.url());
       if(u.hostname==='ideali.teste'){const f=path.normalize(path.join(REPO,decodeURIComponent(u.pathname)));if(!f.startsWith(REPO)||!fs.existsSync(f)||fs.statSync(f).isDirectory())return r.fulfill({status:404,body:''});return r.fulfill({body:fs.readFileSync(f),contentType:TIPO[f.split('.').pop()]||'application/octet-stream'});}
       if(u.hostname==='cdn.jsdelivr.net'&&u.pathname.includes('supabase-js'))return r.fulfill({body:fs.readFileSync(LIB),contentType:'text/javascript'});
       if(u.hostname.endsWith('.supabase.co'))return r.fulfill(await srv.pede(q.method(),q.url(),q.postData(),q.headers())).catch(()=>{});
-      bloqueados.add(u.hostname);return r.abort();});
-    const p=await c.newPage();p.erros=[];p.avisos=[];p.on('pageerror',e=>p.erros.push(e.message.slice(0,200)));p.on('dialog',d=>d.accept().catch(()=>{}));p.setDefaultTimeout(12000);
+      bloqueados.add(u.hostname);return r.abort();});}
+    const p=await c.newPage();p.erros=[];p.app=srv?APP:'https://idealisystems.com/odonto/app/';p.avisos=[];p.on('pageerror',e=>p.erros.push(e.message.slice(0,200)));p.on('dialog',d=>d.accept().catch(()=>{}));p.setDefaultTimeout(12000);
     await p.addInitScript(()=>{window.__avisos=[];addEventListener('DOMContentLoaded',()=>{const o=window.toast;if(typeof o==='function')window.toast=function(m){window.__avisos.push(String(m));return o.apply(this,arguments);};});});
     return p;}
   return {abre,bloqueados,fecha:()=>b.close()};}
 const calmo=async p=>{await p.waitForLoadState('networkidle').catch(()=>{});await p.waitForTimeout(150);};
 const gravou=async p=>{await p.waitForTimeout(1300);await calmo(p);}; // o app espera um instante antes de gravar a empresa
-async function entra(p,c,onde='rede/vagas'){await p.goto('about:blank');await p.goto(APP+'#'+onde);await p.waitForFunction(()=>typeof ACT!=='undefined'&&!!SB);await p.evaluate(()=>ACT.siteEntrar());
+async function entra(p,c,onde='rede/vagas'){await p.goto('about:blank');await p.goto(p.app+'#'+onde);await p.waitForFunction(()=>typeof ACT!=='undefined'&&!!SB);await p.evaluate(()=>ACT.siteEntrar());
   await p.fill('#rl-e',c.email);await p.fill('#rl-s',c.senha);await p.click('#rl-f .rl-b');await p.waitForFunction(()=>RL.user&&RL.perfil&&RC.ok&&!document.getElementById('rl-ov'));await calmo(p);}
 async function cadastra(p,c,codigo){await p.goto(APP);await p.waitForFunction(()=>typeof ACT!=='undefined'&&!!SB);await p.evaluate(()=>ACT.siteCad());
   await p.fill('#rl-e',c.email);await p.click('#rl-f .rl-b');await p.waitForFunction(()=>RL.user&&RL.user.is_anonymous&&S.role==='novo');

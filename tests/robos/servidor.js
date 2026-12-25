@@ -14,7 +14,7 @@ function cria(db){
   const hash=s=>crypto.createHash('sha256').update('robo'+s).digest('hex');
   async function login(m,cam,q,b,jwt){
     if(cam==='/token'){const u=q.get('grant_type')==='refresh_token'?await user('id',b.refresh_token):await user('email',String(b.email||'').toLowerCase());
-      if(!u||(b.password!==undefined&&u.senha!==hash(b.password)))return R(400,{code:'invalid_credentials',error_code:'invalid_credentials',msg:'Invalid login credentials'});return R(200,sessao(u));}
+      if(!u||(b.password!==undefined&&u.senha!==hash(b.password)&&!(u.encrypted_password&&(await db.query('select extensions.crypt($1,$2)=$2 ok',[b.password,u.encrypted_password])).rows[0].ok)))return R(400,{code:'invalid_credentials',error_code:'invalid_credentials',msg:'Invalid login credentials'});return R(200,sessao(u));}
     if(cam==='/signup'){if(b.email)return R(400,{error_code:'robo',msg:'cadastro direto não usado pelo app'});
       const u=(await db.query("insert into auth.users(is_anonymous,raw_user_meta_data) values(true,$1) returning *",[b.data||{}])).rows[0];return R(200,sessao(u));}
     if(cam==='/logout')return R(204);
