@@ -87,7 +87,7 @@
   function pct(e, p) { e.p = p; var b = q('.es-ba i'); if (b) b.style.width = Math.round(p * 100) + '%'; }
   function mk(t) { return '<div class="es-mk"><img src="' + cap + '" alt=""><p>' + t + '</p></div>'; }
   function carta(t, s, p, x) { return '<div class="es-ca" role="status"><img src="' + cap + '" alt=""><p><b>' + t + '</b></p>' + (p == null ? '' : '<div class="es-ba"><i style="width:' + Math.round(p * 100) + '%"></i></div>') + '<p class="es-ob">' + s + '</p>' + (x || '') + '</div>'; }
-  function titulo(e) { return esc(e.f.name.replace(/\.[^.]+$/, '')); }
+  function titulo(e) { if (e.sem && e.sem.it.ch) return esc(e.r.a || 'Seu vídeo'); return esc(e.f.name.replace(/\.[^.]+$/, '')); }
   function pinta() {
     var e = E(); if (!el) return; if (!e) { some(); return; } fechaPrev(); sg = []; var f = e.fase, rot = f === 'rot', so = f !== 'rot'; el.classList.toggle('pn', rot && !!e.pn); el.style.gridTemplateRows = '';
     var ac = rot ? '<button class="es-bt s m" data-es="outra"' + (e.busy ? ' disabled' : '') + '>' + (e.busy ? 'Pensando…' : 'Mika, outra ideia') + '</button><button class="es-bt p m" data-es="faz">' + (e.sem ? 'Continuar' : 'Criar o vídeo') + '</button>' : '';
