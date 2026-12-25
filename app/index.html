@@ -269,6 +269,10 @@ select.auto-ok{outline:2px solid var(--ok);outline-offset:1px;transition:outline
 .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--accent);font-weight:600;text-decoration:underline;cursor:pointer}
 .rd-fab{position:fixed;right:20px;bottom:20px;z-index:42;width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 14px 30px -10px color-mix(in srgb,var(--accent) 75%,transparent)}
 .rd-fab .n{position:absolute;top:-2px;right:-2px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--urgent);color:#fff;font:700 .75rem/22px var(--f-mono);border:2px solid var(--bg)}
+#mika-bt{position:fixed;right:20px;bottom:20px;z-index:40;display:flex;align-items:center;gap:12px;padding:8px 22px 8px 8px;border:0;border-radius:99px;background:var(--accent);color:var(--accent-ink);font:inherit;text-align:left;cursor:pointer;box-shadow:0 16px 36px -12px #000a;transition:transform .15s}#mika-bt:hover{transform:translateY(-2px)}#mika-bt:focus-visible{outline:3px solid var(--ink);outline-offset:3px}#mika-bt img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#1b1430}#mika-bt b,#mika-bt small{display:block;line-height:1.25}#mika-bt small{font-size:.8rem}
+body:has(#passeio) #mika-bt,body:has(#mika-mini:not([hidden])) #mika-bt,body:has(#tut) #mika-bt{display:none}
+@media (max-width:959px){#mika-bt{right:auto;left:14px;bottom:calc(88px + env(safe-area-inset-bottom,0px));padding:4px}#mika-bt img{width:54px;height:54px}#mika-bt span{display:none}}
+@media (prefers-reduced-motion:reduce){#mika-bt{transition:none}}
 .rd-pan{position:fixed;right:20px;bottom:90px;z-index:41;width:380px;height:min(560px,calc(100vh - 120px));background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 30px 70px -20px rgba(0,0,0,.4);display:flex;flex-direction:column;overflow:hidden}
 .rd-ph{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;border-bottom:1px solid var(--line)}
 .rd-ph .t{flex:1;min-width:0;display:grid}.rd-ph .t b{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rd-ph .t span{font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2349,7 +2353,7 @@ function render(){setTimeout(function(){if(window.vzPos)vzPos();if(window.decoAp
     '<div class="content">'+top+'<main class="main">'+
     (w?'':'<div class="banner bad"><span><b>Conta bloqueada.</b> Seus dados estão guardados. Você pode ver e exportar, mas não pode criar nem alterar.</span><button class="btn sm" data-a="tab" data-v="config">Ver assinatura</button></div>')+
     (emCfg()?'<div class="cfg">'+cfgTabs(lix)+body+'</div>':body)+'</main></div>'+bnav+'</div>'+(ui.tour!=null?tourCard():'');
-  rotaSync();setTimeout(topoCompacta,0);menuTopo();try{tutChecar();}catch(x){}
+  rotaSync();setTimeout(topoCompacta,0);menuTopo();mikaBt();try{tutChecar();}catch(x){}
 }
 /* menu do topo em uma linha: o que não couber entra no dropdown do "Mais" */
 function topoCompacta(){
@@ -9746,10 +9750,17 @@ var MK_ABAS=[['semana','Sua semana'],['abastecer','Abastecer a Mika'],['calendar
 function rMdSemana(){if(window.SemMika)return SemMika.html();if(!rMdSemana.er)mdScript('semana-mika.js?v=3',function(){return !!window.SemMika;}).then(mdR,function(){rMdSemana.er=1;mdR();});return '<section class="card"><p class="mk-vz">'+(rMdSemana.er?'Não consegui abrir esta parte. Confira a internet e atualize a página.':'Abrindo a sua semana…')+'</p></section>';}
 /* o chat da Mika (chat-mika.js) é a tela principal do Marketing; as abas antigas ficam em Avançado */
 function rMdChat(){if(window.ChatMika&&window.SemMika)return ChatMika.html();if(!rMdChat.er&&!rMdChat.b){rMdChat.b=1;mdScript('semana-mika.js?v=3',function(){return !!window.SemMika;}).then(function(){return mdScript('chat-mika.js?v=1',function(){return !!window.ChatMika;});}).then(function(){rMdChat.b=0;mdR();},function(){rMdChat.b=0;rMdChat.er=1;mdR();});}return '<section class="card"><p class="mk-vz">'+(rMdChat.er?'Não consegui abrir o chat. Confira a internet e atualize a página.':'Chamando a Mika…')+'</p></section>';}
+/* a Mika sempre à mão: botão fixo em todas as telas, só na conta master; some no próprio chat e quando ela está criando ou falando */
+function mikaBt(){var b=document.getElementById('mika-bt'),v=!!S.admin&&!!S.sessao&&!(ui.tab==='marketing'&&!MK_ABAS.some(function(x){return x[0]===ui.sub;}));
+  if(!v){if(b)b.remove();return;}if(b)return;
+  b=document.createElement('button');b.id='mika-bt';b.type='button';b.setAttribute('aria-label','Criar post com a Mika');
+  b.innerHTML='<img src="equipe/mica-av-animada.webp" alt=""><span><b>Criar post</b><small>Falar com a Mika</small></span>';
+  b.onclick=function(){if(ui.sheet)closeSheet();ui.tab='marketing';ui.sub='mika';render();window.scrollTo(0,0);setTimeout(function(){var t=document.getElementById('ch-tx');if(t&&!('ontouchstart' in window))t.focus();},400);};
+  document.body.appendChild(b);}
 function rMarketingCad(){if(!S.admin){ui.tab='dashboard';ui.sub=null;return rDashboard();}
   if(!MK_ABAS.some(function(x){return x[0]===ui.sub;}))return '<div class="mk">'+rMdChat()+'</div>';
   var M=mkEst(),s=ui.sub,b=function(a,v,l,at){return '<button data-a="'+a+'" data-v="'+v+'" class="'+(at===v?'on':'')+'" aria-pressed="'+(at===v)+'">'+l+'</button>';};
-  return '<div class="mk"><div class="mk-top"><button class="btn sm" data-a="sub" data-v="mika">‹ Chat da Mika</button><div class="seg" aria-label="Partes do Marketing">'+MK_ABAS.map(function(x){return b('sub',x[0],x[1],s);}).join('')+'</div>'+
+  return '<div class="mk"><div class="mk-top"><button class="btn pri" data-a="sub" data-v="mika">‹ Voltar para o chat da Mika</button><div class="seg" aria-label="Partes do Marketing">'+MK_ABAS.map(function(x){return b('sub',x[0],x[1],s);}).join('')+'</div>'+
     (s!=='desempenho'&&s!=='anuncios'?'':'<div class="row wrap" style="gap:8px"><div class="seg" aria-label="Período">'+b('mkPer','7','7 dias',M.per)+b('mkPer','30','30 dias',M.per)+b('mkPer','mes','Este mês',M.per)+'</div><button class="btn sm" data-a="mkAtualiza" data-v="'+(s==='anuncios'?'ads':'ig')+'"'+(M.at?' disabled':'')+'>'+(M.at?'Atualizando…':'Atualizar agora')+'</button></div>')+'</div>'+
     (s==='semana'?rMdSemana():s==='abastecer'?rMdAbastece():s==='calendario'?rMdCal():s==='posts'?rMkPosts():s==='anuncios'?rMkAds():rMkIg())+'</div>';}
 /* o motivo vem da função, em código da Meta; aqui vira português */
