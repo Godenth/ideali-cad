@@ -2324,7 +2324,7 @@ body:has(.rsx.rs-claro){background:#F3F4F6}body:has(.rsx:not(.rs-claro)){backgro
 .il-meio{display:inline-flex;overflow:hidden}
 .site .marca .ilogo{font-size:1.75rem;color:var(--ink)}
 .appbar .ilogo{font-size:1.5rem}.rs-marca .ilogo{font-size:1.5rem;color:var(--rtx)}.rs-nm{font-family:'Outfit',ui-sans-serif,system-ui,sans-serif;font-weight:600;font-size:1.05rem;color:var(--rmu);padding-left:8px;margin-left:8px;border-left:1px solid var(--rln)}.rsx .rs-nm b{color:var(--rmu)!important;font-weight:600}
-.rl-h .ilogo{font-size:1.4rem}
+.rl-h .ilogo{font-size:1.4rem}.rl-c .ilogo{--il-word:#fff}
 .rct-marca .ilogo{font-size:clamp(3rem,8vw,5.2rem);color:#fff}.rct-marca{align-items:baseline!important}
 .rct-marca em{font-family:'Outfit',ui-sans-serif,system-ui,sans-serif;font-weight:300}
 html.auto-esc,html.auto-esc *{color-scheme:only light!important}
@@ -5268,7 +5268,7 @@ var NEG_ACT={
   negEqTira:function(v){S.neg.eq.splice(+v,1);negSalva();render();},
   negVaga:function(){var c=$('nv-cargo'),a=$('nv-area'),k=$('nv-ct'),d=$('nv-det'),cf=$('nv-conf'),t=(c&&c.value||'').trim();if(t.length<3){toast('Digite o cargo da vaga.');return;}
     negVagaAdd({cargo:t,area:a.value,det:k.value+(d.value.trim()?' · '+d.value.trim():''),conf:cf?cf.checked:false});render();toast('Vaga publicada na Rede!');},
-  negVagaTira:function(v){S.neg.vagas=S.neg.vagas.filter(function(x){return x.id!==v;});negSalva();negRede();render();},
+  negVagaTira:function(v){if(EMP.vagaSalva)return;var antes=JSON.stringify(S.neg.vagas);S.neg.vagas=S.neg.vagas.filter(function(x){return x.id!==v;});negSalva();negRede();render();empSalvaVagas(antes,function(){},render);},
   negVerRede:function(v){S.negOn=false;redeTransicao(true,v||'vagas');},
   negApaga:function(){if(!S.neg)return;S.neg=null;S.negOn=false;negSalva();['clinicas','labs','comercio'].forEach(function(k){REDE_EMP[k]=REDE_EMP[k].filter(function(e){return e.id!=='rneg';});});Object.keys(NEG_AREA).forEach(function(a){var L=NEG_AREA[a];for(var i=L.length-1;i>=0;i--)if(String(L[i].id).indexOf('nv_')===0)L.splice(i,1);});S.inst=S.inst.filter(function(i){return i.id!=='i_neg';});instSalva();render();toast('Negócio de teste apagado.');}};
 
@@ -5534,7 +5534,11 @@ function empSalvaPrecos(){if(!RL.user||!EMP.row||!S.neg)return;var N=S.neg,agora
   var p=rows.length?SB.from('odo_precos').upsert(rows,{onConflict:'user_id,nome'}):Promise.resolve({});
   p.then(function(r){if(r&&r.error){toast('Não consegui salvar a tabela agora.');return;}rows.forEach(function(x){EMP.precSnap[x.nome]=agora[x.nome];});
     if(tira.length)SB.from('odo_precos').delete().eq('user_id',contaId()).in('nome',tira).then(function(){tira.forEach(function(n){delete EMP.precSnap[n];});});});}
-function empSalvaDados(){if(!RL.user||!EMP.row||!S.neg)return;var N=S.neg;SB.from('odo_empresas').update({nome:N.nome,uf:N.uf||null,cidade:N.cid||null,papel:N.papel||null,rt:N.rt||null,dados:Object.assign({},EMP.row.dados||{},{eq:N.eq||[],vagas:N.vagas||[]},N.papel==='func'?{criador:{cargo:N.cargo||'',user:(EMP.row.dados&&EMP.row.dados.criador&&EMP.row.dados.criador.user)||RL.user.id}}:{})}).eq('id',EMP.row.id).then(function(r){if(r&&r.error)toast('Não consegui salvar agora. Confira a internet e tente de novo.');});}
+/* devolve uma promessa: true quando o banco confirmou */
+function empSalvaDados(){if(!RL.user||!EMP.row||!S.neg)return Promise.resolve(false);var N=S.neg;return SB.from('odo_empresas').update({nome:N.nome,uf:N.uf||null,cidade:N.cid||null,papel:N.papel||null,rt:N.rt||null,dados:Object.assign({},EMP.row.dados||{},{eq:N.eq||[],vagas:N.vagas||[]},N.papel==='func'?{criador:{cargo:N.cargo||'',user:(EMP.row.dados&&EMP.row.dados.criador&&EMP.row.dados.criador.user)||RL.user.id}}:{})}).eq('id',EMP.row.id).then(function(r){if(r&&r.error){toast('Não consegui salvar agora. Confira a internet e tente de novo.');return false;}return true;},function(){toast('Não consegui salvar agora. Confira a internet e tente de novo.');return false;});}
+/* vagas: grava na hora (sem a espera de 0,7 s do negSalva) e só segue quando o banco confirma; se falhar, as vagas voltam a ser as de antes */
+function empSalvaVagas(antes,feito,falhou){if(!RL.user||!EMP.row||!S.neg||ESP.dono){feito();return;}clearTimeout(EMP.t);var N=S.neg;EMP.vagaSalva=true;empSalvaPrecos();
+  empSalvaDados().then(function(ok){EMP.vagaSalva=false;if(ok){feito();return;}N.vagas=JSON.parse(antes);_negSalva();negRede();if(falhou)falhou();});}
 var _negSalva=negSalva;
 negSalva=function(){_negSalva();if(!RL.user)return;if(!S.neg){if(MEM.dono)return;if(EMP.row){SB.from('odo_empresas').delete().eq('id',EMP.row.id).then(function(){});SB.from('odo_precos').delete().eq('user_id',RL.user.id).then(function(){});EMP.row=null;EMP.precSnap={};}return;}
   if(!EMP.row){empCria();return;}clearTimeout(EMP.t);EMP.t=setTimeout(function(){empSalvaPrecos();empSalvaDados();},700);};
@@ -10363,8 +10367,9 @@ document.addEventListener('submit',function(ev){if(ev.target.id!=='vn-f')return;
   if(VA.ench)return;if(V.t==='frase'){vaPreenche();return;}if(V.t!=='rev'){vaProx();return;}if(vnFalta()){vnVai('rev');return;}if(vnSemCid()){vnErroCid();return;}
   /* o banco aceita até 60 KB de dados por empresa: avisa antes, em vez de falhar calado */
   if(JSON.stringify([(EMP.row&&EMP.row.dados)||{},S.neg.vagas,vnDet(V)]).length>52000){toast('Você já tem muitas vagas no ar. Tire uma antiga antes de '+(V.ed?'salvar.':'publicar outra.'));return;}
-  if(V.ed){var ve=vagaMinhaId(V.ed),lg=vnLugar(V);if(!ve){toast('Esta vaga não está mais no ar.');return;}ve.cargo=V.cargo.trim();ve.area=V.area;ve.det=vnDet(V);if(lg)ve.lugar=lg;else delete ve.lugar;negSalva();negRede();V.ok=V.ed;vaPinta();vgvAbre(V.ok);toast('Vaga atualizada');return;}
-  V.ok=negVagaAdd({cargo:V.cargo.trim(),area:V.area,det:vnDet(V),lugar:vnLugar(V)}).id;S.vnR=null;vaPinta();var h=$('va-q');if(h)h.focus({preventScroll:true});vaFesta();});
+  if(EMP.vagaSalva)return;var antes=JSON.stringify(S.neg.vagas),bp=ev.target.querySelector('.vn-pub'),bt=bp?bp.textContent:'',espera=function(){if(bp){bp.disabled=true;bp.textContent=V.ed?'Salvando…':'Publicando…';}},volta=function(){if(bp){bp.disabled=false;bp.textContent=bt;}render();};
+  if(V.ed){var ve=vagaMinhaId(V.ed),lg=vnLugar(V);if(!ve){toast('Esta vaga não está mais no ar.');return;}ve.cargo=V.cargo.trim();ve.area=V.area;ve.det=vnDet(V);if(lg)ve.lugar=lg;else delete ve.lugar;negSalva();negRede();espera();empSalvaVagas(antes,function(){V.ok=V.ed;if(S.vn!==V)return;vaPinta();vgvAbre(V.ok);toast('Vaga atualizada');},volta);return;}
+  var nova=negVagaAdd({cargo:V.cargo.trim(),area:V.area,det:vnDet(V),lugar:vnLugar(V)}).id;espera();empSalvaVagas(antes,function(){V.ok=nova;if(S.vnR===V)S.vnR=null;if(S.vn!==V){toast('Vaga publicada');return;}S.vnR=null;vaPinta();var h=$('va-q');if(h)h.focus({preventScroll:true});vaFesta();},volta);});
 var _rRedeVN=rRede;rRede=function(){if(S.rede.sec!=='publicar')return _rRedeVN.apply(this,arguments);var anim=S.rede.anim;S.rede.anim=false;if(vnPode())return rVagaNova();
   return '<div class="redeamb rsx'+(typeof temaEscuro==='function'&&temaEscuro()?'':' rs-claro')+(S.rede.mm?' rs-mm':'')+(S.rede.lupa?' rs-lupa-on':'')+(anim?' entra':'')+'">'+rsTopo()+rVagaNova()+(S.rede.mm?'<div class="rs-grid">'+rsEsq()+'</div>':'')+rsAbas()+'</div>';};
 /* outra parte do app pode redesenhar a tela enquanto a pessoa digita: devolve o cursor */
