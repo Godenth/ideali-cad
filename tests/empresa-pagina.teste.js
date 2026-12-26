@@ -117,7 +117,7 @@ async function abre(page,w,h){
   ok(/Publicar vaga/.test(await page.$eval('[data-act="vagaNova"]',x=>x.innerText)),'botão Publicar vaga');
   ok(!/Publicar na Rede/.test(await txt()),'botão "Publicar na Rede" sumiu');
   ok((await page.$$eval('.neg-li .small.muted',x=>x.join('|'))).indexOf('0 interessados')<0,'lista sem "0 interessados"');
-  ok(/Ver como os outros veem/.test(await page.$eval('.card .row [data-act="redeVer"]',x=>x.innerText)),'botão Ver como os outros veem em Minhas vagas');
+  ok(!(await page.$('.cand [data-act="redeVer"]')),'Ver como os outros veem fica só no topo, sem repetir em Minhas vagas');
   ok(/Esta vaga está aparecendo com o nome da sua empresa/.test(await txt()),'aviso da vaga confidencial publicada');
   ok((await page.$$eval('[data-act="negVagaTira"]',x=>x.length))===2,'Tirar do ar em cada vaga');
 
