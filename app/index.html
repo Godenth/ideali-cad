@@ -606,6 +606,7 @@ html[data-tema="codigo"] #chuva{display:block}
 .rd-oferta.qp-cad{background:color-mix(in srgb,#9E8CFF 9%,var(--surface));border-color:color-mix(in srgb,#9E8CFF 35%,var(--line))}
 .qp-i{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:5px}
 .chips-f .qp-i{width:15px;height:15px}
+.chips-f .adm-sep{width:1px;align-self:stretch;margin:4px 4px;background:var(--line)}
 .qp-tag{justify-self:start;display:inline-flex;align-items:center;font:700 .72rem var(--f-mono);letter-spacing:.04em;text-transform:uppercase;padding:.3em .7em;border-radius:999px}
 .qp-den .qp-tag{background:color-mix(in srgb,#3A96EC 18%,transparent);color:#1F66B8}.qp-lab .qp-tag{background:color-mix(in srgb,#F0A53A 22%,transparent);color:#8A5200}.qp-cad .qp-tag{background:color-mix(in srgb,#7B5CF2 16%,transparent);color:#5B45E0}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .qp-den .qp-tag{color:#7BBEFF}:root:not([data-theme="light"]) .qp-lab .qp-tag{color:#F7BC5C}:root:not([data-theme="light"]) .qp-cad .qp-tag{color:#B8ABFF}}
@@ -6206,7 +6207,12 @@ var PRECO_PLANO={basico:29.90,plus:59.90};
 var NOME_PLANO={basico:'Básico',plus:'Plus',rede:'Rede',vitrine:'Vitrine'};
 function sitAss(a){var agora=new Date();if(a.status==='vencida')return 'bloqueada';if(a.status==='ativa'&&(!a.vence_em||new Date(a.vence_em)>agora))return 'ativa';if(a.status==='teste'&&a.teste_ate&&new Date(a.teste_ate)>agora)return 'teste';return 'gratis';}
 var SIT_TXT={ativa:'Ativa',teste:'Teste',gratis:'Essencial',bloqueada:'Bloqueada'},SIT_TAG={ativa:'ok',teste:'a',gratis:'',bloqueada:'u'};
-function carregaAdmin(){ui.admBusy=true;Promise.all([sb.rpc('admin_assinantes'),sb.rpc('admin_metricas').then(function(x){return x;},function(){return {data:[]};})]).then(function(rr){var r=rr[0],mt={};((rr[1]&&rr[1].data)||[]).forEach(function(m){mt[m.user_id]=m;});ui.admBusy=false;if(r.error){ui.admErro=r.error.message;}else{ui.admLista=(r.data||[]).map(function(a){a.m=mt[a.user_id]||{};return a;});ui.admErro=null;ui.admT=Date.now();}if((ui.tab==='admin'||ui.tab==='painel'||leadIdeali())&&!ui.sheet)render();else if(ui.sheet&&ui.sheet.fn===fAdmin)renderSheet();});}
+/* Robôs de teste da Rede: e-mail em example.com (domínio reservado, nenhuma pessoa tem). Ficam fora de toda conta e lista do admin. */
+function ehRobo(a){return !a.admin&&/[@.]example\.com$/i.test(String(a.email||'').trim());}
+function admConta(id){return (ui.admLista||[]).concat(ui.admRobos||[]).filter(function(x){return x.user_id===id;})[0]||null;}
+/* O Supabase entrega no máximo 1.000 linhas por vez: busca o resto em páginas */
+function rpcTudo(n){var T=[],pag=function(i){var c=sb.rpc(n);if(c.order&&c.range)c=c.order('user_id').range(i,i+999);return c.then(function(r){if(r.error)return r;var d=r.data||[];T=T.concat(d);return d.length===1000&&c.range!==undefined&&i<20000?pag(i+1000):{data:T,error:null};});};return pag(0);}
+function carregaAdmin(){ui.admBusy=true;Promise.all([rpcTudo('admin_assinantes'),rpcTudo('admin_metricas').then(function(x){return x;},function(){return {data:[]};})]).then(function(rr){var r=rr[0],mt={};((rr[1]&&rr[1].data)||[]).forEach(function(m){mt[m.user_id]=m;});ui.admBusy=false;if(r.error){ui.admErro=r.error.message;}else{var tds=(r.data||[]).map(function(a){a.m=mt[a.user_id]||{};return a;});ui.admLista=tds.filter(function(a){return !ehRobo(a);});ui.admRobos=tds.filter(ehRobo);ui.admErro=null;ui.admT=Date.now();}if((ui.tab==='admin'||ui.tab==='painel'||leadIdeali())&&!ui.sheet)render();else if(ui.sheet&&ui.sheet.fn===fAdmin)renderSheet();});}
 /* ---------- Painel do administrador ----------
    Só cadastro, assinatura e números de uso (tempo no sistema, quando foi visto, quantos pedidos/clientes).
    Nada do conteúdo dos pedidos, clientes ou pacientes de cada cadista. */
@@ -6294,11 +6300,13 @@ function rAdmin0(){
   var novos30=L.filter(function(a){return a.cadastro&&new Date(a.cadastro)>new Date(Date.now()-30*864e5);}).length;
   // cadastros por mês (6 meses)
   var meses=ultimosMeses(6),cad=meses.map(function(m){return L.filter(function(a){return a.cadastro&&monthOf(dia(a.cadastro))===m;}).length;});
-  var lista=L.filter(function(a){if(f!=='todos'&&sitAss(a)!==f)return false;var at=atividade(a);if(fa!=='todos'&&(fa==='ativos7'?!(at==='online'||at==='ativo'):at!==fa))return false;
+  var R=ui.admRobos||[],rob=fa==='robos'&&R.length>0;if(fa==='robos'&&!rob)fa='todos';
+  var lista=(rob?R:L).filter(function(a){if(f!=='todos'&&sitAss(a)!==f)return false;var at=atividade(a);if(!rob&&fa!=='todos'&&(fa==='ativos7'?!(at==='online'||at==='ativo'):at!==fa))return false;
     if(q&&((a.nome||'')+' '+(a.email||'')+' '+(a.telefone||'')+' '+(a.m.cidade||a.cidade||'')+' '+(a.m.uf||'')).toLowerCase().indexOf(q)<0)return false;return true;});
   var ord=ui.admOrd||'visto';
   lista.sort(function(x,y){if(ord==='cadastro')return (y.cadastro||'')<(x.cadastro||'')?-1:1;if(ord==='uso')return (+y.m.seg_30d||0)-(+x.m.seg_30d||0);if(ord==='pedidos')return (+y.m.pedidos_total||0)-(+x.m.pedidos_total||0);
     return (vistoDe(y)||'')<(vistoDe(x)||'')?-1:1;});
+  var nLis=lista.length,mais=ui.admMais||50;lista=lista.slice(0,mais);
   var ufL=Object.keys(ufs).sort(function(x,y){return ufs[y]-ufs[x];});
   var chipA=function(k,l,n){return '<button class="'+(fa===k?'on':'')+'" data-a="admAtv" data-v="'+k+'">'+l+(n!=null?' <b>'+n+'</b>':'')+'</button>';};
   return '<div class="stack an-wrap" style="gap:16px">'+
@@ -6318,8 +6326,9 @@ function rAdmin0(){
       '<section class="card stack"><div><h2>De onde são</h2><p class="small muted">Pelo estado que o cadista informou no perfil</p></div>'+
         (ufL.length?'<div class="adm-ufs">'+ufL.map(function(u){return '<div><b>'+(u==='?'?'Não informado':esc(u))+'</b><span class="adm-ufb"><i style="width:'+Math.round(ufs[u]/L.length*100)+'%"></i></span><span class="mono small">'+ufs[u]+'</span></div>';}).join('')+'</div>':'<p class="empty">Sem dados.</p>')+'</section>'+
     '</div>'+
-    '<section class="card stack"><div class="between wrap"><h2>Cadistas</h2><div class="row wrap" style="gap:8px"><input class="search" id="adm-busca" type="search" placeholder="Buscar nome, e-mail, WhatsApp, cidade ou UF" value="'+esc(ui.admBusca||'')+'" style="width:300px;max-width:100%;flex:0 1 300px">'+dd('admFiltro')+dd('admOrd')+'</div></div>'+
-      '<div class="chips-f">'+chipA('todos','Todos',L.length)+chipA('online','Online agora',atv.online)+chipA('ativos7','Ativos na semana',ativos7)+chipA('morno','Pouco ativos',atv.morno)+chipA('inativo','Inativos',atv.inativo)+chipA('nunca','Nunca usaram',atv.nunca)+'</div>'+
+    '<section class="card stack"><div class="between wrap"><h2>'+(rob?'Robôs de teste':'Cadistas')+'</h2><div class="row wrap" style="gap:8px"><input class="search" id="adm-busca" type="search" placeholder="Buscar nome, e-mail, WhatsApp, cidade ou UF" value="'+esc(ui.admBusca||'')+'" style="width:300px;max-width:100%;flex:0 1 300px">'+dd('admFiltro')+dd('admOrd')+'</div></div>'+
+      '<div class="chips-f">'+chipA('todos','Todos',L.length)+chipA('online','Online agora',atv.online)+chipA('ativos7','Ativos na semana',ativos7)+chipA('morno','Pouco ativos',atv.morno)+chipA('inativo','Inativos',atv.inativo)+chipA('nunca','Nunca usaram',atv.nunca)+(R.length?'<span class="adm-sep" aria-hidden="true"></span>'+chipA('robos','Robôs de teste',R.length):'')+'</div>'+
+      (rob?'<p class="small muted" style="margin:0">Contas simuladas que testam a Rede do Odonto. Só você vê, e elas não entram em nenhum número desta tela.</p>':'')+
       '<div style="overflow-x:auto"><table class="adm"><thead><tr><th>Cadista</th><th>Local</th><th>Cadastro</th><th>Último acesso</th><th>Uso (30 dias)</th><th>Pedidos</th><th>Assinatura</th><th></th></tr></thead><tbody>'+
       (lista.length?lista.map(function(a){var s=sitAss(a),m=a.m||{},at=atividade(a),loc=[m.cidade||a.cidade||'',m.uf||''].filter(Boolean).join(' / ');
         return '<tr><td><b>'+esc(a.nome||'(sem nome)')+(a.admin?' <span class="tag a">mestre</span>':'')+'</b><br><span class="muted small">'+esc(a.email||'')+'</span></td>'+
@@ -6329,8 +6338,8 @@ function rAdmin0(){
           '<td class="small"><b>'+horasTxt(m.seg_30d)+'</b><br><span class="muted">'+(+m.dias_ativos_30||0)+' dia(s) · total '+horasTxt(m.seg_total)+'</span></td>'+
           '<td class="small"><b>'+(+m.pedidos_total||0)+'</b> <span class="muted">('+(+m.pedidos_30d||0)+' em 30 dias)</span><br><span class="muted">'+(+m.clientes_total||0)+' cliente(s)</span></td>'+
           '<td><span class="tag '+SIT_TAG[s]+'">'+SIT_TXT[s]+'</span><br><span class="muted small">'+esc(NOME_PLANO[a.plano]||a.plano||'')+'</span></td>'+
-          '<td><button class="btn sm" data-a="admAbrir" data-id="'+a.user_id+'">Gerenciar</button></td></tr>';}).join(''):'<tr><td colspan="8" class="empty">Nenhum cadista encontrado.</td></tr>')+
-      '</tbody></table></div><p class="small muted">"Uso" conta só o tempo com o sistema aberto e a pessoa mexendo (a cada minuto). Atualizado em '+(ui.admT?new Date(ui.admT).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'—')+'.</p></section>'+
+          '<td><button class="btn sm" data-a="admAbrir" data-id="'+a.user_id+'">Gerenciar</button></td></tr>';}).join(''):'<tr><td colspan="8" class="empty">Nenhum'+(rob?' robô':' cadista')+' encontrado.</td></tr>')+
+      '</tbody></table></div>'+(nLis>lista.length?'<button class="btn" data-a="admMais" style="justify-self:center">Mostrar mais ('+(nLis-lista.length)+')</button>':'')+'<p class="small muted">"Uso" conta só o tempo com o sistema aberto e a pessoa mexendo (a cada minuto). Atualizado em '+(ui.admT?new Date(ui.admT).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'—')+'.</p></section>'+
   '</div>';
 }
 
@@ -6367,7 +6376,7 @@ function admBoas(){var L=(ui.admLista||[]).map(function(a){return {a:a,k:bvProx(
   return '<section class="card stack" style="margin-bottom:16px"><div class="row" style="gap:12px;align-items:center"><img src="equipe/ana-av-feliz.webp" alt="" width="48" height="48" style="border-radius:50%;flex:none"><div><h2 style="margin:0">👋 Boas-vindas aos novos cadistas</h2><p class="small muted" style="margin:4px 0 0">A Ana separa quem se cadastrou e sugere a mensagem certa: boas-vindas com o passo a passo, primeiro pedido, dúvidas e plano completo. Você revisa e envia pelo WhatsApp.</p></div></div>'+
     (L.length?'<div class="stack" style="gap:8px">'+L.map(function(x){var a=x.a;return '<div class="between wrap" style="gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><div><b>'+esc(a.nome||a.email||'(sem nome)')+'</b> <span class="muted small">· cadastrou '+relTempo(a.cadastro)+' · '+((a.m&&+a.m.pedidos_total)||0)+' pedido(s)</span><br><span class="small">Sugestão da Ana: <b>'+nome(x.k)+'</b></span></div><button class="btn pri sm" data-a="bvAbre" data-id="'+a.user_id+'" data-k="'+x.k+'">Escrever</button></div>';}).join('')+'</div>'
       :'<p class="small muted" style="margin:0">Tudo em dia: nenhum cadastro novo esperando mensagem.</p>')+'</section>';}
-function fBv(uidAlvo){var a=(ui.admLista||[]).filter(function(x){return x.user_id===uidAlvo;})[0];if(!a)return head('Mensagem')+'<p class="empty">Não encontrado.</p>';
+function fBv(uidAlvo){var a=admConta(uidAlvo);if(!a)return head('Mensagem')+'<p class="empty">Não encontrado.</p>';
   var C=ui.bv||{},e=bvEnv()[a.user_id]||{},q=BV_SEQ.filter(function(x){return x.k===C.k;})[0]||BV_SEQ[0],tel=soDig(a.telefone);
   if(C.id!==a.user_id||C.txt==null){C={id:a.user_id,k:q.k,txt:bvFill(q.t,a)};ui.bv=C;}
   return head('Mensagem para '+esc((a.nome||a.email||'').split(' ')[0]))+
@@ -6383,7 +6392,7 @@ var TELA_NOMES={marketing:'Marketing',caixa:'Caixa de entrada',painel:'Painel',d
 var PAG_NOMES={inicio:'Página inicial',tour:'Tour',rede:'Rede (site)',privacidade:'Privacidade',termos:'Termos',app:'Abriu o app',cadastro:'Cadastros feitos',captura:'Páginas de anúncio dos cadistas'};
 function telaAtual(){if(S.prospMembro)return 'prospec';var t=String(ui.tab||'dashboard').replace(/[^a-z0-9_]/g,'').slice(0,20);return t||'dashboard';}
 function admUsoCarrega(forca){var U=ui.admUso=ui.admUso||{};if(U.busy||(!forca&&U.t&&Date.now()-U.t<120000))return;U.busy=true;
-  Promise.all([sb.rpc('admin_marcos'),sb.rpc('admin_telas',{alvo:null,dias:30}),sb.rpc('admin_site',{dias:30})]).then(function(r){U.busy=false;U.t=Date.now();
+  Promise.all([rpcTudo('admin_marcos'),sb.rpc('admin_telas',{alvo:null,dias:30}),sb.rpc('admin_site',{dias:30})]).then(function(r){U.busy=false;U.t=Date.now();
     if(r[0].error){U.erro=r[0].error.message;}else{U.erro=null;U.marcos={};(r[0].data||[]).forEach(function(m){U.marcos[m.user_id]=m;});}
     U.telas=r[1].error?[]:(r[1].data||[]);U.site=r[2].error?[]:(r[2].data||[]);if(ui.tab==='admin'||ui.tab==='painel')ui.sheet?renderSheet():render();},function(e){U.busy=false;U.erro=String(e&&e.message||e);});}
 /* ===== Contagem de recursos (só nome do recurso e quantas vezes; nunca conteúdo). Vai em pacote a cada 20 s. O admin não é contado. ===== */
@@ -6557,7 +6566,7 @@ function admUsoUser(a){var U=ui.admUso||{},m=U.marcos&&U.marcos[a.user_id],T=(ui
   return '<h3>Primeiros passos</h3>'+(m?'<div class="us-ps">'+passo('Cadastro',m.cadastro)+passo('1º cliente',m.primeiro_cliente)+passo('1º pedido',m.primeiro_pedido)+passo('1º arquivo',m.primeiro_arquivo)+passo('1ª aprovação',m.primeira_aprovacao)+passo('1º pagamento',m.primeiro_pagamento)+'</div>':'<p class="small muted">Carregando…</p>')+
     '<h3>Telas mais usadas (30 dias)</h3>'+(T==null?'<p class="small muted">Carregando…</p>':T.length?barras(T.slice(0,8).map(function(t){return {l:TELA_NOMES[t.tela]||t.tela,v:+t.segundos};}),horasTxt):'<p class="small muted">Ainda sem dados de telas.</p>');}
 function fAdmin(uidAlvo){
-  var a=(ui.admLista||[]).filter(function(x){return x.user_id===uidAlvo;})[0];if(!a)return head('Assinante')+'<p class="empty">Não encontrado.</p>';
+  var a=admConta(uidAlvo);if(!a)return head('Assinante')+'<p class="empty">Não encontrado.</p>';
   var s=sitAss(a);
   return head(esc(a.nome||a.email))+
     '<div class="grid2 small">'+kv('E-mail',esc(a.email))+kv('WhatsApp',esc(a.telefone||'—'))+kv('Cidade',esc([(a.m&&a.m.cidade)||a.cidade||'',(a.m&&a.m.uf)||''].filter(Boolean).join(' / ')||'—'))+kv('Cadastro',dmy(dia(a.cadastro)))+
@@ -8553,7 +8562,8 @@ impGrava:function(){impGrava();},
   modoSet:function(d){S.prefs=S.prefs||{};S.prefs.modo=d.v;aplicaTema(temaAtual(),d.v);save();render();},
   temaQuiz:function(){openSheet(fTemaQuiz);},
   onbFechar:function(){S.prefs=S.prefs||{};S.prefs.onb='ok';save();render();toast('Primeiros passos ocultados.');},
-  admAtv:function(d){ui.admAtv=d.v;render();},
+  admAtv:function(d){ui.admAtv=d.v;ui.admMais=50;render();},
+  admMais:function(){ui.admMais=(ui.admMais||50)+50;render();},
   mfaIniciar:function(){ui.mfaNovo=null;openSheet(fMfa);
     sb.auth.mfa.listFactors().then(function(r){var velhos=((r.data&&r.data.all)||[]).filter(function(x){return x.status!=='verified';});
       return Promise.all(velhos.map(function(x){return sb.auth.mfa.unenroll({factorId:x.id});}));})
@@ -8570,13 +8580,13 @@ impGrava:function(){impGrava();},
   ppTexto:function(){var t=(document.getElementById('pp-txt')||{}).value||'';if(!t.trim()){toast('Cole o texto da conversa.');return;}ppProcessa(t);},
   admAbrir:function(d){openSheet(fAdmin,d.id);},
   bvAbre:function(d){ui.bv={id:d.id,k:d.k};openSheet(fBv,d.id);},
-  bvTpl:function(d){var C=ui.bv||{},a=(ui.admLista||[]).filter(function(x){return x.user_id===C.id;})[0],q=BV_SEQ.filter(function(x){return x.k===d.k;})[0];if(!a||!q)return;C.k=q.k;C.txt=bvFill(q.t,a);renderSheet();},
+  bvTpl:function(d){var C=ui.bv||{},a=admConta(C.id),q=BV_SEQ.filter(function(x){return x.k===d.k;})[0];if(!a||!q)return;C.k=q.k;C.txt=bvFill(q.t,a);renderSheet();},
   bvCopia:function(){var t=(document.getElementById('bv-txt')||{}).value||'';try{navigator.clipboard.writeText(t).then(function(){toast('Texto copiado.');},function(){toast('Não foi possível copiar.');});}catch(x){toast('Não foi possível copiar.');}},
   bvMarca:function(d){var C=ui.bv||{};bvMarcaEnv(d.id,C.k||'bv');toast('Marcada como enviada.');ui.bv=null;closeSheet();render();},
-  bvEnvia:function(d){var C=ui.bv||{},a=(ui.admLista||[]).filter(function(x){return x.user_id===d.id;})[0];if(!a)return;var t=(document.getElementById('bv-txt')||{}).value||C.txt||'';
+  bvEnvia:function(d){var C=ui.bv||{},a=admConta(d.id);if(!a)return;var t=(document.getElementById('bv-txt')||{}).value||C.txt||'';
     window.open(waLink(t,a.telefone),'_blank','noopener');bvMarcaEnv(a.user_id,C.k||'bv');toast('A Ana anotou: mensagem enviada.');ui.bv=null;closeSheet();render();},
 
-  admAcao:function(d){var a=(ui.admLista||[]).filter(function(x){return x.user_id===d.id;})[0];if(!a)return;
+  admAcao:function(d){var a=admConta(d.id);if(!a)return;
     var agora=new Date(),base=a.vence_em&&new Date(a.vence_em)>agora?new Date(a.vence_em):agora,bt=a.teste_ate&&new Date(a.teste_ate)>agora?new Date(a.teste_ate):agora;
     if(d.k==='mes'){base.setDate(base.getDate()+30);admAltera(d.id,{novo_status:'ativa',novo_vence_em:base.toISOString()},'Assinatura ativa até '+dmy(iso(base))+'.');}
     if(d.k==='ano'){base.setFullYear(base.getFullYear()+1);admAltera(d.id,{novo_status:'ativa',novo_vence_em:base.toISOString()},'Assinatura ativa até '+dmy(iso(base))+'.');}
@@ -9151,7 +9161,7 @@ document.addEventListener('input',function(e){
   var t=e.target;
   if(t.id==='rd-rep'){rdLer();var R=ui.rede,pp=R&&(byId(S.pedidos,R.pid)||{valor:90}),lb=document.querySelector('.rd-lucro b');if(lb&&pp){var l=(+pp.valor||0)-(+t.value||0);lb.textContent=brl(l);lb.className='mono '+(l>=0?'val':'late');}}
   if(t.classList&&t.classList.contains('cid-ac'))buscaCidades(t);
-  if(t.id==='adm-busca'){ui.admBusca=t.value;var pa=t.selectionStart;render();var ab=document.getElementById('adm-busca');ab.focus();try{ab.setSelectionRange(pa,pa);}catch(x){}}
+  if(t.id==='adm-busca'){ui.admBusca=t.value;ui.admMais=50;var pa=t.selectionStart;render();var ab=document.getElementById('adm-busca');ab.focus();try{ab.setSelectionRange(pa,pa);}catch(x){}}
   if(t.id==='cl-doc'){var d=soDig(t.value).slice(0,14),v=d;if(d.length>11)v=d.replace(/^(\d{2})(\d{3})(\d{3})(\d{0,4})(\d{0,2}).*/,function(m,a,b,c,e,f){return a+'.'+b+'.'+c+'/'+e+(f?'-'+f:'');});else if(d.length>9)v=d.replace(/^(\d{3})(\d{3})(\d{3})(\d{0,2})/,'$1.$2.$3-$4');else if(d.length>6)v=d.replace(/^(\d{3})(\d{3})(\d{0,3})/,'$1.$2.$3');else if(d.length>3)v=d.replace(/^(\d{3})(\d{0,3})/,'$1.$2');if(v!==t.value)t.value=v;}
   if(t.id==='cli-busca'){ui.cliBusca=t.value;ui.cliPag=1;var ps=t.selectionStart;render();var cb=document.getElementById('cli-busca');cb.focus();try{cb.setSelectionRange(ps,ps);}catch(x){}}
   if(t.id==='comp-busca'||(t.id==='busca-top'&&ui.tab==='comp')){ui.compQ=t.value;ui.compMais=false;var pc=t.selectionStart,idc=t.id;render();var cbx=document.getElementById(idc);if(cbx){cbx.focus();try{cbx.setSelectionRange(pc,pc);}catch(x){}}}
