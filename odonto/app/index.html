@@ -3357,6 +3357,10 @@ body:has(.pmod-ov) .redeamb.rv>.rv-bar,body:has(.fgav) .redeamb.rv>.rv-bar{z-ind
 @media (max-width:1240px){.cvx{grid-template-columns:minmax(0,1fr)}.cvx-p{position:static}.cvx-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
 @media (max-width:1000px){.cvx-e{grid-template-columns:minmax(0,1fr) 84px}.cvx-e.t{display:none}.cvx-e:not(.t){border-bottom:1px solid var(--rln);padding-bottom:12px}.cvx-e>:nth-child(1){grid-column:1/-1}.cvx-e .dx{justify-self:center}}
 @media (max-width:760px){.cvx-h{flex-direction:column;text-align:center;padding:20px 16px;gap:12px}.cvx-d{grid-template-columns:repeat(2,minmax(0,1fr))}.cvx-d>div{padding:11px 16px;border-bottom:1px solid var(--rln)}.cvx-s{grid-template-columns:minmax(0,1fr)}.cvx-s>h3{padding:12px 16px;border-right:0;border-bottom:1px solid var(--rln)}.cvx-s>div{padding:14px 16px 18px}}
+/* ===== Rede: mapa com a lista da cidade embaixo ===== */
+#rv-vc{display:grid;gap:18px}#rv-vc>*{min-width:0}#rv-ec>.rmapa{margin-bottom:4px}
+.rv-cb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;background:var(--rsf);color:var(--rmu);border:1px solid var(--rln);border-radius:14px;padding:11px 16px}.rv-cb.on{border-color:#3B82F6;color:var(--rtx);background:color-mix(in srgb,#3B82F6 12%,var(--rsf))}.rv-cb b{font-size:1.08rem}.rsx .rv-cb .btn{background:var(--rsf);color:var(--rtx);border:1px solid var(--rln)}
+.rmapa .leaflet-interactive{cursor:pointer}.rmapa.semmapa{contain:none;background:var(--rsf)}.semmapa .rv-fl{margin-top:4px}.rmapa.leaflet-container:focus{outline:none}.leaflet-tooltip.mcid{font-weight:700;color:#1B1830}
 </style>
 
 <div class="site" id="site"><div class="ceu" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -4900,20 +4904,22 @@ function lfCarrega(cb){if(window.L){cb();return;}if(LF.st==='erro'){cb();return;
   var l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l);
   var s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=function(){LF.st='ok';LF.cbs.forEach(function(f){f();});LF.cbs=[];};s.onerror=function(){LF.st='erro';LF.cbs.forEach(function(f){f();});LF.cbs=[];};document.head.appendChild(s);}
 function pontosRede(){var s=S.rede.sec,P=[];
-  if(s==='vagas')todasVagas().forEach(function(x){if((S.rede.area==='todas'||!S.rede.area||x.a===S.rede.area)&&noRaio(x.v.lugar)){var c=cidadeDe(x.v.lugar);if(c)P.push({c:c,t:x.v.cargo,s:x.v.conf?'Confidencial · '+x.v.lugar:x.v.emp+' · '+x.v.lugar,cor:AREA_COR[x.a]||'#5B8CFF'});}});
-  else if(REDE_EMP[s])REDE_EMP[s].forEach(function(e){if(noRaio(e.cid)&&rvEmpBate(e,s)){var c=cidadeDe(e.cid);if(c)P.push({c:c,t:e.nome,s:e.tags.join(' · '),cor:'#7C5CFF'});}});
+  /* o mapa mostra o mesmo que a lista: mesma busca, área, estado e distância */
+  if(s==='vagas')rvVagasL().forEach(function(x){var c=cidadeDe(x.v.lugar);if(c)P.push({c:c,cor:AREA_COR[x.a]||'#5B8CFF'});});
+  else if(REDE_EMP[s])rvEmpAcha(s).forEach(function(e){var c=cidadeDe(e.cid);if(c)P.push({c:c,cor:'#7C5CFF'});});
   return P;}
 function montaMapa(){var el=$('rmapa');if(!el)return;lfCarrega(function(){var el2=$('rmapa');if(!el2)return;
-  if(!window.L){var P=pontosRede(),g={};P.forEach(function(p){(g[p.c]=g[p.c]||[]).push(p);});el2.classList.add('semmapa');el2.innerHTML='<div class="mfall"><b>Não consegui carregar o mapa agora (sem internet?).</b><span>Mostrando por cidade:</span>'+Object.keys(g).map(function(c){var d=distKm(minhaCidade(),c);return '<div class="mfall-c"><b>'+esc(c.replace(/(^|\s)\S/g,function(x){return x.toUpperCase();}))+'</b> <small>'+(d<15?'sua cidade':d+' km')+'</small><span>'+g[c].map(function(p){return esc(p.t);}).join(' · ')+'</span></div>';}).join('')+'</div>';return;}
+  var grp={};pontosRede().forEach(function(p){(grp[p.c]=grp[p.c]||[]).push(p);});
+  if(!window.L){el2.classList.add('semmapa');el2.innerHTML='<div class="mfall"><b>Não consegui carregar o mapa agora (sem internet?).</b><span>Escolha a cidade:</span><div class="rv-fl">'+Object.keys(grp).map(function(c){return '<button type="button" class="rv-ch" data-act="rvCid" data-v="'+esc(c)+'" aria-pressed="'+(S.rede.mcid===c)+'">'+esc(rvNomeCid(c))+'<b>'+grp[c].length+'</b></button>';}).join('')+'</div></div>';return;}
   if(LF.map){LF.map.remove();LF.map=null;}
   var mc=minhaCidade(),C=CIDADES[mc],map=L.map(el2,{zoomControl:true,scrollWheelZoom:true,preferCanvas:true}).setView([-15.8,-50],4);LF.map=map;
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap'}).addTo(map);
-  var R=S.rede.raio||'brasil',b=[C];
-  L.circleMarker(C,{radius:9,color:'#fff',weight:3,fillColor:'#FF5C8A',fillOpacity:1}).addTo(map).bindTooltip('Você',{permanent:true,direction:'top',className:'mtip'});
+  var R=S.rede.raio||'brasil',b=rvSemCid()?[]:[C];LF.pin={};
+  if(!rvSemCid())L.circleMarker(C,{radius:9,color:'#fff',weight:3,interactive:false,fillColor:'#FF5C8A',fillOpacity:1}).addTo(map).bindTooltip('Você',{permanent:true,direction:'top',className:'mtip'});
   if(R!=='brasil'){var km=R==='cidade'?15:+R;L.circle(C,{radius:km*1000,color:'#3D7BFF',weight:2,fillColor:'#3D7BFF',fillOpacity:.08}).addTo(map);}
-  var grp={};pontosRede().forEach(function(p){(grp[p.c]=grp[p.c]||[]).push(p);});
-  Object.keys(grp).forEach(function(c,i){var L0=grp[c],pos=CIDADES[c];b.push(pos);
-    L.circleMarker(pos,{radius:8+Math.min(10,L0.length*2),color:'#fff',weight:2,fillColor:L0[0].cor,fillOpacity:.95}).addTo(map).bindPopup('<b>'+esc(c.replace(/(^|\s)\S/g,function(x){return x.toUpperCase();}))+'</b><br>'+L0.map(function(p){return '• '+esc(p.t)+'<br><small>'+esc(p.s)+'</small>';}).join('<br>'));});
+  Object.keys(grp).forEach(function(c){var n=grp[c].length,pos=CIDADES[c],m=L.circleMarker(pos,{radius:8+Math.min(10,n*2),color:'#fff',weight:2,fillColor:grp[c][0].cor,fillOpacity:.95}).addTo(map);b.push(pos);LF.pin[c]=m;
+    m.bindTooltip(rvNomeCid(c)+' · '+n,{direction:'top',className:'mcid'});m.on('click',function(){ACT.rvCid(c);});});
+  rvPino();
   if(b.length>1)map.fitBounds(b,{padding:[40,40],maxZoom:R==='cidade'?11:R==='50'?9:8});else map.setView(C,9);
   setTimeout(function(){map.invalidateSize();},60);});}
 
@@ -5070,10 +5076,10 @@ var ACT={
   climaCid:function(){var c=window.prompt('Sua cidade para a previsão do tempo:',climaCidade());if(c&&c.trim()){try{localStorage.setItem('io_clima_cid',c.trim());}catch(e){}CLIMA={st:'',cidade:''};climaCarrega(true);render();}},
   abAjuda:function(v,b){ajAbre(b);},
   redeSai:function(){redeTransicao(false);},
-  redeSec:function(v){if(S.rede.sec==='perfil'&&S.pf[S.role])pfLerCampos(S.pf[S.role]);S.rede.sec=v;S.rede.ver=null;render();window.scrollTo(0,0);},
+  redeSec:function(v){if(S.rede.sec==='perfil'&&S.pf[S.role])pfLerCampos(S.pf[S.role]);if(S.rede.sec!==v)S.rede.mcid='';S.rede.sec=v;S.rede.ver=null;render();window.scrollTo(0,0);},
   redeArea:function(v){S.rede.area=v;render();},
   redeRaio:function(v){S.rede.raio=v;render();},
-  redeVis:function(v){S.rede.vis=v;render();},
+  redeVis:function(v){S.rede.vis=v;S.rede.mcid='';render();},
   profSoft:function(v){var a=S.rede.softs=S.rede.softs||[],i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);render();},
   profSoftLimpa:function(){S.rede.softs=[];render();},
   profVer:function(v){S.rede.pver=v;var c=$('rprofs');if(c)c.innerHTML=rProfsLista();else render();},
@@ -11843,17 +11849,27 @@ function rvPub(){return typeof vnPode==='function'&&vnPode()?'<button type="butt
 /* listas grandes: 40 por vez, com "Mostrar mais" */
 var RV_ATE={};function rvAte(k,i){return RV_ATE[k]=Math.max(RV_ATE[k]||40,(i||0)+1);}
 function rvMais(k,n){var f=n-RV_ATE[k];return f>0?'<button type="button" class="btn rv-mais" data-act="rvMais" data-v="'+k+'">Mostrar mais (faltam '+f+')</button>':'';}
-ACT.rvMais=function(k){var y=scrollY,i=RV_ATE[k];RV_ATE[k]=i+40;render();scrollTo(0,y);var b=document.querySelectorAll(k==='vagas'?'.rv-l>.rv-v':'.rv-e>*')[i];if(b){if(b.tabIndex<0)b.tabIndex=-1;b.focus({preventScroll:true});}};
-function rvVagasC(){var L=rvVagasL(),tem=todasVagas().length,sel=L.filter(function(x){return x.v.id===S.rede.vsel;})[0]||L[0];
+ACT.rvMais=function(k){var y=scrollY,i=RV_ATE[k];RV_ATE[k]=i+40;if(S.rede.vis!=='mapa'||!rvParte())render();scrollTo(0,y);var b=document.querySelectorAll(k==='vagas'?'.rv-l>.rv-v':'.rv-e>*')[i];if(b){if(b.tabIndex<0)b.tabIndex=-1;b.focus({preventScroll:true});}};
+function rvVagasC(){var L=rvVagasL(),tem=todasVagas().length;
   if(!L.length)return tem?rvVazio('vagas','Nenhuma vaga com esse filtro','Tente outra palavra, outra área ou uma distância maior.','<button type="button" class="btn" data-act="rvZera">Limpar filtros</button>'):
     rvVazio('vagas','A Rede está começando agora','Ainda não tem vaga publicada. '+(rvPub()?'Seja o primeiro: a vaga aparece para todas as contas.':'Deixe o seu perfil completo para ser encontrado.'),rvPub()+'<button type="button" class="btn" data-act="redeSec" data-v="perfil">Completar meu perfil</button>');
-  return (S.rede.vis==='mapa'?'<div id="rmapa" class="rmapa" role="region" aria-label="Mapa das vagas"></div>':'')+'<div class="rv-vg'+(rsCel()?' so':'')+'"><div class="rv-l">'+L.slice(0,rvAte('vagas',L.indexOf(sel))).map(function(x){return rvVaga(x,x===sel);}).join('')+rvMais('vagas',L.length)+'</div>'+(rsCel()?'':rvDet(sel))+'</div>';}
+  return (S.rede.vis==='mapa'?'<div id="rmapa" class="rmapa" role="region" aria-label="Mapa das vagas"></div>':'')+'<div id="rv-mb" class="rs-cont">'+rvVagasB(L)+'</div>';}
+/* mapa: clicar na cidade mostra embaixo só o que é dela, sem mexer no mapa */
+function rvCidF(L,lug){if(S.rede.vis!=='mapa'||!S.rede.mcid)return L;var M=L.filter(function(x){return cidadeDe(lug(x))===S.rede.mcid;});if(!M.length){S.rede.mcid='';return L;}return M;}
+function rvCidBar(n,um,mais){if(S.rede.vis!=='mapa')return '';var c=S.rede.mcid;return '<div class="rv-cb'+(c?' on':'')+'" id="rv-cb" role="status">'+(c?'<b>'+n+' '+(n===1?um:mais)+' em '+esc(rvNomeCid(c))+'</b><button type="button" class="btn sm" data-act="rvCid" data-v="">Ver todas as cidades</button>':'<span>Clique em uma cidade do mapa para ver só o que é dela.</span>')+'</div>';}
+function rvPino(){if(!LF.pin)return;Object.keys(LF.pin).forEach(function(c){var on=S.rede.mcid===c;LF.pin[c].setStyle({color:on?'#0B1220':'#fff',weight:on?4:2});if(on)LF.pin[c].bringToFront();});}
+/* troca só a parte de baixo: o mapa fica onde a pessoa deixou */
+function rvParte(){var m=$('rv-mb');if(!m)return false;var s=S.rede.sec;m.innerHTML=rsLocks(s==='vagas'?rvVagasB(rvVagasL()):rvEmpresasB(s,rvEmpAcha(s)));return true;}
+ACT.rvCid=function(c){S.rede.mcid=c||'';S.rede.vsel='';RV_ATE={};if(!rvParte()){render();return;}rvPino();document.querySelectorAll('.mfall [data-act=rvCid]').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-v')===S.rede.mcid);});
+  var b=$('rv-cb'),y=b?b.getBoundingClientRect().top-innerHeight*.55:0;if(c&&y>0)scrollBy({top:y,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});};
+function rvVagasB(L0){var L=rvCidF(L0,function(x){return x.v.lugar;}),sel=L.filter(function(x){return x.v.id===S.rede.vsel;})[0]||L[0];
+  return rvCidBar(L.length,'vaga','vagas')+'<div class="rv-vg'+(rsCel()?' so':'')+'"><div class="rv-l">'+L.slice(0,rvAte('vagas',L.indexOf(sel))).map(function(x){return rvVaga(x,x===sel);}).join('')+rvMais('vagas',L.length)+'</div>'+(rsCel()?'':rvDet(sel))+'</div>';}
 function rvVagas(){var A=S.rede.area||'todas',ar=['todas'].concat(Object.keys(NEG_AREA));
   return '<div class="rtit"><h2>Vagas perto de você</h2><p>'+(rvReal()?'':'Vagas fictícias para teste. ')+(rvSemCid()?'Coloque a sua cidade no perfil para ver as mais próximas primeiro.':'As mais próximas de '+esc(rvNomeCid(minhaCidade()))+' aparecem primeiro.')+'</p></div>'+
     '<label class="rv-bq">'+ic('busca')+'<input id="rv-q" type="search" placeholder="Buscar cargo, cidade ou empresa" value="'+esc(S.rede.vq||'')+'" autocomplete="off" aria-label="Buscar vaga"></label>'+
     '<div class="rv-fl">'+ar.map(function(a){return '<button type="button" class="rv-ch" data-act="redeArea" data-v="'+esc(a)+'" aria-pressed="'+(A===a)+'">'+(a==='todas'?'Todas':esc(a))+'</button>';}).join('')+'<span class="spacer"></span>'+rvOnde()+(todasVagas().length?rvMapaBt():'')+'</div>'+rvOndeP()+'<div id="rv-vc">'+rvVagasC()+'</div>';}
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='rv-q'){S.rede.vq=e.target.value;var c=$('rv-vc');if(c){c.innerHTML=rsLocks(rvVagasC());if($('rmapa'))montaMapa();}}});
-Object.assign(ACT,{rvSel:function(v){S.rede.vsel=v;var y=scrollY;render();scrollTo(0,y);var b=document.querySelector('.rv-v[aria-pressed=true]');if(b)b.focus({preventScroll:true});},rvZera:function(){S.rede.vq='';S.rede.eq='';S.rede.area='todas';S.rede.raio='brasil';S.rede.fuf='';S.rede.fcid='';render();}});
+Object.assign(ACT,{rvSel:function(v){S.rede.vsel=v;var y=scrollY;if(S.rede.vis!=='mapa'||!rvParte())render();scrollTo(0,y);var b=document.querySelector('.rv-v[aria-pressed=true]');if(b)b.focus({preventScroll:true});},rvZera:function(){S.rede.mcid='';S.rede.vq='';S.rede.eq='';S.rede.area='todas';S.rede.raio='brasil';S.rede.fuf='';S.rede.fcid='';render();}});
 /* ---- empresas ---- */
 var RV_ECOR={clinicas:'#0EA5E9',labs:'#7C3AED',comercio:'#D97706'};
 /* busca de empresas: nome, cidade, estado, tipo e especialidade, sem ligar para acento */
@@ -11863,9 +11879,10 @@ function rvEmpAcha(k){return REDE_EMP[k].filter(function(e){return redeFiltro(e.
 function rvEmpresas(s){return '<div class="rtit"><h2>Empresas</h2><p>'+(rvReal()?'':'Exemplos fictícios. ')+'Clínicas, laboratórios e comércio da odontologia.</p></div>'+
   '<label class="rv-bq">'+ic('busca')+'<input id="rv-eq" type="search" placeholder="Buscar pelo nome da empresa, cidade ou especialidade" value="'+esc(S.rede.eq||'')+'" autocomplete="off" aria-label="Buscar empresa"></label><div id="rv-ec" class="rs-cont">'+rvEmpresasC(s)+'</div>';}
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='rv-eq'){S.rede.eq=e.target.value;var c=$('rv-ec');if(c){c.innerHTML=rsLocks(rvEmpresasC(S.rede.sec));if($('rmapa'))montaMapa();}}});
+function rvEmpresasB(s,E0){var E=rvCidF(E0,function(e){return e.cid;});return rvCidBar(E.length,'empresa','empresas')+'<div class="rgrid rv-e" style="--k:'+RV_ECOR[s]+'">'+E.slice(0,rvAte(s)).map(function(e){return rEmpCard(e,s).replace('<div class="rc-h">','<div class="rv-cp"></div><div class="rc-h">');}).join('')+rvMais(s,E.length)+'</div>';}
 function rvEmpresasC(s){var E=rvEmpAcha(s),bus=!!String(S.rede.eq||'').trim(),fora=bus&&!E.length?RV_EMP.filter(function(k){return k!==s&&rvEmpAcha(k).length;}):[],esp=rvReal()&&!REDE_REAL.emp&&!REDE_REAL.empErro;
   return '<div class="rv-fl">'+[['clinicas','Clínicas'],['labs','Laboratórios'],['comercio','Comércio']].map(function(x){return '<button type="button" class="rv-ch" data-act="redeSec" data-v="'+x[0]+'" aria-pressed="'+(s===x[0])+'">'+x[1]+'<b>'+(bus?rvEmpAcha(x[0]):REDE_EMP[x[0]]).length+'</b></button>';}).join('')+'<span class="spacer"></span>'+rvOnde()+rvMapaBt()+'</div>'+rvOndeP()+
-    (S.rede.vis==='mapa'?'<div id="rmapa" class="rmapa" role="region" aria-label="Mapa"></div>':'')+(E.length?'<div class="rgrid rv-e" style="--k:'+RV_ECOR[s]+'">'+E.slice(0,rvAte(s)).map(function(e){return rEmpCard(e,s).replace('<div class="rc-h">','<div class="rv-cp"></div><div class="rc-h">');}).join('')+rvMais(s,E.length)+'</div>':esp?'<div class="rv-vz"><p>Carregando…</p></div>':bus?rvVazio('sobre','Nada em '+RV_ENOME[s]+' com essa busca',fora.length?'Mas achei em outra parte:':'Confira a escrita ou limpe a busca e os filtros.',fora.map(function(k){return '<button type="button" class="btn rpri" data-act="redeSec" data-v="'+k+'">'+RV_ENOME[k]+' ('+rvEmpAcha(k).length+')</button>';}).join('')+'<button type="button" class="btn" data-act="rvZera">Limpar busca</button>'):rvVazio('sobre',REDE_REAL.empErro?'Não consegui carregar agora':'Ninguém por aqui ainda',REDE_REAL.empErro?'Verifique a internet e abra a Rede de novo.':'Tente outra cidade ou o Brasil todo.','<button type="button" class="btn" data-act="rvZera">Ver Brasil todo</button>'));}
+    (S.rede.vis==='mapa'?'<div id="rmapa" class="rmapa" role="region" aria-label="Mapa"></div>':'')+(E.length?'<div id="rv-mb" class="rs-cont">'+rvEmpresasB(s,E)+'</div>':esp?'<div class="rv-vz"><p>Carregando…</p></div>':bus?rvVazio('sobre','Nada em '+RV_ENOME[s]+' com essa busca',fora.length?'Mas achei em outra parte:':'Confira a escrita ou limpe a busca e os filtros.',fora.map(function(k){return '<button type="button" class="btn rpri" data-act="redeSec" data-v="'+k+'">'+RV_ENOME[k]+' ('+rvEmpAcha(k).length+')</button>';}).join('')+'<button type="button" class="btn" data-act="rvZera">Limpar busca</button>'):rvVazio('sobre',REDE_REAL.empErro?'Não consegui carregar agora':'Ninguém por aqui ainda',REDE_REAL.empErro?'Verifique a internet e abra a Rede de novo.':'Tente outra cidade ou o Brasil todo.','<button type="button" class="btn" data-act="rvZera">Ver Brasil todo</button>'));}
 /* ---- profissionais ---- */
 var _profCardRV=profCard;profCard=function(p){if(S.rede.pvis==='linhas')return _profCardRV(p);var m=PCARD[p.prof]||PCARD.Dentista,ct=S.rede.cont[p.id],loc=String(p.cid||'').replace(/^\s*\/\s*/,''),d=distTxt(p.cid).replace('📍 ',''),nm=p.pre?p.nome!=='Profissional':!!p.vis.nome;
   var tg=(p.areas||[]).slice(0,3).concat((p.softs||[]).slice(0,3).map(function(x){return x[0];})).slice(0,4);if(p.mod)tg.push(p.mod);
