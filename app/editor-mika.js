@@ -50,6 +50,8 @@ function monta(an, alvo = 24) {
 }
 
 /* fotos: cada uma vira uma cena, com movimento de câmera */
+/* post de imagem com música: cada imagem fica parada o tempo de ler */
+function montaArte(n, alvo = 15) { const d = n < 2 ? alvo : Math.max(3, alvo / n), T = []; for (let i = 0; i < n; i++) T.push({ foto: i, a: 0, b: d, d, ini: i * d, cx: .5, cy: .5, perto: false, tr: 'desliza' }); return { sp: 1, util: n * d, cortado: 0, trechos: T, corpo: n * d }; }
 function montaFotos(n, alvo = 20) { const TR = ['zoom', 'desliza', 'faixas', 'flash'], d = lim(alvo / n, 1.9, 3.6), T = []; for (let i = 0; i < n; i++) T.push({ foto: i, a: 0, b: d, d, ini: i * d, cx: .5, cy: .48, perto: i % 2 === 1, tr: TR[i % 4] }); return { sp: 1, util: n * d, cortado: 0, trechos: T, corpo: n * d }; }
 
 /* ---------- som ---------- */
@@ -99,11 +101,11 @@ const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, Math.m
 const letras = () => Promise.all([`800 90px "Plus Jakarta Sans"`, `600 40px Figtree`, `700 40px Figtree`].map(f => document.fonts.load(f).catch(() => 0)));
 /* desenha qualquer instante do vídeo pronto. O mesmo código serve para o arquivo final (K = 1) e para a prévia ao vivo (K menor) */
 function diretor(R, V, FT, K) {
-  const cor = R.cor || '#9E8CFF', escuro = '#120d24', T0 = 2.7, T2 = 3.3, TD = .36;
+  const cor = R.cor || '#9E8CFF', escuro = '#120d24', AR = R.modelo === 'arte', T0 = AR ? 0 : 2.7, T2 = AR ? 0 : 3.3, TD = .36;
   let S = R.plano.trechos, corpo = R.plano.corpo; if (R.voz) { const k = Math.max(1, (R.voz.duration + .3 - T0 + .4) / corpo); if (k > 1) { S = S.map(s => ({ ...s, ini: s.ini * k, d: s.d * k })); corpo *= k; } }
   const T1 = T0 + corpo, dur = T1 + T2, fr = (R.linhas || []).filter(Boolean), fd = corpo / Math.max(1, fr.length), retrato = !FT && V.h > V.w * 1.15, ult = Math.max(0, V.dur - 2.2);
   const LG = fr.map((t, i) => { const p = t.split(/\s+/), a = T0 + i * fd + .15, b = T0 + (i + 1) * fd - .12, ps = Math.min(.24, (b - a) * .55 / p.length); return { t, a, b, ps, n: p.length }; });
-  const P = { t0: T0, t1: T1, cortes: [T0, ...S.slice(1).map(s => T0 + s.ini), T1], pops: LG.map(l => l.a), palavras: String(R.abertura || '').split(/\s+/).map((_, i) => .28 + i * .13) };
+  const P = { t0: AR ? .05 : T0, t1: T1, cortes: [T0, ...S.slice(1).map(s => T0 + s.ini), T1], pops: LG.map(l => l.a), palavras: AR ? [] : String(R.abertura || '').split(/\s+/).map((_, i) => .28 + i * .13) };
   /* que instante do vídeo original aparece em cada quadro */
   const onde = t => { if (t < T0) return { t: ult + Math.min(t, 2.1) * .8, i: -1 }; if (t >= T1) return { t: V.dur - .08, i: S.length }; const x = t - T0; let i = S.length - 1; while (i && S[i].ini > x) i--; const s = S[i], k = lim((x - s.ini) / s.d); return { t: mix(s.a, s.b, k), i, k, x: x - s.ini }; };
   const peq = canvas(27, 48), gp = peq.getContext('2d'), peq2 = canvas(108, 192), gq = peq2.getContext('2d'), peq3 = canvas(432, 768), g3 = peq3.getContext('2d'), cena = canvas(W * K, H * K), gc = cena.getContext('2d'), antes = canvas(W * K, H * K), ga = antes.getContext('2d'); gc.scale(K, K); ga.scale(K, K); [gp, gq, g3, gc, ga].forEach(x => { x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; }); let src = null, iAnt = -1, sw = V.w, sh = V.h;
@@ -140,11 +142,13 @@ function diretor(R, V, FT, K) {
   const revLegenda = (c, t) => { const l = LG.find(x => t >= x.a && t <= x.b); if (!l) return; const o = serifa(c, l.t, 900, 118, 60, 3); revTexto(c, o, 480 - o.tam * 1.06 * o.L.length / 2, t, l.a, l.ps * .8, sai((l.b - t) / .18)); };
   const revEntrada = (c, t) => { c.fillStyle = papel; c.fillRect(0, 0, W, H); const o = serifa(c, R.abertura || '', 928, 176, 84, 4), alt = o.tam * 1.06 * o.L.length, y = Math.max(900, 350 + alt + 70), k = sai((t - .1) / .8), h = 1600 - y; c.save(); c.beginPath(); c.rect(76, y + (1 - k) * h, W - 76, h * k); c.clip(); cobre(c, 76, y, W - 76, h, .5, .5, 1.25 - .15 * sai(t / T0)); c.restore(); revCabeca(c, sai(t / .5)); revTexto(c, o, 350, t, .25, .12); };
   const revFim = (c, t) => { const x = t - T1; c.fillStyle = papel; c.fillRect(0, 0, W, H); c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; const k = sai((x - .1) / .5); c.globalAlpha = k; if (R.logo) { const e = Math.min(260 / R.logo.width, 220 / R.logo.height); c.fillStyle = '#fff'; rr(c, W / 2 - 160, 420, 320, 280, 30); c.fill(); c.drawImage(R.logo, W / 2 - R.logo.width * e / 2, 560 - R.logo.height * e / 2, R.logo.width * e, R.logo.height * e); } c.fillStyle = tinta; const o = serifa(c, R.final || '', 900, 124, 64, 3), lh = o.tam * 1.08; o.L.forEach((p, j) => { const kj = sai((x - .35 - j * .15) / .5); c.globalAlpha = kj; c.fillText(p.join(' '), W / 2, 880 + lh * (j + .5) + (1 - kj) * 30); }); const y = 880 + lh * o.L.length + 90, kb = sai((x - .8) / .5); c.globalAlpha = kb; c.fillRect(W / 2 - 60 * kb, y, 120 * kb, 4); c.font = `800 46px ${F1}`; c.fillText((R.nome || '').slice(0, 30), W / 2, y + 74); if (R.arroba) { c.font = `600 42px ${F2}`; c.fillText(R.arroba, W / 2, y + 140); } c.restore(); };
-  const MO = { ficha: [fichaCena, fichaTopo, fichaLegenda, fichaEntrada, despede], revista: [revCena, revTopo, revLegenda, revEntrada, revFim] }[R.modelo] || [corpoCena, topo, legenda, entrada, despede], [aCena, aTopo, aLeg, aEnt, aFim] = MO;
+  /* ---- modelo Arte: o post de imagem inteiro, do jeito que foi aprovado, para levar música. Nada é escrito por cima ---- */
+  const arteCena = (c, t, q) => { fundo(c, t, .5); const e = Math.min(W / sw, 1500 / sh) * (.955 + .045 * vaivem(lim(q.k == null ? 1 : q.k))), w = sw * e, h = sh * e, x = (W - w) / 2, y = (H - h) / 2; c.save(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 50 * K; c.fillStyle = '#000'; rr(c, x, y, w, h, 26); c.fill(); c.shadowColor = 'transparent'; c.clip(); c.drawImage(src, x, y, w, h); c.restore(); }, nada = () => { };
+  const MO = { arte: [arteCena, nada, nada, arteCena, arteCena], ficha: [fichaCena, fichaTopo, fichaLegenda, fichaEntrada, despede], revista: [revCena, revTopo, revLegenda, revEntrada, revFim] }[R.modelo] || [corpoCena, topo, legenda, entrada, despede], [aCena, aTopo, aLeg, aEnt, aFim] = MO;
   const quadro = (g, t, q, parado) => {
     if (q.i !== iAnt && !parado) { ga.drawImage(cena, 0, 0, W, H); iAnt = q.i; }
     if (q.i < 0) aEnt(gc, t); else if (q.i >= S.length) aFim(gc, t); else aCena(gc, t, q);
-    const tc = q.i < 0 ? 9 : q.i >= S.length ? t - T1 : q.x, tp = q.i < 0 ? '' : q.i === 0 ? 'faixas' : q.i >= S.length ? 'zoom' : S[q.i].tr, k = parado ? 1 : tc / TD;
+    const tc = q.i < 0 ? 9 : q.i >= S.length ? t - T1 : q.x, tp = q.i < 0 || AR && q.i === 0 ? '' : q.i === 0 ? 'faixas' : q.i >= S.length ? 'zoom' : S[q.i].tr, k = parado ? 1 : tc / TD;
     if (k >= 1 || !tp) g.drawImage(cena, 0, 0, W, H);
     else if (tp === 'zoom') { const a = vaivem(k), z1 = 1 + .9 * a, z2 = 1.35 - .35 * a; g.fillStyle = escuro; g.fillRect(0, 0, W, H); g.save(); g.translate(W / 2, H / 2); g.scale(z2, z2); g.drawImage(cena, -W / 2, -H / 2, W, H); g.restore(); for (let i = 0; i < 4; i++) { g.save(); g.globalAlpha = (1 - a) * (i ? .35 : 1); g.translate(W / 2, H / 2); const z = z1 * (1 + i * .05 * a); g.scale(z, z); g.drawImage(antes, -W / 2, -H / 2, W, H); g.restore(); } }
     else if (tp === 'desliza') { const a = vaivem(k), v = Math.sin(a * Math.PI); for (let i = 0; i < 4; i++) { g.globalAlpha = i ? .4 : 1; const d = i * 34 * v; g.drawImage(antes, -W * a + d, 0, W, H); g.drawImage(cena, W - W * a + d, 0, W, H); } g.globalAlpha = 1; }
@@ -152,7 +156,7 @@ function diretor(R, V, FT, K) {
     else { g.drawImage(k < .3 ? antes : cena, 0, 0, W, H); g.fillStyle = cor; g.globalAlpha = Math.max(0, k < .3 ? k / .3 : 1 - (k - .3) / .7) * .95; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
     if (q.i >= 0 && q.i < S.length) { aTopo(g, t); aLeg(g, t); }
   };
-  return { S, P, LG, T0, T1, dur, onde, quadro, fonte: c => { src = c; sw = c.videoWidth || c.width; sh = c.videoHeight || c.height; }, tem: () => !!src };
+  return { AR, S, P, LG, T0, T1, dur, onde, quadro, fonte: c => { src = c; sw = c.videoWidth || c.width; sh = c.videoHeight || c.height; }, tem: () => !!src };
 }
 
 async function renderiza(blob, R, prog = () => {}, para = () => false) {
@@ -208,7 +212,7 @@ function previa(cv, o) {
   const toca = () => { if (toca_) return; toca_ = true; p0 = performance.now() - t * 1000; fala(); }, para = () => { toca_ = false; cala(); if (vid) vid.pause(); sujo = true; };
   raf = requestAnimationFrame(passo);
   /* momentos: abertura, cada frase e o final, com o instante em que o texto está todo na tela */
-  const momentos = () => [{ a: 0, b: D.T0, v: D.T0 - .35 }, ...D.LG.map(l => ({ a: l.a - .15, b: l.b + .12, v: l.a + (l.b - l.a) * .82 })), { a: D.T1, b: D.dur, v: D.T1 + 2.3 }];
+  const momentos = () => D.AR ? D.S.map(s => ({ a: s.ini, b: s.ini + s.d, v: s.ini + s.d * .6 })) : [{ a: 0, b: D.T0, v: D.T0 - .35 }, ...D.LG.map(l => ({ a: l.a - .15, b: l.b + .12, v: l.a + (l.b - l.a) * .82 })), { a: D.T1, b: D.dur, v: D.T1 + 2.3 }];
   return { toca, para, vai, momentos, tocando: () => toca_, tempo: () => t, dur: () => D.dur, muda: n => { const ig = R.ig && R.ig.u; R = { ...R, ...n }; novo(); mistura(); if (toca_ && (R.ig && R.ig.u) !== ig) fala(); else if (ia && R.ig) ia.volume = R.ig.v / 100; }, mudo: m => { mudo = m; if (m) cala(); else if (toca_) fala(); },
     fecha: () => { vivo = false; toca_ = false; cancelAnimationFrame(raf); clearInterval(vigia); clearTimeout(tm); cala(); document.removeEventListener('visibilitychange', esconde); if (vid) { vid.pause(); vid.onerror = null; vid.removeAttribute('src'); vid.load(); } if (X) X.close(); } };
 }
@@ -258,4 +262,4 @@ function mapa(b, n = 160) {
   if (b.duration > 34) { const S = []; for (let i = 0; i < fim; i++) { let t = 0; for (let j = i; j < i + jan; j++) t += V[j] || 0; S.push(t / jan); } mel = Math.max(...S); i0 = S.findIndex(x => x >= mel * .93); }
   return { v: V.map(x => x / mx), de: Math.max(0, Math.round((i0 * seg) * 10) / 10) };
 }
-window.EdMika = { capa, arte, previa, ouvir, mapa, assiste, monta, montaFotos, renderiza, trocaSom, pode, musicas };
+window.EdMika = { capa, arte, previa, ouvir, mapa, assiste, monta, montaFotos, montaArte, renderiza, trocaSom, pode, musicas };

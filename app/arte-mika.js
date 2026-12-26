@@ -76,6 +76,7 @@
   function fecha(peloVoltar) {
     if (!el) return; var s = S0; soltaVid(); document.removeEventListener('keydown', tecla, true); document.removeEventListener('paste', cola, true); el.remove(); el = null; S0 = null; document.documentElement.style.overflow = ''; if (!peloVoltar && history.state && history.state.ar) history.back(); if (volta && volta.isConnected) volta.focus({ preventScroll: true });
     if (s.sujo) { var m = null; s.P[0].el.forEach(function (e) { if (e.k === 't' && String(e.tx).trim() && (!m || e.s > m.s)) m = e; }); s.op.guarda({ doc: s.P, t: m ? m.tx.replace(/\s+/g, ' ').trim().slice(0, 90) : s.it.t, lg: s.lg, h: s.h }); }
+    if (s.op.saiu) s.op.saiu();
   }
   window.addEventListener('popstate', function () { if (el) fecha(true); });
   /* histórico: guarda a página inteira antes de cada mudança; gestos contínuos com a mesma marca viram um passo só */
