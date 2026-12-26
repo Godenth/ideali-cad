@@ -25,7 +25,7 @@
   function abre() {
     var d = D(); if (d.ch || d.chl) return; d.chl = 1; d.loc = d.loc || {};
     pega('ch').then(function (v) {
-      if (MD !== d) return; migra(); v = v || {}; var P = v.p || []; return Promise.all(P.map(function (x) { return Promise.all(idsDe(x).map(function (i) { return pega('b:' + i).then(function (f) { if (f) d.loc[i] = f; }); })); })).then(function () { if (MD !== d) return; P.forEach(function (x) { x.al = ''; if (x.tp === 'video' && x.st !== 'ok' && x.mod !== 'pronto' && !x.sm) x.ig = null; }); d.ch = { m: v.m || [], p: P, ped: null, an: [], tx: '', url: {} }; d.chl = 0;
+      if (MD !== d) return; migra(); v = v || {}; var P = v.p || []; return Promise.all(P.map(function (x) { return Promise.all(idsDe(x).map(function (i) { return pega('b:' + i).then(function (f) { if (f) d.loc[i] = f; }); })); })).then(function () { if (MD !== d) return; P.forEach(function (x) { x.al = ''; if (x.tp === 'video' && x.st !== 'ok' && x.mod !== 'pronto' && !x.sm) x.ig = null; }); var um = (v.m || []).slice(-1)[0]; if (um && um.c && um.c.some(function (c) { return c[1] === 'cal'; }) && !um.c.some(function (c) { return c[1] === 'sai'; }) && P.some(function (x) { return x.st === 'ok'; })) um.c.unshift(['Postar ou agendar', 'sai']); d.ch = { m: v.m || [], p: P, ped: null, an: [], tx: '', url: {} }; d.chl = 0;
         var fila = P.filter(function (x) { return x.st === 'fila'; }); h1(fila.length ? null : 0); if (fila.length) diz('A página fechou e eu parei no meio. Quer que eu continue?', [['Continuar', 'cont'], ['Deixar para lá', 'larga']]); mdR(); });
     });
   }
