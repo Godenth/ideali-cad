@@ -13,6 +13,7 @@ class Q {
   single() { this.um = true; return this } maybeSingle() { this.um = true; return this }
   insert(d: any) { this.op = 'insert'; this.dados = d; return this }
   update(d: any) { this.op = 'update'; this.dados = d; return this }
+  delete() { this.op = 'delete'; return this }
   upsert(d: any, o: any) { this.op = 'upsert'; this.dados = d; this.conf = o.onConflict; return this }
   roda() {
     const T: Linha[] = G.db[this.t]
@@ -23,6 +24,7 @@ class Q {
       T.push({ ...this.dados }); return { data: null, error: null }
     }
     if (this.op === 'update') { sel().forEach((r) => Object.assign(r, this.dados)); return { data: null, error: null } }
+    if (this.op === 'delete') { const s = new Set(sel()); G.db[this.t] = T.filter((r) => !s.has(r)); return { data: null, error: null } }
     if (this.op === 'upsert') {
       const ks = this.conf.split(',')
       for (const d of [].concat(this.dados) as Linha[]) {
