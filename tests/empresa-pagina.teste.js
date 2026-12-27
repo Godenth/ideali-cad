@@ -88,7 +88,7 @@ async function abre(page,w,h){
   // etiquetas clicáveis
   const vai=async(t,p)=>{await (p||page).click('.cfe .ets [data-v="'+t+'"]');await (p||page).waitForTimeout(200);};
   const painel=()=>page.$eval('.ets-p',x=>x.innerText);
-  ok((await page.$$eval('.cfe .ets button',x=>x.map(b=>b.getAttribute('data-v')).join()))==='sobre,fotos,vagas,contato,equipe,dados','6 etiquetas na ordem certa');
+  ok((await page.$$eval('.cfe .ets button',x=>x.map(b=>b.getAttribute('data-v')).join()))==='sobre,fotos,vagas,provas,contato,equipe,dados','7 etiquetas na ordem certa');
   ok(await page.$eval('.cfe .ets [data-v="sobre"]',x=>x.getAttribute('aria-selected')==='true'),'abre em Sobre');
   for(const [t,re] of [['fotos',/Colocar fotos/],['vagas',/Minhas vagas/],['contato',/Colocar contato/],['equipe',/Equipe/],['dados',/Otávio Souza/],['sobre',/Completar página/]]){
     await vai(t);ok(re.test(await painel())&&(await page.$$eval('.cfe .ets [aria-selected="true"]',x=>x.map(b=>b.getAttribute('data-v')).join()))===t,'clique em '+t+' troca o conteúdo');}
