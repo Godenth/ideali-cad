@@ -27,3 +27,10 @@ Apagar todos: `delete from auth.users where id in (select user_id from public.od
 
 ### Até 1.000: robôs leves
 A atualização 115 cria robôs sem senha que trabalham dentro do banco (pg_cron, tarefa `robos-leves`), com o PC desligado. Prova: `node leves.teste.js`. Parar: `select cron.unschedule('robos-leves');`
+
+## Robôs que usam tudo (migration 125)
+Rodam no banco, sem PC: vaga com questionário, teste com prazo, provas e entrevista **simulada** (funções de verdade, sem vídeo). Cada passo usa o login do robô e só envolve outros robôs.
+- Ligar 20: `select public.odo_robos_liga(20);` (o número é o total; rodar com um maior aumenta)
+- Desligar: `select public.odo_robos_para();` Todos os do banco: `select public.odo_robos_para(true);`
+- O que fizeram e os erros: Gestão do CAD > Robôs de teste (só a master).
+- Prova num banco local: `node tests/robos/tudo.teste.js 20 24` (robôs, horas simuladas).
