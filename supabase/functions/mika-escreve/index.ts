@@ -203,7 +203,7 @@ export const ANGULOS: Record<string, string> = {
 const VOZ_CAD = `QUEM FALA é um CADISTA: desenha a prótese no computador e entrega o ARQUIVO do desenho. Ele NÃO fresa, NÃO imprime, NÃO faz maquiagem, glaze nem acabamento e NÃO entrega a peça.
 Proibido escrever que ele faz isso ("fresamos", "nossa fresagem", "nossa impressora", "nosso glaze", "nosso laboratório", "entregamos a peça"). Essas etapas podem ser assunto, desde que fique claro que quem fabrica é o laboratório. Fale do desenho, do projeto e do arquivo, com "eu" ou "a gente".\n\n`
 export function fabrica(t: string): boolean {
-  return /\b(nossa|minha)s? (fresagem|fresadora|impressao|impressora|entrega|maquiagem|producao|sinterizacao)|\b(nosso|meu)s? (glaze|laboratorio|acabamento|forno|polimento)|\b(fresamos|imprimimos|maquiamos|sinterizamos|glazeamos|usinamos|fresei|imprimi|maquiei|sinterizei|usinei)\b|\b(entregamos|entreguei|enviamos|enviei) (a|as|sua|suas) (peca|coroa|protese|faceta|placa|ponte|barra)/.test(nu(t))
+  return /\b(nossa|minha)s? (fresagem|fresadora|impressao|impressora|maquiagem|producao|sinterizacao)|\bnossa entrega(?! (e|eh) (o|um) arquivo)|\b(nosso|meu)s? (glaze|laboratorio|acabamento|forno|polimento)|\b(fresamos|imprimimos|maquiamos|sinterizamos|glazeamos|usinamos|fresei|imprimi|maquiei|sinterizei|usinei)\b|\b(entregamos|entreguei|enviamos|enviei) (a|as|sua|suas) (peca|coroa|protese|faceta|placa|ponte|barra)|\b(peca|caso|coroa|protese|faceta|protocolo|trabalho)s? (ja )?entregues?\b|\bentregues? (ao|para o|no) (paciente|consultorio)/.test(nu(t))
 }
 
 /* ---------- repetição: assinatura curta do texto ---------- */
