@@ -186,7 +186,7 @@ export function alerta(post: string, fonte: string): string {
   return ''
 }
 
-type Item = { angulos: string[]; caso: string; ponto: string; sub: string; tema: string; ex: string; pasta: string; nota: string; formato: string; img: string }
+type Item = { nao: string[]; angulos: string[]; caso: string; ponto: string; sub: string; tema: string; ex: string; pasta: string; nota: string; formato: string; img: string }
 /* os oito jeitos de contar o mesmo assunto */
 export const ANGULOS: Record<string, string> = {
   pergunta: 'PERGUNTA. A frase grande é uma pergunta concreta sobre o ponto. A legenda responde.',
@@ -198,6 +198,9 @@ export const ANGULOS: Record<string, string> = {
   historia: 'HISTÓRIA DO CASO. Conte este trabalho do começo ao fim, usando SÓ o que está em <caso>.',
   lista: 'LISTA PARA CONFERIR. A legenda traz de 3 a 4 itens curtos para conferir. A frase grande chama para a lista.',
 }
+
+/* trabalhos que nem todo cadista faz: sem a pessoa contar, o texto não fala deles */
+const ASSUNTOS: Record<string, [string, RegExp]> = { prov: ['provisório', /provisori/], pino: ['pino e núcleo', /\bpinos?\b|\bnucleos?\b/], tele: ['coroa telescópica', /telescop/], ia: ['desenho com IA', /\bia\b(?! (nao |se |me )?[a-z]*(ar|er|ir)\b)|inteligencia artificial/], over: ['overdenture', /overdenture|\blocator\b/], carga: ['carga imediata', /carga imediata/] }
 
 /* quem publica: o cadista desenha e entrega o arquivo; não fabrica. A voz do post muda por isso */
 const VOZ_CAD = `QUEM FALA é um CADISTA: desenha a prótese no computador e entrega o ARQUIVO do desenho. Ele NÃO fresa, NÃO imprime, NÃO faz maquiagem, glaze nem acabamento e NÃO entrega a peça.
@@ -230,11 +233,12 @@ function lerItens(v: unknown): Item[] {
   return (Array.isArray(v) ? v : []).slice(0, MAX_ITENS + 1).map((i) => {
     const img = typeof i?.img === 'string' && i.img.length <= MAX_IMG && /^\/9j\/[A-Za-z0-9+/]+=*$/.test(i.img) ? i.img : ''
     const angulos = (Array.isArray(i?.angulos) ? i.angulos : []).map(String).filter((a: string, k: number, L: string[]) => a in ANGULOS && L.indexOf(a) === k).slice(0, 8)
-    return { angulos, caso: corta(i?.caso, 700), ponto: corta(i?.ponto, 900), sub: corta(i?.sub, 60), tema: corta(i?.tema, 60), ex: corta(i?.ex, 3000), pasta: corta(i?.pasta, 60), nota: corta(i?.nota, 400), formato: FORMATOS.includes(i?.formato) ? i.formato : 'post', img }
+    const nao = (Array.isArray(i?.nao) ? i.nao : []).map(String).filter((k: string) => k in ASSUNTOS).slice(0, 8)
+    return { nao, angulos, caso: corta(i?.caso, 700), ponto: corta(i?.ponto, 900), sub: corta(i?.sub, 60), tema: corta(i?.tema, 60), ex: corta(i?.ex, 3000), pasta: corta(i?.pasta, 60), nota: corta(i?.nota, 400), formato: FORMATOS.includes(i?.formato) ? i.formato : 'post', img }
   })
 }
 
-const extra = (i: Item) => `${i.sub ? `\nTipo de trabalho: ${i.sub}` : ''}${i.caso ? `\n<caso>\n${i.caso}\n</caso>` : ''}${i.ponto ? `\n<ponto>\n${i.ponto}\n</ponto>` : ''}${i.angulos.length ? `\n<angulo>\n${ANGULOS[i.angulos[0]]}\n</angulo>` : ''}`
+const extra = (i: Item) => `${i.sub ? `\nTipo de trabalho: ${i.sub}` : ''}${i.caso ? `\n<caso>\n${i.caso}\n</caso>` : ''}${i.ponto ? `\n<ponto>\n${i.ponto}\n</ponto>` : ''}${i.angulos.length ? `\n<angulo>\n${ANGULOS[i.angulos[0]]}\n</angulo>` : ''}${i.nao.length ? `\n<nao_fale>\nA pessoa NÃO contou que faz: ${i.nao.map((k) => ASSUNTOS[k][0]).join(', ')}. Não fale disso e não diga que ela faz.\n</nao_fale>` : ''}`
 const fonteDe = (i: Item) => `${i.ponto} ${i.caso} ${i.sub}`
 
 serve(async (req) => {
@@ -291,10 +295,12 @@ serve(async (req) => {
     if (!s.dados._erro && (cad || itens.some((i) => i.ponto || i.caso))) {
       const lista = (d: Record<string, unknown>) => video ? [d] : Array.isArray(d.posts) ? d.posts as Record<string, unknown>[] : []
       const frase = (p?: Record<string, unknown>) => corta(video ? p?.abertura : p?.frase, 90), legenda = (p?: Record<string, unknown>) => corta(p?.legenda, 1200)
-      const P = lista(s.dados), PESO: Record<string, number> = { '': 0, parecido: 1, generico: 2, repetido: 3, igual: 4, copia: 5, voz: 6 }
+      const P = lista(s.dados), PESO: Record<string, number> = { '': 0, parecido: 1, generico: 2, repetido: 3, igual: 4, copia: 5, fora: 6, voz: 7 }
       const olha = async (p: Record<string, unknown> | undefined, n: number): Promise<[string, Assina | null]> => {
         const i = itens[n], f = frase(p), l = legenda(p); if (!i || !f) return ['', null]
-        if (cad && fabrica([f, l, p?.apoio, p?.final, ...(Array.isArray(p?.linhas) ? p!.linhas as unknown[] : []), ...(Array.isArray(p?.slides) ? (p!.slides as Record<string, unknown>[]).flatMap((x) => [x?.titulo, x?.texto]) : [])].join(' . '))) return ['voz', null]
+        const tudo = [f, l, p?.apoio, p?.final, ...(Array.isArray(p?.linhas) ? p!.linhas as unknown[] : []), ...(Array.isArray(p?.slides) ? (p!.slides as Record<string, unknown>[]).flatMap((x) => [x?.titulo, x?.texto]) : [])].join(' . ')
+        if (cad && fabrica(tudo)) return ['voz', null]
+        if (i.nao.some((k) => ASSUNTOS[k][1].test(nu(tudo)))) return ['fora', null]
         if (i.ponto && copiou(f, l, i.ponto)) return ['copia', null]
         const lote = P.some((o, k) => k < n && parecida(frase(o), f)), gen = generica(f, fonteDe(i))
         if (!i.angulos.length) return [gen ? 'generico' : lote ? 'repetido' : '', null]
@@ -307,7 +313,7 @@ serve(async (req) => {
       for (let v = 1; v <= vezes && Date.now() - t0 < 55_000; v++) {
         const R = motivo.flatMap((m, n) => m ? [n] : []); if (!R.length) break
         const X = R.map((n) => { const A = itens[n].angulos; return { ...itens[n], angulos: A.length ? [A[v % A.length]] : [] } })
-        const DIZ: Record<string, string> = { voz: 'diz que o cadista fabrica ou entrega a peça, e ele só desenha', copia: 'copiou o texto do ponto', generico: 'ficou genérico', repetido: 'ficou repetido', parecido: 'ficou parecido demais com um post que já existe', igual: 'já existe um post que começa assim' }
+        const DIZ: Record<string, string> = { fora: 'fala de um trabalho que a pessoa não contou que faz', voz: 'diz que o cadista fabrica ou entrega a peça, e ele só desenha', copia: 'copiou o texto do ponto', generico: 'ficou genérico', repetido: 'ficou repetido', parecido: 'ficou parecido demais com um post que já existe', igual: 'já existe um post que começa assim' }
         const d2 = await pede([...monta(X), { t: `\nATENÇÃO: você já escreveu e ${R.length > 1 ? 'estes não serviram (genérico ou repetido)' : 'este não serviu (genérico ou repetido)'}:\n${R.map((n, k) => `${k + 1}. "${frase(P[n])}" ${DIZ[motivo[n]]}.`).join('\n')}\nEscreva de novo com outra abertura, outras palavras e outra ordem de ideias. A frase grande precisa citar a coisa concreta do <ponto> ou do <caso>.` }]).catch(() => null)
         if (!d2) break
         s.entrada += d2.entrada; s.saida += d2.saida; s.usd += d2.usd; if (d2.dados._erro) continue
@@ -330,7 +336,7 @@ serve(async (req) => {
       const d = s.dados, limpa = (v: unknown, n: number) => corta(String(v ?? '').replace(/^\s*(\d+[.)ªº-]\s*|[-•"“(]+)|["”)]+\s*$/g, ''), n)
       const v = { etiqueta: limpa(d.etiqueta, 26) || corta(itens[0].pasta || itens[0].tema, 26), abertura: limpa(d.abertura, 60), linhas: (Array.isArray(d.linhas) ? d.linhas : String(d.linhas ?? '').split('\n')).map((x) => limpa(x, 90)).filter(Boolean).slice(0, 5), final: limpa(d.final, 50) || 'Tem um caso? Manda pra mim', legenda: corta(d.legenda, 1200), hashtags: tags(d.hashtags) }
       if (!v.abertura || !v.linhas.length) return resp(502, { codigo: 'resposta_ruim', uso })
-      return resp(200, { ok: true, uso, video: { ...v, alerta: alerta([v.abertura, ...v.linhas, v.final, v.legenda].join(' \n '), `${itens[0].ex} ${itens[0].nota} ${fonteDe(itens[0])}`), fraca: motivo[0] === 'generico' || motivo[0] === 'copia', repetida: /parecido|repetido|igual/.test(motivo[0]), voz: motivo[0] === 'voz', angulo: usado[0] } })
+      return resp(200, { ok: true, uso, video: { ...v, alerta: alerta([v.abertura, ...v.linhas, v.final, v.legenda].join(' \n '), `${itens[0].ex} ${itens[0].nota} ${fonteDe(itens[0])}`), fraca: motivo[0] === 'generico' || motivo[0] === 'copia', repetida: /parecido|repetido|igual/.test(motivo[0]), voz: motivo[0] === 'voz', fora: motivo[0] === 'fora', angulo: usado[0] } })
     }
     const P = Array.isArray(s.dados.posts) ? s.dados.posts as Record<string, unknown>[] : []
     if (P.length < itens.length) return resp(502, { codigo: 'resposta_ruim', uso })
@@ -341,7 +347,7 @@ serve(async (req) => {
         etiqueta: corta(p.etiqueta, 26) || corta(i.pasta || i.tema, 26), frase: corta(p.frase, 90), apoio: corta(p.apoio, 160), slides, legenda: corta(p.legenda, 1200),
         hashtags: tags(p.hashtags),
       }
-      return { ...o, alerta: alerta([o.frase, o.apoio, o.legenda, ...slides.flatMap((x) => [x.titulo, x.texto])].join(' \n '), `${i.ex} ${i.nota} ${fonteDe(i)}`), fraca: motivo[n] === 'generico' || motivo[n] === 'copia' || motivo[n] === 'repetido' && !i.angulos.length, repetida: /parecido|repetido|igual/.test(motivo[n]) && !!i.angulos.length, voz: motivo[n] === 'voz', angulo: usado[n] }
+      return { ...o, alerta: alerta([o.frase, o.apoio, o.legenda, ...slides.flatMap((x) => [x.titulo, x.texto])].join(' \n '), `${i.ex} ${i.nota} ${fonteDe(i)}`), fraca: motivo[n] === 'generico' || motivo[n] === 'copia' || motivo[n] === 'repetido' && !i.angulos.length, repetida: /parecido|repetido|igual/.test(motivo[n]) && !!i.angulos.length, voz: motivo[n] === 'voz', fora: motivo[n] === 'fora', angulo: usado[n] }
     })
     if (posts.some((p) => !p.frase || !p.legenda)) return resp(502, { codigo: 'resposta_ruim', uso })
     return resp(200, { ok: true, posts, uso })
