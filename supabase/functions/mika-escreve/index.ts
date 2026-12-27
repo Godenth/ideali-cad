@@ -1,6 +1,8 @@
 // mika-escreve — a Mika lê a explicação do tema (e olha a foto, se deixarem) e escreve os textos dos posts.
 // SÓ conta master. Não grava post, não publica e não guarda texto nem foto: só devolve os textos.
 // IA: Claude se houver ANTHROPIC_API_KEY; senão a gratuita da Cloudflare (CF_AI_TOKEN), que não olha fotos.
+// Repetição: cada post sai de ponto + ângulo + caso. O texto é comparado com códigos curtos dos posts já criados (tabela mika_assinaturas,
+// migration 126, só o servidor lê). Aqui nunca se guarda nem se devolve texto de outra pessoa. Sem a tabela, só não compara.
 // Limite do mês: tabela mika_ia_uso (migration 110). Sem a tabela, não chama a IA.
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
@@ -40,6 +42,8 @@ Regras que valem sempre:
 - Cada post precisa de uma ideia diferente. Não repita as frases da lista <evitar> nem algo muito parecido.
 - Cortes, transições, música e legendas na tela quem faz é o editor do sistema. Você escreve os textos. Se a explicação pedir isso, não repita o pedido no post.
 - Cada post trata de UMA coisa concreta. Se vier <ponto>, a frase grande, o apoio e a legenda falam DELE, ligado ao que a pessoa contou em <caso>.
+- O <ponto> é só o ASSUNTO. Escreva tudo com palavras novas: nunca copie a frase nem a explicação dele, nem os exemplos destas regras.
+- Se vier <angulo>, ele manda no jeito de contar: siga na frase grande e na legenda. O jeito de falar é o da pessoa, quando a explicação mostrar como ela escreve.
 - PROIBIDO frase genérica, que serviria para qualquer trabalho. Ruim: "Desenho no computador", "Vídeo de desenho", "Trabalho com precisão", "Cada detalhe importa", "Este vídeo mostra...". Bom: "A barra some dentro do protocolo", "A margem mostra até onde a coroa vai".
 - A legenda ensina ou conta algo de verdade: começa pelo ponto, explica em palavras simples e termina com uma pergunta ou convite curto. Nunca começa com "Este vídeo", "Este post" ou "Vídeo de".
 - Corrija nomes escritos errado pela pessoa (protocolu = protocolo, zirconia = zircônia).
@@ -182,15 +186,48 @@ export function alerta(post: string, fonte: string): string {
   return ''
 }
 
-type Item = { caso: string; ponto: string; sub: string; tema: string; ex: string; pasta: string; nota: string; formato: string; img: string }
+type Item = { angulos: string[]; caso: string; ponto: string; sub: string; tema: string; ex: string; pasta: string; nota: string; formato: string; img: string }
+/* os oito jeitos de contar o mesmo assunto */
+export const ANGULOS: Record<string, string> = {
+  pergunta: 'PERGUNTA. A frase grande é uma pergunta concreta sobre o ponto. A legenda responde.',
+  erro: 'ERRO COMUM. Mostre um descuido que acontece neste ponto e como evitar, sem bronca e sem culpar ninguém.',
+  mito: 'MITO OU VERDADE. A frase grande traz uma ideia que muita gente repete sobre o ponto. A legenda diz o que é de verdade.',
+  passo: 'PASSO A PASSO. Conte em ordem: o que vem primeiro, o que vem depois e onde termina.',
+  bastidor: 'BASTIDOR. Conte como quem abre a porta do laboratório: o que se olha e o que se decide nessa hora.',
+  comparacao: 'COMPARAÇÃO. Coloque duas situações lado a lado, com e sem este cuidado, sem dizer que alguém faz pior.',
+  historia: 'HISTÓRIA DO CASO. Conte este trabalho do começo ao fim, usando SÓ o que está em <caso>.',
+  lista: 'LISTA PARA CONFERIR. A legenda traz de 3 a 4 itens curtos para conferir. A frase grande chama para a lista.',
+}
+
+/* ---------- repetição: assinatura curta do texto ---------- */
+const palavras = (t: string) => nu(t).split(/[^a-z0-9]+/).filter((w) => w.length > 2)
+const fnv = (t: string, h = 2166136261) => { for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h | 0 }
+const menores = (S: string[], k: number) => Array.from({ length: k }, (_, i) => S.length ? S.reduce((m, x) => Math.min(m, fnv(x, 2166136261 ^ Math.imul(i + 1, 40503))), 2147483647) : 0)
+export type Assina = { ab: number[]; lg: number[]; faixas: number[] }
+/* ab: abertura (o primeiro número é o da frase inteira); lg: legenda, de 3 em 3 palavras; faixas: índice para achar parecidos rápido */
+export function assina(abertura: string, legenda: string): Assina {
+  const A = palavras(abertura), L = palavras(legenda), T = L.length > 2 ? L.slice(2).map((_, i) => L.slice(i, i + 3).join(' ')) : L
+  const ab = [fnv(A.join(' ')), ...menores([...new Set(A)], 16)], lg = menores([...new Set(T)], 24), faixas = [fnv('f' + ab[0])]
+  for (let i = 1; i < 17; i += 2) faixas.push(fnv(`a${i}:${ab[i]}:${ab[i + 1]}`)); if (T.length) for (let i = 0; i < 24; i += 2) faixas.push(fnv(`l${i}:${lg[i]}:${lg[i + 1]}`))
+  return { ab, lg, faixas }
+}
+const iguais = (a: number[], b: number[], de = 0) => { let n = 0; for (let i = de; i < a.length; i++) if (a[i] === b[i]) n++; return n / (a.length - de) }
+export const repete = (a: Pick<Assina, 'ab' | 'lg'>, b: Pick<Assina, 'ab' | 'lg'>) => a.ab[0] === b.ab[0] || iguais(a.ab, b.ab, 1) >= 0.7 || (a.lg.some((x) => x !== 0) && iguais(a.lg, b.lg) >= 0.4)
+/* copiou a biblioteca: a frase é o título do ponto, ou a legenda traz a explicação quase inteira */
+export function copiou(frase: string, legenda: string, ponto: string): boolean {
+  const F = palavras(frase).join(' '), L = ' ' + palavras(legenda).join(' ') + ' '
+  return ponto.split('\n').filter(Boolean).some((p) => { const i = p.search(/[.?!]\s/), t = i < 0 ? p : p.slice(0, i), e = i < 0 ? '' : p.slice(i + 1), W = palavras(e); if (palavras(t).join(' ') === F) return true; if (W.length < 6) return false; const T = W.slice(4).map((_, k) => W.slice(k, k + 5).join(' ')); return T.filter((x) => L.includes(' ' + x + ' ')).length / T.length > 0.5 })
+}
+
 function lerItens(v: unknown): Item[] {
   return (Array.isArray(v) ? v : []).slice(0, MAX_ITENS + 1).map((i) => {
     const img = typeof i?.img === 'string' && i.img.length <= MAX_IMG && /^\/9j\/[A-Za-z0-9+/]+=*$/.test(i.img) ? i.img : ''
-    return { caso: corta(i?.caso, 700), ponto: corta(i?.ponto, 900), sub: corta(i?.sub, 60), tema: corta(i?.tema, 60), ex: corta(i?.ex, 3000), pasta: corta(i?.pasta, 60), nota: corta(i?.nota, 400), formato: FORMATOS.includes(i?.formato) ? i.formato : 'post', img }
+    const angulos = (Array.isArray(i?.angulos) ? i.angulos : []).map(String).filter((a: string, k: number, L: string[]) => a in ANGULOS && L.indexOf(a) === k).slice(0, 8)
+    return { angulos, caso: corta(i?.caso, 700), ponto: corta(i?.ponto, 900), sub: corta(i?.sub, 60), tema: corta(i?.tema, 60), ex: corta(i?.ex, 3000), pasta: corta(i?.pasta, 60), nota: corta(i?.nota, 400), formato: FORMATOS.includes(i?.formato) ? i.formato : 'post', img }
   })
 }
 
-const extra = (i: Item) => `${i.sub ? `\nTipo de trabalho: ${i.sub}` : ''}${i.caso ? `\n<caso>\n${i.caso}\n</caso>` : ''}${i.ponto ? `\n<ponto>\n${i.ponto}\n</ponto>` : ''}`
+const extra = (i: Item) => `${i.sub ? `\nTipo de trabalho: ${i.sub}` : ''}${i.caso ? `\n<caso>\n${i.caso}\n</caso>` : ''}${i.ponto ? `\n<ponto>\n${i.ponto}\n</ponto>` : ''}${i.angulos.length ? `\n<angulo>\n${ANGULOS[i.angulos[0]]}\n</angulo>` : ''}`
 const fonteDe = (i: Item) => `${i.ponto} ${i.caso} ${i.sub}`
 
 serve(async (req) => {
@@ -205,7 +242,7 @@ serve(async (req) => {
   if (!b) return resp(400, { codigo: 'pedido_ruim' })
   if (!key && !temCF) return resp(503, { codigo: 'sem_ia' })
 
-  let partes: Parte[] = [], schema: unknown, itens: Item[] = []
+  let partes: Parte[] = [], schema: unknown, itens: Item[] = [], monta: (X: Item[]) => Parte[] = () => partes
   if (b.acao === 'entendi') {
     const [i] = lerItens([b]); if (!i || i.ex.length < 15) return resp(400, { codigo: 'sem_explicacao' })
     const pastas = (Array.isArray(b.pastas) ? b.pastas : []).slice(0, 20).map((x) => corta(x, 60)).filter(Boolean)
@@ -216,18 +253,20 @@ serve(async (req) => {
     const ev = (Array.isArray(b.evitar) ? b.evitar : []).slice(0, 40).map((x) => corta(x, 90)).filter(Boolean)
     const qs = (Array.isArray(b.quadros) ? b.quadros : []).slice(0, 5).map((x) => lerItens([{ img: x }])[0].img).filter(Boolean)
     schema = S_VID
-    partes = [{ t: `Quem publica: ${corta(b.marca, 60) || 'não informado'}\nTema: ${i.tema}${i.pasta ? `\nPasta (tipo de trabalho): ${i.pasta}` : ''}${extra(i)}\n<explicacao>\n${i.ex}\n</explicacao>${i.nota ? `\n<observacao>\n${i.nota}\n</observacao>` : ''}\n<evitar>\n${ev.join('\n') || 'nada ainda'}\n</evitar>\n\nEscreva o roteiro de um vídeo curto do Instagram feito com uma gravação de ${Math.min(600, Number(b.dur) || 30)} segundos. As frases aparecem na tela, na ordem do vídeo.${i.ponto ? ' Use os pontos acima, um por frase, em linguagem de gente. A abertura diz que trabalho é e desperta curiosidade.' : ''}${qs.length ? ' Abaixo vão imagens do vídeo, na ordem. Fale do que dá para ver com certeza; na dúvida, fale do cuidado e do processo, sem citar detalhe técnico.' : ' Você não viu as imagens: fale do processo e do cuidado, sem descrever cena.'}` }, ...qs.map((img) => ({ img }))]
+    monta = ([i]) => [{ t: `Quem publica: ${corta(b.marca, 60) || 'não informado'}\nTema: ${i.tema}${i.pasta ? `\nPasta (tipo de trabalho): ${i.pasta}` : ''}${extra(i)}\n<explicacao>\n${i.ex}\n</explicacao>${i.nota ? `\n<observacao>\n${i.nota}\n</observacao>` : ''}\n<evitar>\n${ev.join('\n') || 'nada ainda'}\n</evitar>\n\nEscreva o roteiro de um vídeo curto do Instagram feito com uma gravação de ${Math.min(600, Number(b.dur) || 30)} segundos. As frases aparecem na tela, na ordem do vídeo.${i.ponto ? ' Use os pontos acima, um por frase, em linguagem de gente. A abertura diz que trabalho é e desperta curiosidade.' : ''}${qs.length ? ' Abaixo vão imagens do vídeo, na ordem. Fale do que dá para ver com certeza; na dúvida, fale do cuidado e do processo, sem citar detalhe técnico.' : ' Você não viu as imagens: fale do processo e do cuidado, sem descrever cena.'}` }, ...qs.map((img) => ({ img }))]
+    partes = monta(itens)
   } else if (b.acao === 'criar') {
     itens = lerItens(b.itens)
     if (!itens.length || itens.length > MAX_ITENS) return resp(400, { codigo: 'pedido_ruim' })
     if (itens.some((i) => i.ex.length < 15)) return resp(400, { codigo: 'sem_explicacao' })
     const ev = (Array.isArray(b.evitar) ? b.evitar : []).slice(0, 60).map((x) => corta(x, 90)).filter(Boolean)
     schema = S_POST
-    partes = [{ t: `Quem publica: ${corta(b.marca, 60) || 'não informado'}\n<evitar>\n${ev.join('\n') || 'nada ainda'}\n</evitar>\n\nEscreva ${itens.length} post(s), nesta ordem.` }]
-    itens.forEach((i, n) => {
+    monta = (X) => { const partes: Parte[] = [{ t: `Quem publica: ${corta(b.marca, 60) || 'não informado'}\n<evitar>\n${ev.join('\n') || 'nada ainda'}\n</evitar>\n\nEscreva ${X.length} post(s), nesta ordem.` }]
+    X.forEach((i, n) => {
       partes.push({ t: `\nPOST ${n + 1}\nFormato: ${i.formato === 'video' ? 'vídeo (só a legenda aparece; mesmo assim preencha frase e apoio, e deixe slides vazio)' : i.formato === 'carrossel' ? 'carrossel (exatamente 3 slides além da capa)' : 'imagem única (slides vazio)'}\nTema: ${i.tema}${i.pasta ? `\nPasta: ${i.pasta}` : ''}${extra(i)}\n<explicacao>\n${i.ex}\n</explicacao>${i.nota ? `\n<observacao>\n${i.nota}\n</observacao>` : ''}${key && i.img ? '\nFoto deste post:' : ''}` })
       if (key && i.img) partes.push({ img: i.img })
-    })
+    }); return partes }
+    partes = monta(itens)
   } else return resp(400, { codigo: 'pedido_ruim' })
 
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
@@ -237,19 +276,41 @@ serve(async (req) => {
   if (rv.data !== true) return resp(429, { codigo: 'limite', limite: lim })
 
   try {
-    const pede = (p: Parte[]) => key ? claude(key, p, schema) : gratis(p, schema)
-    const s = await pede(partes)
-    // frase genérica ou repetida: devolve uma vez, dizendo o que está errado. Se continuar, a tela usa o próprio ponto
+    let chamadas = 0; const t0 = Date.now(), video = b.acao === 'video'
+    const pede = (p: Parte[]) => { chamadas++; return key ? claude(key, p, schema) : gratis(p, schema) }
+    const s = await pede(partes), usado = itens.map((i) => i.angulos[0] ?? ''), motivo = itens.map(() => ''), assin: (Assina | null)[] = itens.map(() => null)
+    // genérico, copiado da biblioteca ou parecido com um post já criado: escreve de novo, com outro ângulo, até 3 vezes. Nunca trava: no fim, avisa a tela
     if (!s.dados._erro && itens.some((i) => i.ponto || i.caso)) {
-      const ruins = (d: Record<string, unknown>) => { const T = b.acao === 'video' ? [String(d.abertura ?? '')] : (Array.isArray(d.posts) ? d.posts as Record<string, unknown>[] : []).map((p) => String(p?.frase ?? '')); return T.flatMap((t, n) => itens[n] && (generica(t, fonteDe(itens[n])) || T.slice(0, n).some((o) => parecida(o, t))) ? [n] : []) }
-      const R = ruins(s.dados)
-      if (R.length) {
-        const d2 = await pede([...partes, { t: `\nATENÇÃO: você já escreveu e ficou genérico ou repetido:\n${JSON.stringify(s.dados).slice(0, 5000)}\nRefaça ${b.acao === 'video' ? 'o roteiro' : `os posts ${R.map((n) => n + 1).join(', ')} (devolva todos, na mesma ordem)`}. A frase grande precisa citar a coisa concreta do <ponto> ou do <caso>.` }]).catch(() => null)
-        if (d2 && !d2.dados._erro) { s.entrada += d2.entrada; s.saida += d2.saida; s.usd += d2.usd; if (ruins(d2.dados).length < R.length) s.dados = d2.dados }
+      const lista = (d: Record<string, unknown>) => video ? [d] : Array.isArray(d.posts) ? d.posts as Record<string, unknown>[] : []
+      const frase = (p?: Record<string, unknown>) => corta(video ? p?.abertura : p?.frase, 90), legenda = (p?: Record<string, unknown>) => corta(p?.legenda, 1200)
+      const P = lista(s.dados), PESO: Record<string, number> = { '': 0, parecido: 1, generico: 2, repetido: 3, igual: 4, copia: 5 }
+      const olha = async (p: Record<string, unknown> | undefined, n: number): Promise<[string, Assina | null]> => {
+        const i = itens[n], f = frase(p), l = legenda(p); if (!i || !f) return ['', null]
+        if (i.ponto && copiou(f, l, i.ponto)) return ['copia', null]
+        const lote = P.some((o, k) => k < n && parecida(frase(o), f)), gen = generica(f, fonteDe(i))
+        if (!i.angulos.length) return [gen ? 'generico' : lote ? 'repetido' : '', null]
+        const a = assina(f, l), q1 = await sb.from('mika_assinaturas').select('ab,lg').overlaps('faixas', a.faixas).limit(400).then((x: { data: unknown }) => x, () => ({ data: null }))
+        const J = (Array.isArray(q1.data) ? q1.data as Assina[] : []).filter((o) => repete(a, o)).concat(assin.filter((o, k) => k < n && o && repete(o, a)) as Assina[])
+        return [J.some((o) => o.ab[0] === a.ab[0]) ? 'igual' : gen ? 'generico' : lote ? 'repetido' : J.length ? 'parecido' : '', a]
       }
+      const cabe = Math.min(P.length, itens.length); for (let n = 0; n < cabe; n++) [motivo[n], assin[n]] = await olha(P[n], n)
+      const vezes = itens.some((i) => i.angulos.length) ? 3 : 1
+      for (let v = 1; v <= vezes && Date.now() - t0 < 55_000; v++) {
+        const R = motivo.flatMap((m, n) => m ? [n] : []); if (!R.length) break
+        const X = R.map((n) => { const A = itens[n].angulos; return { ...itens[n], angulos: A.length ? [A[v % A.length]] : [] } })
+        const DIZ: Record<string, string> = { copia: 'copiou o texto do ponto', generico: 'ficou genérico', repetido: 'ficou repetido', parecido: 'ficou parecido demais com um post que já existe', igual: 'já existe um post que começa assim' }
+        const d2 = await pede([...monta(X), { t: `\nATENÇÃO: você já escreveu e ${R.length > 1 ? 'estes não serviram (genérico ou repetido)' : 'este não serviu (genérico ou repetido)'}:\n${R.map((n, k) => `${k + 1}. "${frase(P[n])}" ${DIZ[motivo[n]]}.`).join('\n')}\nEscreva de novo com outra abertura, outras palavras e outra ordem de ideias. A frase grande precisa citar a coisa concreta do <ponto> ou do <caso>.` }]).catch(() => null)
+        if (!d2) break
+        s.entrada += d2.entrada; s.saida += d2.saida; s.usd += d2.usd; if (d2.dados._erro) continue
+        const N = lista(d2.dados)
+        for (let k = 0; k < R.length; k++) { const n = R[k], p = N[k]; if (!p || !frase(p) || !legenda(p) || (!video && itens[n].formato === 'carrossel' && !(Array.isArray(p.slides) && p.slides.length))) continue; const velho = P[n]; P[n] = p; const [m, a] = await olha(p, n); if (PESO[m] <= PESO[motivo[n]]) { motivo[n] = m; assin[n] = a; usado[n] = X[k].angulos[0] ?? '' } else P[n] = velho }
+      }
+      if (video) s.dados = P[0]; else s.dados.posts = P
+      const G = itens.flatMap((i, n) => i.angulos.length && P[n] ? [assin[n] ?? assina(frase(P[n]), legenda(P[n]))] : [])
+      if (G.length) await sb.from('mika_assinaturas').insert(G.map((a) => ({ user_id: q.userId, ...a }))).then(() => {}, () => {})
     }
     const so = await sb.rpc('mika_ia_soma', { p_user: q.userId, p_entrada: s.entrada, p_saida: s.saida, p_usd: Number(s.usd.toFixed(5)) })
-    const uso = { ia: key ? 'claude' : 'gratis', usd: Number(so.data ?? 0), limite: lim }
+    const uso = { ia: key ? 'claude' : 'gratis', usd: Number(so.data ?? 0), limite: lim, chamadas }
     if (s.dados._erro) return resp(502, { codigo: s.dados._erro, uso })
     if (b.acao === 'entendi') {
       const en = corta(s.dados.entendi, 400); if (!en) return resp(502, { codigo: 'resposta_ruim', uso })
@@ -260,7 +321,7 @@ serve(async (req) => {
       const d = s.dados, limpa = (v: unknown, n: number) => corta(String(v ?? '').replace(/^\s*(\d+[.)ªº-]\s*|[-•"“(]+)|["”)]+\s*$/g, ''), n)
       const v = { etiqueta: limpa(d.etiqueta, 26) || corta(itens[0].pasta || itens[0].tema, 26), abertura: limpa(d.abertura, 60), linhas: (Array.isArray(d.linhas) ? d.linhas : String(d.linhas ?? '').split('\n')).map((x) => limpa(x, 90)).filter(Boolean).slice(0, 5), final: limpa(d.final, 50) || 'Tem um caso? Manda pra mim', legenda: corta(d.legenda, 1200), hashtags: tags(d.hashtags) }
       if (!v.abertura || !v.linhas.length) return resp(502, { codigo: 'resposta_ruim', uso })
-      return resp(200, { ok: true, uso, video: { ...v, alerta: alerta([v.abertura, ...v.linhas, v.final, v.legenda].join(' \n '), `${itens[0].ex} ${itens[0].nota} ${fonteDe(itens[0])}`), fraca: !!(itens[0].ponto && generica(v.abertura, fonteDe(itens[0]))) } })
+      return resp(200, { ok: true, uso, video: { ...v, alerta: alerta([v.abertura, ...v.linhas, v.final, v.legenda].join(' \n '), `${itens[0].ex} ${itens[0].nota} ${fonteDe(itens[0])}`), fraca: motivo[0] === 'generico' || motivo[0] === 'copia', repetida: /parecido|repetido|igual/.test(motivo[0]), angulo: usado[0] } })
     }
     const P = Array.isArray(s.dados.posts) ? s.dados.posts as Record<string, unknown>[] : []
     if (P.length < itens.length) return resp(502, { codigo: 'resposta_ruim', uso })
@@ -271,7 +332,7 @@ serve(async (req) => {
         etiqueta: corta(p.etiqueta, 26) || corta(i.pasta || i.tema, 26), frase: corta(p.frase, 90), apoio: corta(p.apoio, 160), slides, legenda: corta(p.legenda, 1200),
         hashtags: tags(p.hashtags),
       }
-      return { ...o, alerta: alerta([o.frase, o.apoio, o.legenda, ...slides.flatMap((x) => [x.titulo, x.texto])].join(' \n '), `${i.ex} ${i.nota} ${fonteDe(i)}`), fraca: !!(i.ponto && (generica(o.frase, fonteDe(i)) || itens.slice(0, n).some((_, k) => parecida(corta(P[k]?.frase, 90), o.frase)))) }
+      return { ...o, alerta: alerta([o.frase, o.apoio, o.legenda, ...slides.flatMap((x) => [x.titulo, x.texto])].join(' \n '), `${i.ex} ${i.nota} ${fonteDe(i)}`), fraca: motivo[n] === 'generico' || motivo[n] === 'copia' || motivo[n] === 'repetido' && !i.angulos.length, repetida: /parecido|repetido|igual/.test(motivo[n]) && !!i.angulos.length, angulo: usado[n] }
     })
     if (posts.some((p) => !p.frase || !p.legenda)) return resp(502, { codigo: 'resposta_ruim', uso })
     return resp(200, { ok: true, posts, uso })

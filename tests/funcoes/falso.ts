@@ -9,6 +9,7 @@ class Q {
   eq(c: string, v: any) { this.f.push((r) => r[c] === v); return this }
   lte(c: string, v: any) { this.f.push((r) => r[c] <= v); return this }
   gte(c: string, v: any) { this.f.push((r) => r[c] >= v); return this }
+  overlaps(c: string, v: any[]) { this.f.push((r) => r[c].some((x: any) => v.includes(x))); return this }
   limit(n: number) { this.n = n; return this }
   single() { this.um = true; return this } maybeSingle() { this.um = true; return this }
   insert(d: any) { this.op = 'insert'; this.dados = d; return this }
@@ -21,7 +22,7 @@ class Q {
     const sel = () => T.filter((r) => this.f.every((f) => f(r))).slice(0, this.n)
     if (this.op === 'insert') {
       if (G.semColuna && 'campanha' in this.dados) return { data: null, error: { message: "Could not find the 'campanha' column" } }
-      T.push({ ...this.dados }); return { data: null, error: null }
+      for (const d of [].concat(this.dados) as Linha[]) T.push({ ...d }); return { data: null, error: null }
     }
     if (this.op === 'update') { sel().forEach((r) => Object.assign(r, this.dados)); return { data: null, error: null } }
     if (this.op === 'delete') { const s = new Set(sel()); G.db[this.t] = T.filter((r) => !s.has(r)); return { data: null, error: null } }
