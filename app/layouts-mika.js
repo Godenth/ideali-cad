@@ -27,7 +27,7 @@
       L.forEach(function (f, i) { if (i) E.push(cx(X, y - 6, w, 2, C.li)); E.push(txt(f[0], X, y + 8, w * .34, 32, 44, { c: C.r, p: 600 })); var v = T(f[1], X + w * .35, y + 6, w * .65, 34, { c: C.t, p: 700, f: F.tx, al: 'd' }); while (v.s > 22 && larga(v, 1) > v.w) v.s -= 2; E.push(v); y += 66; }); return y - Y;
     }
     function marca(E, x, tem, X, Y, c, al) { var tx = x.arroba || x.nome || ''; if (al === 'd') { E.push(T(tx, X - 700, Y, 700, 32, { c: c, p: 700, f: F.tx, al: 'd' })); return; } if (tem) U.logo(E, X + 34, Y + 18, 54); E.push(T(tx, X + (tem ? 88 : 0), Y, 640, 32, { c: c, p: 700, f: F.tx })); }
-    function et(x) { return String(x.rot || x.e || (x.im ? 'Trabalho do laboratório' : 'Dica rápida')).slice(0, 30); }
+    function et(x) { return String(x.rot || x.e || (x.im ? 'Trabalho em destaque' : 'Dica rápida')).slice(0, 30); }
     function topo(E, x, C, c) { E.push(T(et(x), 80, 62, 560, 30, { c: c || C.a, p: 700, f: F.tx }), T(x.nome || '', 560, 62, 440, 30, { c: c || C.a, p: 600, f: F.tx, al: 'd' }), cx(80, 116, 920, 3, C.li)); }
 
     var FOTO = [

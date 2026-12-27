@@ -193,10 +193,17 @@ export const ANGULOS: Record<string, string> = {
   erro: 'ERRO COMUM. Mostre um descuido que acontece neste ponto e como evitar, sem bronca e sem culpar ninguém.',
   mito: 'MITO OU VERDADE. A frase grande traz uma ideia que muita gente repete sobre o ponto. A legenda diz o que é de verdade.',
   passo: 'PASSO A PASSO. Conte em ordem: o que vem primeiro, o que vem depois e onde termina.',
-  bastidor: 'BASTIDOR. Conte como quem abre a porta do laboratório: o que se olha e o que se decide nessa hora.',
+  bastidor: 'BASTIDOR. Conte por dentro do trabalho, como quem mostra a própria mesa: o que se olha e o que se decide nessa hora.',
   comparacao: 'COMPARAÇÃO. Coloque duas situações lado a lado, com e sem este cuidado, sem dizer que alguém faz pior.',
   historia: 'HISTÓRIA DO CASO. Conte este trabalho do começo ao fim, usando SÓ o que está em <caso>.',
   lista: 'LISTA PARA CONFERIR. A legenda traz de 3 a 4 itens curtos para conferir. A frase grande chama para a lista.',
+}
+
+/* quem publica: o cadista desenha e entrega o arquivo; não fabrica. A voz do post muda por isso */
+const VOZ_CAD = `QUEM FALA é um CADISTA: desenha a prótese no computador e entrega o ARQUIVO do desenho. Ele NÃO fresa, NÃO imprime, NÃO faz maquiagem, glaze nem acabamento e NÃO entrega a peça.
+Proibido escrever que ele faz isso ("fresamos", "nossa fresagem", "nossa impressora", "nosso glaze", "nosso laboratório", "entregamos a peça"). Essas etapas podem ser assunto, desde que fique claro que quem fabrica é o laboratório. Fale do desenho, do projeto e do arquivo, com "eu" ou "a gente".\n\n`
+export function fabrica(t: string): boolean {
+  return /\b(nossa|minha)s? (fresagem|fresadora|impressao|impressora|entrega|maquiagem|producao|sinterizacao)|\b(nosso|meu)s? (glaze|laboratorio|acabamento|forno|polimento)|\b(fresamos|imprimimos|maquiamos|sinterizamos|glazeamos|usinamos|fresei|imprimi|maquiei|sinterizei|usinei)\b|\b(entregamos|entreguei|enviamos|enviei) (a|as|sua|suas) (peca|coroa|protese|faceta|placa|ponte|barra)/.test(nu(t))
 }
 
 /* ---------- repetição: assinatura curta do texto ---------- */
@@ -242,6 +249,7 @@ serve(async (req) => {
   if (!b) return resp(400, { codigo: 'pedido_ruim' })
   if (!key && !temCF) return resp(503, { codigo: 'sem_ia' })
 
+  const cad = b.quem === 'cad' && b.acao !== 'entendi'
   let partes: Parte[] = [], schema: unknown, itens: Item[] = [], monta: (X: Item[]) => Parte[] = () => partes
   if (b.acao === 'entendi') {
     const [i] = lerItens([b]); if (!i || i.ex.length < 15) return resp(400, { codigo: 'sem_explicacao' })
@@ -277,15 +285,16 @@ serve(async (req) => {
 
   try {
     let chamadas = 0; const t0 = Date.now(), video = b.acao === 'video'
-    const pede = (p: Parte[]) => { chamadas++; return key ? claude(key, p, schema) : gratis(p, schema) }
+    const pede = (p0: Parte[]) => { chamadas++; const p = cad ? [{ t: VOZ_CAD }, ...p0] : p0; return key ? claude(key, p, schema) : gratis(p, schema) }
     const s = await pede(partes), usado = itens.map((i) => i.angulos[0] ?? ''), motivo = itens.map(() => ''), assin: (Assina | null)[] = itens.map(() => null)
     // genérico, copiado da biblioteca ou parecido com um post já criado: escreve de novo, com outro ângulo, até 3 vezes. Nunca trava: no fim, avisa a tela
-    if (!s.dados._erro && itens.some((i) => i.ponto || i.caso)) {
+    if (!s.dados._erro && (cad || itens.some((i) => i.ponto || i.caso))) {
       const lista = (d: Record<string, unknown>) => video ? [d] : Array.isArray(d.posts) ? d.posts as Record<string, unknown>[] : []
       const frase = (p?: Record<string, unknown>) => corta(video ? p?.abertura : p?.frase, 90), legenda = (p?: Record<string, unknown>) => corta(p?.legenda, 1200)
-      const P = lista(s.dados), PESO: Record<string, number> = { '': 0, parecido: 1, generico: 2, repetido: 3, igual: 4, copia: 5 }
+      const P = lista(s.dados), PESO: Record<string, number> = { '': 0, parecido: 1, generico: 2, repetido: 3, igual: 4, copia: 5, voz: 6 }
       const olha = async (p: Record<string, unknown> | undefined, n: number): Promise<[string, Assina | null]> => {
         const i = itens[n], f = frase(p), l = legenda(p); if (!i || !f) return ['', null]
+        if (cad && fabrica([f, l, p?.apoio, p?.final, ...(Array.isArray(p?.linhas) ? p!.linhas as unknown[] : []), ...(Array.isArray(p?.slides) ? (p!.slides as Record<string, unknown>[]).flatMap((x) => [x?.titulo, x?.texto]) : [])].join(' . '))) return ['voz', null]
         if (i.ponto && copiou(f, l, i.ponto)) return ['copia', null]
         const lote = P.some((o, k) => k < n && parecida(frase(o), f)), gen = generica(f, fonteDe(i))
         if (!i.angulos.length) return [gen ? 'generico' : lote ? 'repetido' : '', null]
@@ -298,7 +307,7 @@ serve(async (req) => {
       for (let v = 1; v <= vezes && Date.now() - t0 < 55_000; v++) {
         const R = motivo.flatMap((m, n) => m ? [n] : []); if (!R.length) break
         const X = R.map((n) => { const A = itens[n].angulos; return { ...itens[n], angulos: A.length ? [A[v % A.length]] : [] } })
-        const DIZ: Record<string, string> = { copia: 'copiou o texto do ponto', generico: 'ficou genérico', repetido: 'ficou repetido', parecido: 'ficou parecido demais com um post que já existe', igual: 'já existe um post que começa assim' }
+        const DIZ: Record<string, string> = { voz: 'diz que o cadista fabrica ou entrega a peça, e ele só desenha', copia: 'copiou o texto do ponto', generico: 'ficou genérico', repetido: 'ficou repetido', parecido: 'ficou parecido demais com um post que já existe', igual: 'já existe um post que começa assim' }
         const d2 = await pede([...monta(X), { t: `\nATENÇÃO: você já escreveu e ${R.length > 1 ? 'estes não serviram (genérico ou repetido)' : 'este não serviu (genérico ou repetido)'}:\n${R.map((n, k) => `${k + 1}. "${frase(P[n])}" ${DIZ[motivo[n]]}.`).join('\n')}\nEscreva de novo com outra abertura, outras palavras e outra ordem de ideias. A frase grande precisa citar a coisa concreta do <ponto> ou do <caso>.` }]).catch(() => null)
         if (!d2) break
         s.entrada += d2.entrada; s.saida += d2.saida; s.usd += d2.usd; if (d2.dados._erro) continue
@@ -321,7 +330,7 @@ serve(async (req) => {
       const d = s.dados, limpa = (v: unknown, n: number) => corta(String(v ?? '').replace(/^\s*(\d+[.)ªº-]\s*|[-•"“(]+)|["”)]+\s*$/g, ''), n)
       const v = { etiqueta: limpa(d.etiqueta, 26) || corta(itens[0].pasta || itens[0].tema, 26), abertura: limpa(d.abertura, 60), linhas: (Array.isArray(d.linhas) ? d.linhas : String(d.linhas ?? '').split('\n')).map((x) => limpa(x, 90)).filter(Boolean).slice(0, 5), final: limpa(d.final, 50) || 'Tem um caso? Manda pra mim', legenda: corta(d.legenda, 1200), hashtags: tags(d.hashtags) }
       if (!v.abertura || !v.linhas.length) return resp(502, { codigo: 'resposta_ruim', uso })
-      return resp(200, { ok: true, uso, video: { ...v, alerta: alerta([v.abertura, ...v.linhas, v.final, v.legenda].join(' \n '), `${itens[0].ex} ${itens[0].nota} ${fonteDe(itens[0])}`), fraca: motivo[0] === 'generico' || motivo[0] === 'copia', repetida: /parecido|repetido|igual/.test(motivo[0]), angulo: usado[0] } })
+      return resp(200, { ok: true, uso, video: { ...v, alerta: alerta([v.abertura, ...v.linhas, v.final, v.legenda].join(' \n '), `${itens[0].ex} ${itens[0].nota} ${fonteDe(itens[0])}`), fraca: motivo[0] === 'generico' || motivo[0] === 'copia', repetida: /parecido|repetido|igual/.test(motivo[0]), voz: motivo[0] === 'voz', angulo: usado[0] } })
     }
     const P = Array.isArray(s.dados.posts) ? s.dados.posts as Record<string, unknown>[] : []
     if (P.length < itens.length) return resp(502, { codigo: 'resposta_ruim', uso })
@@ -332,7 +341,7 @@ serve(async (req) => {
         etiqueta: corta(p.etiqueta, 26) || corta(i.pasta || i.tema, 26), frase: corta(p.frase, 90), apoio: corta(p.apoio, 160), slides, legenda: corta(p.legenda, 1200),
         hashtags: tags(p.hashtags),
       }
-      return { ...o, alerta: alerta([o.frase, o.apoio, o.legenda, ...slides.flatMap((x) => [x.titulo, x.texto])].join(' \n '), `${i.ex} ${i.nota} ${fonteDe(i)}`), fraca: motivo[n] === 'generico' || motivo[n] === 'copia' || motivo[n] === 'repetido' && !i.angulos.length, repetida: /parecido|repetido|igual/.test(motivo[n]) && !!i.angulos.length, angulo: usado[n] }
+      return { ...o, alerta: alerta([o.frase, o.apoio, o.legenda, ...slides.flatMap((x) => [x.titulo, x.texto])].join(' \n '), `${i.ex} ${i.nota} ${fonteDe(i)}`), fraca: motivo[n] === 'generico' || motivo[n] === 'copia' || motivo[n] === 'repetido' && !i.angulos.length, repetida: /parecido|repetido|igual/.test(motivo[n]) && !!i.angulos.length, voz: motivo[n] === 'voz', angulo: usado[n] }
     })
     if (posts.some((p) => !p.frase || !p.legenda)) return resp(502, { codigo: 'resposta_ruim', uso })
     return resp(200, { ok: true, posts, uso })
