@@ -3,6 +3,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script>
+/* Celular em "versão para computador" (no aplicativo instalado nem dá para desligar): o navegador ignora a largura do aparelho e a tela fica miúda.
+   Aqui o Ideali se abre dentro de uma moldura com a largura real do celular, ampliada até encher a tela. Lá dentro tudo vale como celular. */
+(function(){try{if(window.top!==window.self)return;var SS=function(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(e){}return null;};if(SS('io_semcasca'))return;
+  var larg=function(){var L=document.documentElement.clientWidth||innerWidth,l=Math.min(screen.width,screen.height);if(!(navigator.maxTouchPoints>0)||L<=820)return 0;if(l>0&&l<600)return L>screen.width*1.4?screen.width:0;return innerHeight/L>1.7&&/arm|aarch/i.test(navigator.platform||'')?412:0;};
+  var abre=function(w){window.IO_CASCA=1;window.stop();var u=location.pathname+location.search+(location.search?'&':'?')+'cel=1'+location.hash,H=document.documentElement;
+    H.innerHTML='<head><meta charset="utf-8"><title>Ideali Odonto</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0284c7"><style>html,body{margin:0;height:100%;overflow:hidden;background:#0E1116}iframe{position:fixed;left:0;top:0;border:0;transform-origin:0 0}</style></head><body></body>';
+    var f=document.createElement('iframe');f.title='Ideali Odonto';f.allow='camera; microphone; display-capture; fullscreen; geolocation; clipboard-read; clipboard-write; web-share; autoplay';
+    var mede=function(){var L=document.documentElement.clientWidth,n=larg()||(L<=820?L:w),k=L/n;f.style.width=n+'px';f.style.height=(innerHeight/k)+'px';f.style.transform=k===1?'none':'scale('+k+')';};mede();addEventListener('resize',mede);f.src=u;document.body.appendChild(f);
+    var app=function(){try{return !!(f.contentWindow&&f.contentWindow.ACT);}catch(e){return false;}};
+    setInterval(function(){try{var c=f.contentWindow.location;if(app()&&c.pathname===location.pathname&&c.hash!==location.hash)history.replaceState(null,'',location.pathname+c.hash);}catch(e){}},1000);
+    setTimeout(function(){if(!app()&&navigator.onLine){SS('io_semcasca','1');location.reload();}},25000);};
+  var w=larg();if(w||SS('io_casca')){SS('io_casca',null);abre(w||Math.min(screen.width,screen.height));return;}
+  addEventListener('load',function(){if(larg()&&!window.IO_CASCA){SS('io_casca','1');location.reload();}});}catch(e){}})();
+</script>
+<script>
 /* alguns celulares escurecem o site por cima e estragam as cores: nesse caso usa o tema escuro de verdade do Ideali. Quem escolheu claro continua no claro. */
 function temaMeta(){var R=document.documentElement,m=document.querySelector('meta[name="color-scheme"]'),t=R.getAttribute('data-theme');if(!t){try{t=localStorage.getItem('io_tema');}catch(e){}}
   if(t!=='light'&&t!=='dark'){t='';try{var d=document.createElement('div');d.style.cssText='display:none;background-color:canvas;color-scheme:light';R.appendChild(d);var c=getComputedStyle(d).backgroundColor;R.removeChild(d);if(/^rgb/.test(c)&&c.replace(/\s/g,'')!=='rgb(255,255,255)'){t='dark';R.setAttribute('data-theme','dark');R.classList.add('auto-esc');}}catch(e){}}
