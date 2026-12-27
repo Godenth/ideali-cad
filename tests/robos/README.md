@@ -34,3 +34,4 @@ Rodam no banco, sem PC: vaga com questionário, teste com prazo, provas e entrev
 - Desligar: `select public.odo_robos_para();` Todos os do banco: `select public.odo_robos_para(true);`
 - O que fizeram e os erros: Gestão do CAD > Robôs de teste (só a master).
 - Prova num banco local: `node tests/robos/tudo.teste.js 20 24` (robôs, horas simuladas).
+- Telas de verdade com banco de teste (vaga, questionário, teste com foto, vídeo, chat, prova, 2ª entrevista, portfólio, mural, queda de internet): `node tests/robos/telas.teste.js [pasta dos prints]`. Não abre a internet.

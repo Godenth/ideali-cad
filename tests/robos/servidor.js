@@ -66,8 +66,20 @@ function cria(db){
     try{await db.exec('begin');await db.exec('set local role '+(jwt?'authenticated':'anon')+'; select set_config(\'request.jwt.claims\','+lit(jwt?JSON.stringify(jwt):'')+',true), set_config(\'request.jwt.claim.sub\','+lit(jwt?jwt.sub:'')+',true)');
       const r=await dados(m,cam.slice(8),u.searchParams,b,h);await db.exec('commit');return r;}
     catch(e){try{await db.exec('rollback');}catch(_){}if(e.code==='ROBO')naoFeito.add(cam.slice(9)+': '+e.message);return R(e.code==='42501'?403:400,{code:e.code||'XX000',message:e.message,details:null,hint:null});}}
+  // arquivos: quem decide é a regra (policy) de storage.objects, com o login de quem pede
+  const guarda=new Map();const comLogin=async(jwt,f)=>{await db.exec('begin');try{await db.exec('set local role '+(jwt?'authenticated':'anon')+'; select set_config(\'request.jwt.claims\','+lit(jwt?JSON.stringify(jwt):'')+',true)');const x=await f();await db.exec('commit');return x;}catch(e){await db.exec('rollback').catch(()=>{});throw e;}};
+  async function arquivo(m,url,buf,h){const u=new URL(url),jwt=le(h.authorization),p=decodeURIComponent(u.pathname).replace(/^\/storage\/v1\/object\//,'');if(m==='OPTIONS')return R(204,undefined,{'access-control-allow-headers':'*','access-control-allow-methods':'*'});
+    try{if(p.startsWith('sign/')&&m==='GET'){const x=guarda.get(p.slice(5));return x&&u.searchParams.get('token')===x.t?{status:200,headers:{'content-type':x.c,'access-control-allow-origin':'*'},body:x.b}:R(400,{message:'InvalidJWT'});}
+      if(p.startsWith('sign/')){const bk=p.slice(5).split('/')[0],b=JSON.parse(buf.toString()),L=b.paths||[p.slice(6+bk.length)];const V=await comLogin(jwt,async()=>(await db.query('select name from storage.objects where bucket_id=$1 and name=any($2)',[bk,L])).rows.map(x=>x.name));
+        const z=L.map(n=>{const x=guarda.get(bk+'/'+n);if(!V.includes(n)||!x)return {path:n,error:'Either the object does not exist or you do not have access to it',signedURL:null};x.t=x.t||crypto.randomBytes(8).toString('hex');return {path:n,error:null,signedURL:'/object/sign/'+bk+'/'+n+'?token='+x.t};});return b.paths?R(200,z):z[0].error?R(400,{message:z[0].error}):R(200,z[0]);}
+      const i=p.indexOf('/'),bk=p.slice(0,i),n=p.slice(i+1);if(m==='POST'||m==='PUT'){await comLogin(jwt,()=>db.query('insert into storage.objects(bucket_id,name) values($1,$2)',[bk,n]));guarda.set(p,{b:buf&&buf.length?buf:Buffer.from('x'),c:/\.jpg$/.test(n)?'image/jpeg':'application/octet-stream'});return R(200,{Id:'x',Key:p});}
+      if(m==='DELETE'){const L=JSON.parse(buf.toString()).prefixes;const z=await comLogin(jwt,async()=>(await db.query('delete from storage.objects where bucket_id=$1 and name=any($2) returning name',[p,L])).rows);return R(200,z);}
+      return R(404,{message:'não imitado'});}catch(e){return R(400,{statusCode:'403',error:'Unauthorized',message:e.message});}}
+  // canal ao vivo: só ouve e fala quem a regra de realtime.messages deixa
+  const canal=async(token,topico)=>{const jwt=le(token);try{return await comLogin(jwt,async()=>{await db.query("select set_config('realtime.topic',$1,true)",[topico]);await db.query("insert into realtime.messages(topic,extension,private) values($1,'broadcast',true)",[topico]);return (await db.query("select 1 from realtime.messages where topic=$1 and extension='broadcast' limit 1",[topico])).rows.length>0;});}catch(e){return false;}};
+  const naFila=f=>(...a)=>{const p=fila.then(()=>f(...a));fila=p.catch(()=>{});return p;};
   const pede=(m,url,corpo,h)=>{const p=fila.then(()=>faz(m,url,corpo,h));fila=p.catch(()=>{});return p;};
   // acesso de "dono do banco", só para preparar e conferir
   const sql=(s,a)=>{const p=fila.then(()=>db.query(s,a)).then(r=>r.rows);fila=p.catch(()=>{});return p;};
-  return {pede,sql,naoFeito,CODIGO};}
+  return {pede,sql,arquivo:naFila(arquivo),canal:naFila(canal),naoFeito,CODIGO};}
 module.exports={cria};
