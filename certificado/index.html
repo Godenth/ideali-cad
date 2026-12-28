@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Certificado da prótese</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+/* Página pública aberta pelo QR code da prótese. O código fica depois do # e não vai para o registro do servidor. Sem contador de visitas. */
+:root{--bg:#EEF1F6;--sf:#fff;--ink:#16203A;--mu:#55607A;--ln:#DCE2EC;--ac:#0B5F8A;--gold:#A67C2D}
+@media(prefers-color-scheme:dark){:root{--bg:#0D1220;--sf:#151C2E;--ink:#EAEFFA;--mu:#A3AEC8;--ln:#2A3450;--ac:#7CC4EC;--gold:#D9B56A;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:grid;place-items:center;padding:20px 16px}
+main{width:100%;max-width:460px;display:grid;gap:14px}.c{background:var(--sf);border:1px solid var(--ln);border-radius:18px;padding:8px}.i{border:1px solid var(--gold);border-radius:12px;padding:26px 20px 18px;display:grid;gap:18px}
+header{text-align:center;display:grid;gap:4px}svg{width:46px;height:46px;color:var(--gold);margin:0 auto 4px}h1{font-size:1.02rem;font-weight:600;color:var(--mu);margin:0}h2{font-size:1.9rem;line-height:1.2;margin:0;overflow-wrap:anywhere}
+dl{margin:0;display:grid}dl div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;padding:11px 2px;border-top:1px solid var(--ln)}dt{color:var(--mu);font-size:.92rem}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.n,footer{font-size:.84rem;color:var(--mu);margin:0;text-align:center}footer a{color:var(--ac)}.v{text-align:center;display:grid;gap:8px;padding:34px 22px}.v h2{font-size:1.25rem}.v p{margin:0;color:var(--mu)}button{font:inherit;font-weight:600;border:1px solid var(--ln);background:var(--sf);color:var(--ink);border-radius:10px;padding:11px 16px;min-height:44px;cursor:pointer}
+@media print{body{background:#fff}.c{border:0}}
+</style>
+</head>
+<body>
+<main id="m" aria-live="polite"><section class="c"><div class="v"><p>Abrindo o certificado…</p></div></section></main>
+<script>
+(function(){
+  var U='https://qxspiaqaigjkmilxxfri.supabase.co/rest/v1/rpc/odo_cert_ver',K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4c3BpYXFhaWdqa21pbHh4ZnJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2MjYwMzMsImV4cCI6MjEwNzIwMjAzM30.TeIHiEvHx1PmvS5PQ3lzvByYP9ppYuq5GLZURtutXc0',m=document.getElementById('m');
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+  function pe(){var f=el('footer');f.appendChild(document.createTextNode('Certificado emitido pelo laboratório no '));var a=el('a',null,'Ideali Odonto');a.href='https://idealisystems.com/odonto/';f.appendChild(a);return f;}
+  function aviso(t,p,b){m.textContent='';var s=el('section','c'),v=el('div','v');v.appendChild(el('h2',null,t));v.appendChild(el('p',null,p));if(b){var x=el('button',null,'Tentar de novo');x.type='button';x.onclick=abre;v.appendChild(x);}s.appendChild(v);m.appendChild(s);}
+  function mostra(d){
+    m.textContent='';var s=el('section','c'),i=el('div','i'),h=el('header'),l=el('dl'),D=(d.dentes||[]);
+    h.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M9.500 9l1.800 1.800L14.700 7.500M8.500 14.200L7 21.500l5-2.700 5 2.700-1.500-7.300"/></svg>';
+    h.appendChild(el('h1',null,'Certificado da prótese'));if(d.nome)h.appendChild(el('h2',null,d.nome));i.appendChild(h);
+    [['Trabalho',d.trabalho],[D.length>1?'Dentes':'Dente',D.join(', ')],['Material',d.material],['Cor',d.cor],['Lote',d.lote],['Garantia',d.garantia],['Laboratório',d.laboratorio],['Clínica',d.clinica],['Emitido em',d.emitido_em?String(d.emitido_em).split('-').reverse().join('/'):'']].forEach(function(r){if(!r[1])return;var x=el('div');x.appendChild(el('dt',null,r[0]));x.appendChild(el('dd',null,r[1]));l.appendChild(x);});
+    i.appendChild(l);i.appendChild(el('p','n','Dados informados pelo laboratório. Dúvidas sobre o tratamento? Fale com o seu dentista.'));s.appendChild(i);m.appendChild(s);m.appendChild(pe());}
+  function abre(){var c=location.hash.slice(1).toLowerCase();if(!/^[0-9a-f]{32}$/.test(c)){aviso('Link incompleto','Aponte a câmera de novo para o QR code da etiqueta.');return;}
+    fetch(U,{method:'POST',headers:{'Content-Type':'application/json',apikey:K,Authorization:'Bearer '+K},body:JSON.stringify({p_codigo:c}),referrerPolicy:'no-referrer'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){if(d&&d.trabalho)mostra(d);else aviso('Certificado não encontrado','Ele pode ter sido cancelado. Fale com a clínica ou com o laboratório.');}).catch(function(){aviso('Não consegui abrir agora','Confira a internet do celular e tente de novo.',true);});}
+  window.addEventListener('hashchange',abre);abre();
+})();
+</script>
+</body>
+</html>
