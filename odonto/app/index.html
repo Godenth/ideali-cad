@@ -1769,6 +1769,16 @@ body.bn3-on .toast{bottom:calc(166px + env(safe-area-inset-bottom));z-index:130}
 .kc-pend{margin:0 12px 0 16px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#DC2626 10%,transparent);border:1px solid color-mix(in srgb,#DC2626 35%,transparent)}.kc-pend p{margin:0;font-size:.85rem;font-weight:600}.kc-pend small{display:block;color:var(--muted);margin-top:3px}
 .kc-pe{display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 10px 16px}.kc-pe .btn.sm{padding:5px 11px;font-size:.8rem}.kc-can{margin-left:auto}
 .kc-pend+.kc-pe{padding-top:8px}
+/* prazo do laboratório (130): janela e resposta no cartão */
+#pzr-ov{position:fixed;inset:0;z-index:330;background:rgba(10,12,30,.45);display:grid;place-items:center;padding:16px;overflow:auto}#pzr-ov.ent{animation:etIn .25s ease}#pzr-ov .et-box{animation:none;max-width:560px;color:var(--ink)}#pzr-ov.ent .et-box{animation:etPop .35s cubic-bezier(.2,1.4,.4,1)}
+#pzr-ov .et-t{flex:1;min-width:0;gap:8px}#pzr-ov .btn.pri{background:#0E7C7B;color:#fff;border-color:#0E7C7B}#pzr-ov .btn.ok,.pzr-q .btn.ok{background:#13875F;color:#fff;border-color:#13875F}#pzr-ov .btn{min-height:42px}#pzr-ov .btn.sm{min-height:38px}.pzr-g{flex:1 1 130px}
+.btn.pzr-w{background:#FFF2DC;color:#7A4700;border-color:#E3B26A}.btn.pzr-lk{background:none;border-color:transparent;color:var(--muted)}.btn.pzr-lg{width:100%}
+.pzr-d{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pzr-d button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:12px;padding:8px 4px;font-size:.78rem;min-height:52px}.pzr-d b{display:block;font-size:.98rem;color:var(--ink)}.pzr-d [aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
+#pzr-dt{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 12px;min-height:42px}#pzr-ov .fld{text-align:left}.et-t p.pzr-er{color:var(--bad);font-size:.9rem;font-weight:600}
+.pzr-l{list-style:none;margin:0;padding:0;display:grid;max-height:46vh;overflow:auto;text-align:left}.pzr-l li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line)}.pzr-l li>div:first-child{min-width:0}.pzr-l b,.pzr-l small{display:block}.pzr-l .pill{white-space:nowrap}.pzr-p{display:flex;gap:6px;flex-shrink:0}
+.pzr-r,.pzr-q{display:grid;gap:2px;padding:8px 11px;border-radius:10px;font-size:.86rem;border:1px solid var(--line);background:var(--soft);color:var(--ink)}.pzr-r span{font-size:.78rem;opacity:.85}.pzr-r.dar{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}.pzr-r.atr,.pzr-q{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.kc .pzr-r{margin:0 12px 4px 16px}.pzr-q>div{display:flex;gap:6px;margin-top:6px}.pzr-q .btn{flex:1}
+@media(max-width:520px){.pzr-l li{flex-wrap:wrap}.pzr-p{width:100%}.pzr-p .btn{flex:1}#pzr-ov .et-t{width:100%}#pzr-ov .et-box img{width:84px;height:84px}}
 .kc-pend:before{content:none}.kc-pend{animation:none}
 .kc-open{display:grid;gap:8px;padding:8px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}.kc-fecha{all:unset;cursor:pointer;justify-self:center;font-size:.82rem;font-weight:700;color:var(--muted);padding:4px 10px}
 .kc-open .cx-g{grid-template-columns:1fr}
@@ -8695,7 +8705,7 @@ function uniAplica(d){var u=RL.user&&contaId();UNI.dono=d.dono!==false;PDG.labNo
   var env=(d.envios||[]).map(function(e){e._uni=true;if(e.lab_nome)PDG.labNome[e.lab_id]=e.lab_nome;return e;});
   var lab=(d.pedidos||[]).map(function(p){if(p.lab_nome)PDG.labNome[p.lab_id]=p.lab_nome;
     return {id:'lab-'+p.id,user_id:u,lab_id:p.lab_id,lab_nome:p.lab_nome,numero:p.numero,paciente:p.paciente,itens:[{trabalho:uniTrab(p),dentes:p.dentes||[],material:p.material||''}],cor:p.cor,urgente:p.urgente,
-      status:'aceito',etapa:p.etapa,etapa_em:p.entregue_em||p.finalizado_em||p.atualizado_em,falta_info:p.falta_info,parado:p.parado,aberto:p.aberto,prazo_min:p.prazo_min,prazo_max:p.prazo_max,faixa:p.faixa,
+      status:'aceito',etapa:p.etapa,etapa_em:p.entregue_em||p.finalizado_em||p.atualizado_em,falta_info:p.falta_info,parado:p.parado,aberto:p.aberto,prazo_min:p.prazo_min,prazo_max:p.prazo_max,faixa:p.faixa,prazo_logo:p.prazo_logo,prazo_resp:p.prazo_resp,prazo_resp_data:p.prazo_resp_data,prazo_resp_em:p.prazo_resp_em,
       criado_em:p.criado_em,enviado_em:p.criado_em,arquivos:[],importado:true,_uni:true};});
   /* fica o que este usuário RECEBEU como laboratório; o que é dele como clínica vem todo da leitura única */
   PDG.L=PDG.L.filter(function(e){return e.user_id!==u&&!e.importado;}).concat(env,lab).sort(function(a,b){return String(b.criado_em).localeCompare(String(a.criado_em));});
@@ -8874,7 +8884,7 @@ var _pdgEnvPZ=pdgEnviadosHtml;pdgEnviadosHtml=function(){var h=_pdgEnvPZ.apply(t
 /* laboratório: no cartão do pedido */
 var _pedCardPZ=pedCard;pedCard=function(p){var h=_pedCardPZ(p);if(!p||['finalizado','entregue','cancelado','orcamento'].indexOf(p.status)>=0||p.arquivado)return h;
   var e=p.envio_id?(PDG.L||[]).filter(function(x){return x.id===p.envio_id;})[0]:null;
-  var o={inicio:(e&&(e.prazo_inicio||e.enviado_em))||p.criado_em,txt:[p.trabalho,p.material,p.descricao].filter(Boolean).join(' '),parado:p.status==='aguardando',falta:p.falta_info};
+  var o={inicio:p.prazo_inicio||(e&&(e.prazo_inicio||e.enviado_em))||p.criado_em,txt:[p.trabalho,p.material].filter(Boolean).join(' '),parado:p.status==='aguardando',falta:p.falta_info};
   var z=pzHtml(o);if(!z)return h;var j=h.indexOf('<div class="pcard-f">');return j<0?h+z:h.slice(0,j)+z+h.slice(j);};
 
 /* ===== Quadro da clínica (estilo Hubt): Aguardando aprovação · Em produção · Pendência ===== */
@@ -11730,7 +11740,7 @@ function manAba(v){var r=S.role,lab=manEhLab(),semFin=!!(typeof MEM!=='undefined
   if(r==='prot'){
     if(v==='producao'&&lab)return [
       {id:'pednovo',ic:'➕',t:'Criar um pedido',r:'Digitando com a Ana ou preenchendo o formulário.',p:['Abra a aba Pedidos e toque em + Novo pedido.','Escolha Digitar pedido (a Ana ajuda) ou Preencher pedido (formulário).','Em Digitar pedido, escreva tudo junto. Exemplo: "Clínica Sol, paciente Maria, coroa do 11, A2".','Em Preencher pedido, o botão Preço e prazo pela tabela preenche o valor e o prazo com a sua tabela de preços.','Confira e salve. O pedido entra no quadro.'],d:'No celular, o botão + de baixo já abre a conversa com a Ana.'},
-      {ic:'📋',t:'Pedidos',r:'O quadro da produção, do recebimento até a entrega.',p:['O quadro tem 3 colunas: Recebido, Produção e Pronto.','Mude a etapa pelos botões do cartão: Aguardando pendência, Desenho feito, Enviar para '+frNome()+', Em maquiagem, Pronto e Entregue.','Toque no pedido para abrir. Dentro dele você anexa escaneamento, STL e o arquivo do Dental CAD, edita, marca como urgente ou arquiva.','Para voltar uma etapa, abra o pedido e use Mover para.','Para achar um pedido, busque por paciente, cliente, número ou dente. Também dá para filtrar por cliente, Ordens CAD, Analógico e Urgentes.','Troque de Quadro para Lista quando tiver muitos pedidos.'],d:'Faltou informação? Marque Aguardando pendência: o pedido fica separado no filtro Pendências.'},
+      {ic:'📋',t:'Pedidos',r:'O quadro da produção, do recebimento até a entrega.',p:['O quadro tem 3 colunas: Recebido, Produção e Pronto.','Mude a etapa pelos botões do cartão: Aguardando pendência, Desenho feito, Enviar para '+frNome()+', Em maquiagem, Pronto e Entregue.','Toque no pedido para abrir. Dentro dele você anexa escaneamento, STL e o arquivo do Dental CAD, edita, marca como urgente ou arquiva.','Para voltar uma etapa, abra o pedido e use Mover para.','Na véspera do prazo, o Sr. Otávio pergunta se vai dar tempo. Toque em Vai dar ou em Vai atrasar e escolha a nova data. A clínica conectada vê a resposta no pedido. O prazo combinado não muda.','Para achar um pedido, busque por paciente, cliente, número ou dente. Também dá para filtrar por cliente, Ordens CAD, Analógico e Urgentes.','Troque de Quadro para Lista quando tiver muitos pedidos.'],d:'Faltou informação? Marque Aguardando pendência: o pedido fica separado no filtro Pendências.'},
       {id:'pedconv',tab:'producao',ic:'💬',t:'Conversar sobre um pedido',r:'Mensagens guardadas dentro do pedido.',p:['No cartão do pedido, toque em Conversar.','Escreva a mensagem e envie. Ela fica guardada naquele pedido.']}];
     if(v==='producao')return {ic:'📋',t:'Produção',r:'Os seus trabalhos em produção.',p:['Veja todos os trabalhos da sua fila.','Use Vencem até amanhã e Urgentes para ver só o que tem pressa.']};
     if((v==='clientes'||v==='financeiro')&&!lab)return {ic:v==='clientes'?'👥':'💰',t:v==='clientes'?'Clientes':'Financeiro',r:v==='clientes'?'Os seus clientes e os seus preços.':'Cobrança, Pix e quem está devendo.',p:['Esta aba abre depois que você cadastra a sua empresa.','Toque em Criar minha empresa e responda às perguntas. Leva 1 minuto.']};
@@ -11747,7 +11757,7 @@ function manAba(v){var r=S.role,lab=manEhLab(),semFin=!!(typeof MEM!=='undefined
     if(v==='pedidos')return [
       {id:'labconv',ic:'🔗',t:'Conectar um laboratório',r:'O primeiro passo para enviar pedidos.',p:['Peça ao laboratório o ID dele no Ideali.','Na aba Laboratório, abra Laboratórios e toque em + Convidar laboratório.','Digite o ID, toque em Procurar e depois em Enviar convite.','Espere o laboratório aceitar. Quando aceitar, aparece Conectado.']},
       {id:'labped',ic:'➕',t:'Enviar um pedido',r:'A Ana pergunta e você responde.',p:['Na aba Laboratório, toque em Novo pedido. Abre uma conversa comigo, como um chat.','Escreva o nome do paciente e toque na setinha. Se preferir, fale pelo microfone.','Escolha o tipo de trabalho e escreva os dentes. Exemplos: "11, 21" ou "14 a 16".','Escolha a cor. Se não souber, toque em Não sei ou em Pular.','Responda se tem foto da cor, foto do sorriso, escaneamento (STL, PLY, OBJ ou ZIP) e vídeo de até 50 MB. Em Sim, você anexa na hora.','Escreva uma observação, se precisar.','Confira o resumo e toque em Enviar pedido para o laboratório.','O pedido aparece em Em andamento. Enquanto o laboratório não aceitar, dá para cancelar.'],d:'Precisa ter um laboratório conectado antes. Os arquivos ficam disponíveis por 3 dias.'},
-      {id:'labst',ic:'📍',t:'Acompanhar o status',r:'Em que etapa está cada trabalho.',p:['Abra Laboratório e Em andamento.','Recebido: o pedido espera o laboratório aceitar ou está em desenho.','Produção: o trabalho está na fresagem e maquiagem.','Pronto: ficou pronto. Quando chegar na clínica, toque em Recebi.','Toque no pedido para ver todas as etapas, a previsão e os dados.','Apareceu "O laboratório precisa de você"? Toque em Responder, para o trabalho voltar a andar.','Os que já chegaram ficam em Entregues.'],d:'Olhe sempre o número de Atrasados, no alto da tela.'},
+      {id:'labst',ic:'📍',t:'Acompanhar o status',r:'Em que etapa está cada trabalho.',p:['Abra Laboratório e Em andamento.','Recebido: o pedido espera o laboratório aceitar ou está em desenho.','Produção: o trabalho está na fresagem e maquiagem.','Pronto: ficou pronto. Quando chegar na clínica, toque em Recebi.','Toque no pedido para ver todas as etapas, a previsão e os dados.','Apareceu "O laboratório precisa de você"? Toque em Responder, para o trabalho voltar a andar.','Na véspera do prazo, o laboratório responde se vai dar tempo ou informa a nova data. A resposta aparece no próprio pedido.','Os que já chegaram ficam em Entregues.'],d:'Olhe sempre o número de Atrasados, no alto da tela.'},
       {id:'labmsg',ic:'💬',t:'Conversar com o laboratório',r:'Um chat para cada pedido.',p:['No cartão do pedido, toque em Conversar.','Escreva a mensagem ou mande foto e PDF pelo clipe.','Toque em Enviar. A conversa fica guardada naquele pedido.'],d:'Quando chega mensagem nova, um número aparece no botão.'},
       cliDono()?{id:'labfin',ic:'💰',t:'Financeiro com o laboratório',r:'Quanto você gastou, pagou e ainda deve.',p:['Abra Laboratório e Financeiro.','No alto estão o valor em aberto, o que já foi pago e o gasto do ano.','Toque em um mês para abrir.','Dentro do mês estão o extrato, os pagamentos com comprovante e os pedidos com o valor.','Toque em Planilha do ano para baixar tudo.'],d:'Só o dono da empresa vê os valores. A equipe não vê.'}:null,
       cliDono()?{id:'labpag',ic:'🧾',t:'Pagamentos e comprovantes',r:'Tudo que já foi pago, mês a mês.',p:['Abra Laboratório e Pagamentos e comprovantes.','Cada linha é um mês, com o valor, o que foi pago e o que falta.','Toque no comprovante, com a data e o valor, para abrir.','Toque em Extrato para abrir o extrato do mês.'],d:'Os pagamentos são registrados pelo laboratório. Se faltar algum, avise ele.'}:null,
@@ -13101,6 +13111,118 @@ function rlZera(){if(typeof RL==='undefined'||!RL.user)return;var cg=(RL.perfil&
   ['corp','ind'].forEach(function(k){z(S[k],function(D){if(D.L)Object.keys(D.L).forEach(function(x){D.L[x]=[];});D.ag=[];D.agDent=[];D.est=[];D.tar=[];D.equipe=[];if(k==='corp')cSalva();else iSalva();});});}
 function rlZera2(){if(typeof RL==='undefined'||!RL.user)return;[typeof PVAGAS!=='undefined'?PVAGAS:[],typeof AVAGAS!=='undefined'?AVAGAS:[],typeof EOPS!=='undefined'?EOPS:[]].forEach(function(L){L.forEach(function(v){v.novo=false;});});var b=document.querySelector('.vt-b');if(b)b.hidden=true;}
 var _render0=render;render=function(){try{rlZera();rlZera2();}catch(e){}return _render0.apply(this,arguments);};
+/* =====================================================================================
+   Prazo do laboratório (atualização 130): na véspera, o laboratório diz "Vai dar" ou "Vai atrasar" (com nova data)
+   e a clínica vê a resposta no pedido. Para todos os laboratórios e clínicas. A nova data é só aviso: o prazo não muda.
+   A lista do laboratório vem de odo_prazos_perto; a clínica recebe prazo_logo e prazo_resp* em odo_clinica_pedidos.
+   ===================================================================================== */
+var PZR={ok:null,L:[],lidoEm:0,on:null,itens:[],feitos:{},id:null,dt:'',busy:false,erro:'',foco:null};
+function pzrEhLab(){return pedAtivo()&&!ESP.dono&&chLado()==='lab';}
+function pzrEhCli(){return !!RL.user&&!ESP.dono&&chLado()==='clinica';}
+function pzrDia(s){return String(s||'').slice(0,10);}
+function pzrBr(s){var x=pzrDia(s).split('-');return x[2]+'/'+x[1];}
+function pzrSem(s){return ['domingo','segunda','terça','quarta','quinta','sexta','sábado'][new Date(pzrDia(s)+'T12:00:00').getDay()];}
+function pzrQdo(s){var n=dDif(pzrDia(s));return (n===0?'hoje':n===1?'amanhã':pzrSem(s))+', '+pzrBr(s);}
+function pzrHora(iso){var d=new Date(iso);if(!isFinite(d.getTime()))return '';return (d.toDateString()===new Date().toDateString()?'hoje':cliDia(iso,false))+', '+('0'+d.getHours()).slice(-2)+'h'+('0'+d.getMinutes()).slice(-2);}
+function pzrFalta(e){return /odo_prazo|PGRST202|schema cache|does not exist/i.test(((e&&e.code)||'')+' '+((e&&e.message)||''));}
+/* cada janela abre uma vez por pedido e por prazo, neste aparelho */
+function pzrVistos(){try{return JSON.parse(localStorage.getItem('io_pzr_'+(RL.user&&RL.user.id))||'{}')||{};}catch(e){return {};}}
+function pzrMarca(K){try{var V=pzrVistos(),lim=Date.now()-60*864e5;Object.keys(V).forEach(function(k){if(!(V[k]>lim))delete V[k];});K.forEach(function(k){V[k]=Date.now();});localStorage.setItem('io_pzr_'+(RL.user&&RL.user.id),JSON.stringify(V));}catch(e){}PZR.mem=PZR.mem||{};K.forEach(function(k){PZR.mem[k]=1;});}
+function pzrNovo(k){return !pzrVistos()[k]&&!(PZR.mem&&PZR.mem[k]);}
+/* nunca abre por cima de outra janela nem de quem está digitando */
+function pzrLivre(){var a=document.activeElement;if(document.visibilityState!=='visible'||PZR.on||ET.on||ET.fila.length||CH.on||PC.on||PED.ed||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||(a&&a.isContentEditable))return false;
+  return ![].some.call(document.querySelectorAll('[role=dialog],[role=alertdialog]'),function(x){return x.getClientRects().length>0;});}
+
+/* ---------- laboratório ---------- */
+function pzrCarrega(){if(!pzrEhLab()||!SB||PZR.lendo)return Promise.resolve();if(PZR.ok===false&&Date.now()-PZR.lidoEm<18e5)return Promise.resolve();   /* banco sem a 130: tenta de novo a cada 30 min */
+  PZR.lendo=true;PZR.lidoEm=Date.now();var u=RL.user.id;
+  return Promise.resolve(SB.rpc('odo_prazos_perto')).then(function(r){PZR.lendo=false;if(!RL.user||RL.user.id!==u)return;
+    if(r.error||!Array.isArray(r.data)){if(r.error&&pzrFalta(r.error))PZR.ok=false;return;}
+    var mud=JSON.stringify(r.data)!==JSON.stringify(PZR.L)||PZR.ok!==true;PZR.ok=true;PZR.L=r.data;
+    if(mud)PZR.sujo=true;pzrTenta();},function(){PZR.lendo=false;});}
+function pzrMax(p){/* mesma conta do banco, só para saber se o cartão já venceu */
+  if(p.aguardando_pendencia||p.arquivado||['desenho','producao'].indexOf(p.status)<0)return '';
+  var e=p.envio_id?(PDG.L||[]).filter(function(x){return x.id===p.envio_id;})[0]:null,I=pzInfo({inicio:p.prazo_inicio||(e&&(e.prazo_inicio||e.enviado_em))||p.criado_em,txt:[p.trabalho,p.material].filter(Boolean).join(' ')});
+  return I&&isFinite(I.max.getTime())?pzK(I.max):'';}
+function pzrRespHtml(r,data,em,max){return r==='vai_dar'?'<div class="pzr-r dar"><b>Laboratório: vai dar</b>'+(em?'<span>Confirmado '+pzrHora(em)+'</span>':'')+'</div>':
+  '<div class="pzr-r atr"><b>Laboratório: vai atrasar, nova data '+pzrBr(data)+'</b><span>'+(max?'Prazo combinado: '+pzrBr(max)+' · ':'')+'avisado '+pzrHora(em)+'</span></div>';}
+var _pedCardPZR=pedCard;pedCard=function(p){var h=_pedCardPZR(p);if(!p||PZR.ok!==true||!pzrEhLab())return h;var mx=pzrMax(p);if(!mx)return h;
+  var b=function(k,t,c){return '<button type="button" class="btn sm '+c+'" data-pzr="'+k+'" data-v="'+p.id+'">'+t+'</button>';},x='',venceu=new Date(mx+'T18:00:00').getTime()<=Date.now();
+  var perto=PZR.L.filter(function(y){return y.id===p.id;})[0],vale=p.prazo_resp&&pzrDia(p.prazo_resp_max)===mx;
+  if(perto)x='<div class="pzr-q"><b>Vence '+pzrQdo(perto.prazo_max)+'. Vai dar tempo?</b><div>'+b('dar','Vai dar','ok')+b('atr','Vai atrasar','pzr-w')+'</div></div>';
+  else if(vale&&!(venceu&&(p.prazo_resp==='vai_dar'||pzrDia(p.prazo_resp_data)<dHoje())))x=pzrRespHtml(p.prazo_resp,p.prazo_resp_data,p.prazo_resp_em,mx)+b('atr',p.prazo_resp==='vai_dar'?'Mudou: vai atrasar':'Mudar a data','pzr-lk');
+  else if(venceu)x=b('atr','Informar nova data','pzr-lg');
+  if(!x)return h;var j=h.indexOf('<div class="pcard-ch">');if(j<0)j=h.indexOf('<div class="pcard-f">');return j<0?h+x:h.slice(0,j)+x+h.slice(j);};
+function pzrResponde(id,resp,data){if(PZR.busy)return;PZR.busy=true;PZR.erro='';if(PZR.on)pzrPinta();
+  Promise.resolve(SB.rpc('odo_prazo_responde',{p_id:id,p_resp:resp,p_data:data||null})).then(function(r){PZR.busy=false;
+    if(r.error||!r.data){var m=(r.error&&r.error.message)||'';throw /data_invalida/.test(m)?'Escolha um dia depois do prazo combinado, em até 90 dias.':/prazo_vencido/.test(m)?'O prazo já venceu. Informe a nova data.':/sem_prazo/.test(m)?'Este pedido já saiu da produção ou está com o prazo parado.':/sem_acesso/.test(m)?'Só o laboratório deste pedido pode responder.':'Não consegui salvar. Confira a internet e tente de novo.';}
+    var p=PED.L.filter(function(x){return x.id===id;})[0];if(p)Object.assign(p,{prazo_resp:resp,prazo_resp_data:r.data.prazo_resp_data||null,prazo_resp_em:new Date().toISOString(),prazo_resp_max:r.data.prazo_max});
+    PZR.L=PZR.L.filter(function(x){return x.id!==id;});PZR.feitos[id]=resp==='vai_dar'?'Vai dar':'Nova data '+pzrBr(data);PZR.id=null;
+    var fim=!PZR.on||PZR.itens.every(function(x){return PZR.feitos[x.id];});if(fim)pzrFecha(true);else pzrPinta();render();
+    if(fim)toast(resp==='vai_dar'?'Combinado: vai dar tempo.':'Nova data informada: '+pzrBr(data)+'.');})
+  .catch(function(m){PZR.busy=false;PZR.erro=typeof m==='string'?m:'Não consegui salvar. Confira a internet e tente de novo.';if(PZR.on)pzrPinta();else toast(PZR.erro);});}
+
+/* ---------- clínica ---------- */
+/* junta os itens de um envio: o pior caso ganha (atraso, depois sem resposta, depois "vai dar") */
+function pzrCli(e){if(!e||pdgFeito(e)||e.etapa==='Pronto'||e.parado)return null;var P=(Array.isArray(e.partes)?e.partes:[e]).filter(function(p){return p&&p.prazo_max&&p.aberto!==false;});
+  var A=P.filter(function(p){return p.prazo_resp==='vai_atrasar'&&p.prazo_resp_data;}).sort(function(a,b){return pzrDia(a.prazo_resp_data)<pzrDia(b.prazo_resp_data)?1:-1;}),L=P.filter(function(p){return p.prazo_logo;}),S=L.filter(function(p){return !p.prazo_resp;}),D=L.filter(function(p){return p.prazo_resp==='vai_dar';});
+  if(A.length)return {t:'atr',data:pzrDia(A[0].prazo_resp_data),em:A[0].prazo_resp_em,max:pzrDia(A[0].prazo_max)};
+  if(S.length)return {t:'esp',max:pzrDia(S[0].prazo_max)};
+  return D.length?{t:'dar',em:D[0].prazo_resp_em,max:pzrDia(D[0].prazo_max)}:null;}
+var _kcCardPZR=kcCard;kcCard=function(e,ab){var h=_kcCardPZR(e,ab),r=pzrCli(e);if(!r)return h;
+  var x=r.t==='esp'?'<div class="pzr-r esp"><b>Esperando a resposta do laboratório</b><span>Prazo: '+pzrQdo(r.max)+'</span></div>':pzrRespHtml(r.t==='dar'?'vai_dar':'vai_atrasar',r.data,r.em,r.max);
+  var j=h.lastIndexOf('<div class="kc-pe">');return j<0?h+x:h.slice(0,j)+x+h.slice(j);};
+function pzrCliItens(){return pdgMeus().map(function(e){var r=pzrCli(e);return r&&r.t!=='dar'?{e:e,r:r,k:'c|'+e.id+'|'+r.max+'|'+(r.t==='atr'?r.data:'logo')}:null;}).filter(function(x){
+  return x&&pzrNovo(x.k)&&(x.r.t==='esp'||x.r.data>=dHoje());});}
+
+/* ---------- janela do Sr. Otávio ---------- */
+function pzrTenta(){if(!pzrLivre())return;if(PZR.sujo){PZR.sujo=false;render();}
+  if(pzrEhLab()){var N=PZR.L.filter(function(x){return pzrNovo('l|'+x.id+'|'+pzrDia(x.prazo_max));});if(!N.length)return;
+    PZR.itens=PZR.L.slice();PZR.on='lab';PZR.id=null;pzrMarca(PZR.itens.map(function(x){return 'l|'+x.id+'|'+pzrDia(x.prazo_max);}));}
+  else if(pzrEhCli()){var C=pzrCliItens(),A=C.filter(function(x){return x.r.t==='atr';});C=A.length?A:C;if(!C.length)return;PZR.itens=C;PZR.on='cli';pzrMarca(C.map(function(x){return x.k;}));}
+  else return;
+  PZR.feitos={};PZR.erro='';PZR.foco=document.activeElement;pzrPinta(true);}
+function pzrDias(max){var L=[],d=new Date(Math.max(new Date(max+'T12:00:00').getTime(),Date.now()-864e5));while(L.length<4){d.setDate(d.getDate()+1);if(pzUtil(d)&&pzK(d)>max&&pzK(d)>=dHoje())L.push(pzK(d));}return L;}
+function pzrDentes(x){var d=x.dentes||[];return d.length?', '+(d.length>1?'dentes ':'dente ')+d.join(', '):'';}
+function pzrCorpo(){var bt=function(k,t,c,v){return '<button type="button" class="btn '+c+'" data-pzr="'+k+'"'+(v!=null?' data-v="'+esc(String(v))+'"':'')+(PZR.busy?' disabled':'')+'>'+t+'</button>';},er=PZR.erro?'<p class="pzr-er" role="alert">'+esc(PZR.erro)+'</p>':'',I=PZR.itens,x=I[0];
+  if(PZR.id){var p=I.filter(function(y){return y.id===PZR.id;})[0]||PZR.solto,mx=pzrDia(p.prazo_max),D=pzrDias(mx);if(!PZR.dt)PZR.dt=D[0];
+    return {pose:'serio',h:'<p id="pzr-t">Para quando fica o pedido de <b>'+esc(p.paciente||'paciente sem nome')+'</b>?</p><span class="et-trab">Prazo combinado: '+pzrBr(mx)+'. A clínica conectada vê a nova data.</span>'+
+      '<div class="pzr-d">'+D.map(function(d){return '<button type="button" data-pzr="dia" data-v="'+d+'" aria-pressed="'+(PZR.dt===d)+'"><b>'+pzrBr(d)+'</b>'+pzrSem(d)+'</button>';}).join('')+'</div>'+
+      '<label class="fld"><span>Ou escolha outro dia</span><input type="date" id="pzr-dt" min="'+D[0]+'" value="'+PZR.dt+'"></label>'+er+'<div class="et-b">'+bt('manda',PZR.busy?'Salvando…':'Informar a nova data','pri pzr-g')+bt('volta','Voltar','')+'</div>'};}
+  if(PZR.on==='lab'){if(I.length===1)return {pose:'serio',h:'<p id="pzr-t">O pedido de <b>'+esc(x.paciente||'paciente sem nome')+'</b> vence <b>'+pzrQdo(x.prazo_max)+', às 18h</b>. Vai dar tempo?</p><span class="et-trab">'+(x.numero?'#'+x.numero+' · ':'')+esc(x.trabalho||'Trabalho')+esc(pzrDentes(x))+(x.cliente?' · '+esc(x.cliente):'')+'</span>'+er+'<div class="et-b">'+bt('dar','Vai dar','ok pzr-g',x.id)+bt('atr','Vai atrasar','pzr-w pzr-g',x.id)+bt('fecha','Responder depois','pzr-lk')+'</div>'};
+    var ult=I.map(function(y){return pzrDia(y.prazo_max);}).sort().pop();
+    return {pose:'serio',h:'<p id="pzr-t"><b>'+I.length+' pedidos</b> vencem até <b>'+pzrQdo(ult)+'</b>. Quais vão dar tempo?</p><ul class="pzr-l">'+I.map(function(y){return '<li><div><b>'+(y.numero?'#'+y.numero+' ':'')+esc(y.paciente||'Sem nome')+'</b><small>'+esc(y.trabalho||'Trabalho')+esc(pzrDentes(y))+(y.cliente?' · '+esc(y.cliente):'')+' · '+pzrQdo(y.prazo_max).split(',')[0]+'</small></div>'+
+      (PZR.feitos[y.id]?'<span class="pill '+(PZR.feitos[y.id]==='Vai dar'?'ok':'warn')+'">'+PZR.feitos[y.id]+'</span>':'<div class="pzr-p">'+bt('dar','Vai dar','sm ok',y.id)+bt('atr','Vai atrasar','sm pzr-w',y.id)+'</div>')+'</li>';}).join('')+'</ul>'+er+'<div class="et-b">'+bt('fecha','Responder depois','')+'</div>'};}
+  var atr=x.r.t==='atr';
+  if(I.length>1)return {pose:atr?'serio':'presente',h:'<p id="pzr-t"><b>'+I.length+' pedidos</b> '+(atr?'vão atrasar. Veja as novas datas:':'vencem até <b>'+pzrQdo(I.map(function(y){return y.r.max;}).sort().pop())+'</b>. Já perguntei ao laboratório se vai dar tempo.')+'</p><ul class="pzr-l">'+I.map(function(y){return '<li><div><b>'+esc(y.e.paciente||'Sem nome')+'</b><small>'+esc(cliTrab(y.e))+(cliLab(y.e)?' · '+esc(cliLab(y.e)):'')+'</small></div><span class="pill '+(atr?'warn':'info')+'">'+(atr?'Nova data '+pzrBr(y.r.data):pzrQdo(y.r.max).split(',')[0])+'</span></li>';}).join('')+'</ul><div class="et-b">'+bt('pedidos','Ver meus pedidos','pri')+bt('fecha','Ok','')+'</div>'};
+  return {pose:atr?'serio':'presente',lab:cliLab(x.e),h:atr?'<p id="pzr-t">O pedido de <b>'+esc(x.e.paciente||'paciente sem nome')+'</b> vai atrasar. Nova data: <b>'+pzrBr(x.r.data)+', '+pzrSem(x.r.data)+'</b>.</p><span class="et-trab">O prazo combinado era '+pzrBr(x.r.max)+'. Se a consulta já está marcada, confira a agenda.</span><div class="et-b">'+bt('ver','Ver o pedido','pri',x.e.id)+bt('conv','Conversar com o laboratório','',x.e.id)+bt('fecha','Ok','pzr-lk')+'</div>':
+    '<p id="pzr-t">O pedido de <b>'+esc(x.e.paciente||'paciente sem nome')+'</b> vence <b>'+pzrQdo(x.r.max)+'</b>. Já perguntei ao laboratório se vai dar tempo.</p><span class="et-trab">'+esc(cliTrab(x.e))+'</span><div class="et-b">'+bt('ver','Ver o pedido','pri',x.e.id)+bt('fecha','Ok','')+'</div>'};}
+function pzrPinta(abre){var el=document.getElementById('pzr-ov');if(!PZR.on){if(el)el.remove();return;}if(!el){el=document.createElement('div');el.id='pzr-ov';document.body.appendChild(el);}
+  var c=pzrCorpo();el.className=abre?'ent':'';el.innerHTML='<div class="et-box" role="dialog" aria-modal="true" aria-labelledby="pzr-t"><img src="../../app/equipe/otavio-av-'+c.pose+'.webp" alt="" onerror="this.style.visibility=&quot;hidden&quot;"><div class="et-t"><small>Sr. Otávio · Agente de produção'+(c.lab?' · '+esc(c.lab):'')+'</small>'+c.h+'</div></div>';
+  var f=el.querySelector('button:not([disabled])');if(f)f.focus({preventScroll:true});}
+function pzrFecha(){PZR.on=null;PZR.id=null;PZR.dt='';PZR.erro='';PZR.solto=null;pzrPinta();try{if(PZR.foco&&PZR.foco.isConnected)PZR.foco.focus({preventScroll:true});}catch(e){}PZR.foco=null;}
+document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-pzr]');if(!b)return;ev.preventDefault();ev.stopPropagation();if(b.disabled||PZR.busy)return;var k=b.getAttribute('data-pzr'),v=b.getAttribute('data-v');
+  if(k==='dar')pzrResponde(v,'vai_dar');
+  else if(k==='atr'){PZR.erro='';PZR.dt='';if(!PZR.on){var p=PED.L.filter(function(x){return x.id===v;})[0];if(!p)return;var y=PZR.L.filter(function(x){return x.id===v;})[0];PZR.solto=y||{id:p.id,paciente:p.paciente,prazo_max:pzrMax(p)};PZR.itens=[PZR.solto];PZR.feitos={};PZR.on='solto';PZR.foco=b;}PZR.id=v;pzrPinta();}
+  else if(k==='dia'){PZR.dt=v;PZR.erro='';pzrPinta();var d=document.querySelector('#pzr-ov [data-pzr=dia][data-v="'+v+'"]');if(d)d.focus();}
+  else if(k==='manda')pzrResponde(PZR.id,'vai_atrasar',(document.getElementById('pzr-dt')||{}).value||PZR.dt);
+  else if(k==='volta'){if(PZR.on==='solto')pzrFecha();else{PZR.id=null;PZR.dt='';PZR.erro='';pzrPinta();}}
+  else if(k==='fecha')pzrFecha();
+  else if(k==='pedidos'||k==='ver'){pzrFecha();S.cfgOn=false;S.labSub='ped';if(k==='ver')PDG.abre=v;ACT.dTab('pedidos');if(k==='ver')kcModal();}
+  else if(k==='conv'){var e=pdgMeus().filter(function(x){return String(x.id)===v;})[0];pzrFecha();if(e)chAbre(chChaveCli(e),e.paciente||'Pedido');}},true);
+document.addEventListener('change',function(ev){if(ev.target&&ev.target.id==='pzr-dt'&&ev.target.value){PZR.dt=ev.target.value;[].forEach.call(document.querySelectorAll('#pzr-ov [data-pzr=dia]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-v')===PZR.dt);});}});
+document.addEventListener('keydown',function(ev){var el=document.getElementById('pzr-ov');if(!el)return;if(ev.key==='Escape'&&!PZR.busy){ev.preventDefault();ev.stopPropagation();pzrFecha();}
+  else if(ev.key==='Tab'){var F=[].slice.call(el.querySelectorAll('button:not([disabled]),input'));if(!F.length)return;var i=F.indexOf(document.activeElement);if(ev.shiftKey&&i<=0){ev.preventDefault();F[F.length-1].focus();}else if(!ev.shiftKey&&(i<0||i===F.length-1)){ev.preventDefault();F[0].focus();}}},true);
+/* os avisos de etapa esperam a janela do prazo fechar */
+var _etMostraPZR=etMostra;etMostra=function(){if(PZR.on)return;return _etMostraPZR.apply(this,arguments);};
+var _pzrFechaET=pzrFecha;pzrFecha=function(){_pzrFechaET();if(ET.fila.length)setTimeout(etMostra,300);};
+/* quando confere: ao carregar os pedidos, ao voltar para a página e de tempos em tempos */
+var _pedCarregaPZR=pedCarrega;pedCarrega=function(){return _pedCarregaPZR.apply(this,arguments).then(function(r){pzrCarrega();return r;});};
+setInterval(function(){if(document.visibilityState!=='visible'||!RL.user)return;pzrTenta();
+  if(pzrEhLab()){if(PED.carregado&&Date.now()-PZR.lidoEm>3e5)pzrCarrega();}
+  else if(pzrEhCli()&&UNI.ok===true&&!UNI.voando&&!PDG.ed&&!PDG.abre&&pzrLivre()&&Date.now()-(PZR.cliEm||(PZR.cliEm=Date.now()))>3e5){PZR.cliEm=Date.now();pdgCarrega();}},15000);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&RL.user&&PED.carregado&&pzrEhLab()&&Date.now()-PZR.lidoEm>6e4)setTimeout(pzrCarrega,1500);});
+
 /* início */
 (function(){if(!SB){toast('Sem conexão com o servidor. Recarregue a página.');return;}
   SB.auth.onAuthStateChange(function(ev,ses){var u=ses&&ses.user;
